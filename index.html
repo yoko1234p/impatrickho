@@ -1,130 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Patrick Ho - Portfolio</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230a0a0a'/%3E%3Cpath d='M35 25h20c15 0 20 10 20 20s-5 20-20 20h-5v15h-15V25z m15 30h5c5 0 8-4 8-10s-3-10-8-10h-5v20z' fill='%2300f0ff'/%3E%3C/svg%3E" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'sans-serif'],
-              display: ['Space Grotesk', 'sans-serif'],
-              mono: ['Share Tech Mono', 'monospace'],
-            },
-            colors: {
-              cyber: {
-                black: '#0a0a0a',
-                dark: '#111111',
-                cyan: '#00f0ff',
-                purple: '#7000df',
-                gray: '#222222'
-              }
-            },
-            animation: {
-              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            }
-          }
-        }
-      }
-    </script>
-    <style>
-      body { 
-          margin: 0; 
-          overflow-x: hidden; 
-          background: radial-gradient(ellipse at center, #100518 0%, #020104 70%); 
-          color: white; 
-      }
-      /* Custom scrollbar for cyber feel */
-      ::-webkit-scrollbar { width: 8px; }
-      ::-webkit-scrollbar-track { background: #0a0a0a; }
-      ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-      ::-webkit-scrollbar-thumb:hover { background: #4477ff; }
-      .glass-panel {
-        background: rgba(17, 17, 17, 0.6);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-      }
-      .recruiter-mode {
-        background: #ffffff !important;
-        color: #1a1a1a !important;
-      }
-      .recruiter-mode .glass-panel {
-        background: #ffffff;
-        backdrop-filter: none;
-        border: 1px solid #e5e5e5;
-        box-shadow: none;
-      }
-      
-      @keyframes breathing-glow {
-        0%, 100% { 
-          box-shadow: 0 0 5px rgba(0, 240, 255, 0.5), 0 0 10px rgba(0, 240, 255, 0.3);
-          filter: brightness(1);
-        }
-        50% { 
-          box-shadow: 0 0 20px rgba(0, 240, 255, 0.8), 0 0 30px rgba(112, 0, 223, 0.6);
-          filter: brightness(1.3);
-        }
-      }
-      
-      .breathing-glow {
-        animation: breathing-glow 3s ease-in-out infinite;
-      }
-
-      /* Print mode - force all animations to visible */
-      .print-mode *,
-      .print-mode [style*="opacity"],
-      .print-mode [style*="transform"] {
-        opacity: 1 !important;
-        transform: none !important;
-        animation: none !important;
-        transition: none !important;
-      }
-
-      /* Print styles */
-      @media print {
-        /* Hide 3D canvas */
-        canvas {
-          display: none !important;
-        }
-
-        /* Force all content visible */
-        * {
-          opacity: 1 !important;
-          transform: none !important;
-          animation: none !important;
-          transition: none !important;
-        }
-      }
-    </style>
-<script type="importmap">
-{
-  "imports": {
-    "zustand": "https://aistudiocdn.com/zustand@^5.0.8",
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "@react-three/fiber": "https://aistudiocdn.com/@react-three/fiber@^9.4.0",
-    "@react-three/drei": "https://aistudiocdn.com/@react-three/drei@^10.7.7",
-    "three": "https://aistudiocdn.com/three@^0.181.2",
-    "three-stdlib": "https://aistudiocdn.com/three-stdlib@^2.36.1",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "framer-motion": "https://aistudiocdn.com/framer-motion@^12.23.24",
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "vite": "https://aistudiocdn.com/vite@^7.2.4",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1",
-    "path": "https://aistudiocdn.com/path@^0.12.7",
-    "url": "https://aistudiocdn.com/url@^0.11.4"
-  }
-}
-</script>
-</head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#330106" />
+    <meta
+      name="description"
+      content="Explore Patrick Ho’s interactive portfolio from Hong Kong. Browse commercial systems and see iOS, iPad and Mac apps on 3D devices."
+    />
+    <meta property="og:title" content="Patrick Ho — Full-stack developer" />
+    <meta
+      property="og:description"
+      content="Selected work from Hong Kong. Explore Patrick’s web, iOS and Mac projects in 3D."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://impatrickho.vercel.app/media/social.jpg" />
+    <title>Patrick Ho — Full-stack developer in Hong Kong</title>
+    <link rel="icon" type="image/svg+xml" href="/monogram.svg" />
+  </head>
   <body>
     <div id="root"></div>
+    <noscript
+      >Patrick Ho · Hong Kong · Full-stack developer · <a href="/Patrick-Ho-CV.pdf">Résumé</a> ·
+      <a href="mailto:pathoworkmail@gmail.com">Email Patrick</a></noscript
+    >
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

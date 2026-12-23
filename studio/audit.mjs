@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, extname } from 'node:path'
+import {
+  chapterSeconds,
+  films,
+  frames,
+  projects,
+  reelProjects,
+  reelShotSeconds,
+} from '../content/projects.ts'
+import { employers, profile } from '../constants.ts'
+
+const build = fileURLToPath(new URL('../dist/', import.meta.url))
+const files = readdirSync(build, { recursive: true }).filter((name) => statSync(join(build, name)).isFile())
+const run = (program, ...args) => execFileSync(program, args, { encoding: 'utf8' })
+const inspect = (text, name) => {
+  const privateData = [
+    /\/Volumes\/(?:Work|My Passport)|\/Users\/[^/]+\/|\.env\b|\.docx\b|\.private\/|studio\/films\//,
+    /GPT_API_(?:KEY|BASE_URL|MODEL)|OPENAI_API_KEY|sk-[a-zA-Z0-9_-]{30,}|-----BEGIN \w* ?PRIVATE KEY-----/,
+    /\+852[\s-]*\d{4}[\s-]*\d{4}|reference check|drive\.google\.com\/drive\/folders/i,
+  ]
+  assert.ok(!privateData.some((rule) => rule.test(text)), 'Review potential private material in ' + name)
+}
+for (const name of files) {
+  assert.ok(
+    [
+      '.html',
+      '.js',
+      '.css',
+      '.jpg',
+      '.svg',
+      '.png',
+      '.webp',
+      '.pdf',
+      '.woff2',
+      '.txt',
+      '.mp3',
+      '.mp4',
+      '.glb',
+    ].includes(extname(name)),
+    'Unexpected public file ' + name,
+  )
+  if (/\.(html|css|js|svg|txt)$/.test(name)) inspect(readFileSync(join(build, name), 'utf8'), name)
+  if (name.endsWith('.glb')) {
+    assert.equal(name, 'media/patrick.glb')
+    const bytes = readFileSync(join(build, name))
+    assert.equal(bytes.toString('ascii', 0, 4), 'glTF')
+    const json = bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))
+    inspect(json, name)
+    const asset = JSON.parse(json)
+    assert.equal(asset.asset.copyright, profile.name)
+    assert.ok(asset.extensionsRequired.includes('EXT_meshopt_compression'))
+    assert.ok(asset.meshes.some((m) => m.primitives.some((p) => p.targets?.length)))
+    for (const part of ['Head', 'Body', 'Eyes', 'LidsL', 'LidsR', 'BrowR', 'BrowL'])
+      assert.ok(asset.nodes.some((node) => node.name === part))
+    assert.ok(!asset.images && !asset.buffers.some((buffer) => buffer.uri))
+  }
+  if (name.endsWith('.pdf')) {
+    const path = join(build, name)
+    const text = run('pdftotext', '-layout', path, '-')
+    inspect(text, name)
+    assert.match(run('pdfinfo', path), /Pages:\s+1\b/)
+    for (const value of [
+      profile.name,
+      profile.email,
+      ...employers,
+      'Greenwich',
+      name.endsWith('-zh.pdf') ? '個人記帳 App' : 'Expense tracker',
+    ])
+      assert.ok(text.includes(value), 'Missing ' + value + ' from ' + name)
+    const links = run('pdfinfo', '-url', path)
+    assert.ok(links.includes(profile.linkedin) && !/localhost|127\.0\.0\.1|\[::1\]/.test(links))
+    const language = name.endsWith('-zh.pdf') ? 'zh' : 'en'
+    for (const id of ['nexus', 'goals', 'retail-mobile', 'beauty-commerce', 'global-commerce']) {
+      assert.ok(links.includes(profile.portfolio + '?lang=' + language + '#work/' + id))
+    }
+  }
+}
+const unique = new Set(projects.map((p) => p.id))
+assert.equal(unique.size, projects.length, 'Project IDs must be unique')
+assert.ok(files.includes('media/patrick.glb'))
+assert.equal(files.filter((name) => name.endsWith('.mp4')).length, films.length + 1)
+assert.deepEqual(
+  ['company', 'personal', 'study'].map((c) => projects.filter((p) => p.collection === c).length),
+  [24, 20, 2],
+)
+assert.equal(projects.filter((p) => p.github).length, 10)
+assert.deepEqual(
+  projects.map((p) => p.collection),
+  projects.map((p) => p.collection).sort(),
+)
+assert.equal(films.length, 21)
+assert.equal(reelProjects.length, 10)
+for (const p of projects) {
+  assert.match(p.id, /^[a-z][a-z0-9-]*$/)
+  assert.ok(p.title.en && p.title.zh && p.overview.en && p.overview.zh && p.detail.en && p.detail.zh)
+  if (p.collection === 'company') {
+    assert.ok(employers.includes(p.company))
+    assert.ok(!p.footage || p.footage === 'reconstruction')
+  }
+  if (p.github) {
+    assert.equal(p.collection, 'personal')
+    assert.match(p.github, /^https:\/\/github\.com\/yoko1234p\/[\w-]+$/)
+  }
+  if (p.collection === 'personal') assert.notEqual(p.footage, 'reconstruction')
+  if (!p.footage) assert.ok(!files.includes('media/films/' + p.id + '.webp'))
+}
+for (const id of ['pos', 'crm']) assert.equal(projects.find((p) => p.id === id)?.company, 'Omniwe')
+for (const id of [...films.map((p) => p.id), 'reel']) {
+  const project = films.find((p) => p.id === id)
+  const path = join(build, 'media', 'films', id + '.mp4')
+  const { streams } = JSON.parse(
+    run(
+      'ffprobe',
+      '-v',
+      'error',
+      '-show_entries',
+      'stream=codec_name,duration,width,height',
+      '-of',
+      'json',
+      path,
+    ),
+  )
+  const [width, height] = project ? frames[project.device] : [1600, 900]
+  const scale = project?.device === 'phone' ? 2 : 1
+  assert.equal(streams[0].codec_name, 'h264', id)
+  assert.equal(streams[0].width, width * scale, id)
+  assert.equal(streams[0].height, height * scale, id)
+  const seconds = project
+    ? chapterSeconds * project.chapters.length
+    : (reelProjects.length + 2) * reelShotSeconds
+  assert.equal(Number(streams[0].duration), seconds, id)
+  if (!project) assert.equal(streams[1].codec_name, 'aac')
+  const data = readFileSync(path)
+  assert.ok(
+    data.indexOf('moov') >= 0 && data.indexOf('moov') < data.indexOf('mdat'),
+    'Missing fast-start metadata on ' + id,
+  )
+  assert.ok(data.includes(profile.name), 'Missing owner metadata in ' + id)
+  assert.ok(statSync(path.replace(/\.mp4$/, '.webp')).size > 0)
+}
+assert.equal(files.filter((name) => name.endsWith('.pdf')).length, 2)
+console.log(
+  'Checked',
+  files.length,
+  'build files, including both public résumés and',
+  films.length + 1,
+  'films.',
+  projects.length,
+  'project records.',
+)

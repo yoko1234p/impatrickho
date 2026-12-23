@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react'
+import { Language } from '../content/projects'
+
+const key = 'ph-language'
+function initialLanguage(): Language {
+  const query = new URLSearchParams(location.search).get('lang')
+  if (query === 'zh' || query === 'en') return query
+  try {
+    return localStorage.getItem(key) === 'zh' ? 'zh' : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
+export function useLanguage() {
+  const [language, setLanguage] = useState(initialLanguage)
+  useEffect(() => {
+    document.documentElement.lang = language === 'zh' ? 'zh-HK' : 'en'
+    try {
+      localStorage.setItem(key, language)
+    } catch {
+      /* A private session still works. */
+    }
+  }, [language])
+  function toggleLanguage() {
+    const next = language === 'en' ? 'zh' : 'en'
+    const url = new URL(location.href)
+    url.searchParams.set('lang', next)
+    history.replaceState(null, '', url)
+    setLanguage(next)
+  }
+  return { language, toggleLanguage }
+}
+
+export function useMotion() {
+  const [motion, setMotion] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setMotion(!media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion ? 'on' : 'off'
+  }, [motion])
+  return { motion, toggleMotion: () => setMotion((value) => !value) }
+}

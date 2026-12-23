@@ -1,0 +1,10 @@
+studio/
+.worktrees/
+artifacts/
+docs/
+.claude/
+.idea/
+.env
+.env.*
+**/*.docx
+**/*.wav

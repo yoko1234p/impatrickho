@@ -1,0 +1,516 @@
+// Exercise the shipped site against a running local preview. Third party requests are blocked.
+import assert from 'node:assert/strict'
+import { chromium, firefox, webkit } from 'playwright'
+import { fileURLToPath } from 'node:url'
+import { mkdir, readFile } from 'node:fs/promises'
+import { films, projects } from '../content/projects.ts'
+
+const base = new URL(process.env.PORTFOLIO_ORIGIN || 'http://127.0.0.1:4198')
+if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw Error('Use a local preview')
+const engine = process.env.ENGINE || 'chrome'
+const browsers = { chrome: chromium, chromium, firefox, webkit }
+const browser = await browsers[engine].launch(engine === 'chrome' ? { channel: 'chrome' } : {})
+const cache = fileURLToPath(new URL('.cache/', import.meta.url))
+await mkdir(cache, { recursive: true })
+const problems = []
+const desktop = { width: 1380, height: 856 }
+const mobile = { width: 390, height: 844 }
+const pageFor = async (viewport = desktop, motion = false) => {
+  const page = await browser.newPage({
+    baseURL: base.href,
+    viewport,
+    reducedMotion: motion ? 'no-preference' : 'reduce',
+    acceptDownloads: true,
+  })
+  page.setDefaultTimeout(25000)
+  page.on('pageerror', (e) => problems.push('Page error · ' + e.message))
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    if (['blob:', 'data:'].includes(url.protocol) || url.origin === base.origin) return route.continue()
+    problems.push('Unexpected external request · ' + url.origin)
+    return route.abort()
+  })
+  return page
+}
+
+async function scenario(title, viewport, motion, run) {
+  const page = await pageFor(viewport, motion)
+  try {
+    await run(page)
+    console.log('OK', engine, title)
+  } catch (error) {
+    problems.push(title + ' · ' + error.message.slice(0, 380))
+    console.error('FAIL', title, error.message.slice(0, 380))
+    await page
+      .screenshot({ path: cache + engine + '-' + title.replaceAll(' ', '-') + '.png' })
+      .catch(() => {})
+  } finally {
+    await page.close()
+  }
+}
+async function close(page) {
+  await page.keyboard.press('Escape')
+  await page.locator('dialog[open]').waitFor({ state: 'hidden' })
+}
+async function noOverflow(page) {
+  const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  assert.ok(width < 2, 'Page overflow by ' + width + 'px')
+  for (const dialog of await page.locator('dialog[open]').all()) {
+    assert.ok(
+      await dialog.evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+      'Modal has horizontal overflow',
+    )
+  }
+}
+async function axe(page, name) {
+  if (engine !== 'chrome') return
+  if (!(await page.evaluate(() => Boolean(window.axe))))
+    await page.addScriptTag({
+      path: fileURLToPath(new URL('node_modules/axe-core/axe.min.js', import.meta.url)),
+    })
+  const issues = await page.evaluate(async () => {
+    const result = await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })
+    return result.violations.map((rule) => [rule.id, rule.nodes.map((n) => n.target.join(' ')).slice(0, 4)])
+  })
+  if (issues.length) problems.push(name + ' · axe ' + JSON.stringify(issues))
+}
+const click = (page, selector) => page.locator(selector).first().click()
+async function hero(page) {
+  const media = []
+  page.on('request', (request) => {
+    if (/\.mp[34](\?|$)/.test(request.url())) media.push(request.url())
+  })
+  await page.goto('/')
+  await page.waitForSelector('.hero h1')
+  await page.evaluate(() => document.fonts.ready)
+  assert.deepEqual(media, [], 'Media fetched before opening a film or scrolling')
+  assert.equal(await page.locator('.hero h1').innerText(), 'Patrick Ho')
+  if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))) {
+    const face = page.locator('.hero .portrait.live button')
+    await face.waitFor()
+    await face.press('ArrowRight')
+    await face.press('Home')
+    await face.press('Enter')
+    await page.waitForSelector('.portrait [data-greeting]')
+  }
+  await click(page, '.motion-toggle')
+  await page.waitForSelector('html[data-motion=off]')
+  await page.waitForSelector('.hero .portrait:not(.live) img:visible')
+  await noOverflow(page)
+  await click(page, '.reel-button')
+  await page.waitForFunction(() => document.querySelector('.cinema video')?.currentTime > 0)
+  assert.equal(await page.locator('.cinema video').evaluate((v) => Math.round(v.duration)), 30)
+  await close(page)
+  assert.ok(
+    await page.locator('.reel-button').evaluate((n) => n === document.activeElement),
+    'Focus did not return to opener',
+  )
+  await click(page, '.sound')
+  await page.waitForFunction(() => document.querySelector('.sound').getAttribute('aria-pressed') === 'true')
+  await page.locator('#about').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
+  await click(page, '.mute')
+  assert.equal(await page.locator('.sound').getAttribute('aria-pressed'), 'false')
+  await click(page, '.topbar .lang')
+  await page.waitForSelector('html[lang="zh-HK"]')
+  await page.reload()
+  await page.waitForSelector('html[lang="zh-HK"] .hero h1')
+  await click(page, '.topbar .resume-link')
+  await page.waitForSelector('.resume .cv-apps')
+  assert.match(await page.title(), /履歷/)
+  const download = page.waitForEvent('download')
+  await click(page, 'a[download]')
+  assert.match((await download).suggestedFilename(), /CV-zh.pdf$/)
+  await click(page, '.resume nav button:first-of-type')
+  await page.waitForSelector('html[lang=en]')
+  await noOverflow(page)
+  await axe(page, 'resume')
+  await click(page, '.cv-apps a')
+  await page.waitForURL(new URL('/?lang=en#work/nexus', base).href)
+  await page.waitForSelector('.exhibit-title h3:text("Expense tracker")')
+}
+async function media(page) {
+  await page.goto('/#work/nexus')
+  const device = page.locator('.device-stage video')
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  const webgl = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))
+  if (webgl) {
+    await page.waitForSelector('.rotator.live')
+    await page.locator('.rotator').press('ArrowRight')
+    const box = await page.locator('.rotator').boundingBox()
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 125, y, { steps: 5 })
+    await page.mouse.up()
+    assert.equal(await device.evaluate((v) => v.paused), false, 'A drag toggled playback')
+    await click(page, '.reset-view')
+  }
+  await click(page, '.track button:first-child')
+  await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
+  await click(page, '.chapters button:last-child')
+  await page.waitForFunction(() => document.querySelector('.device-stage video').currentTime >= 8)
+  await click(page, '.track button:last-child')
+  await page.waitForFunction(() => document.querySelector('.cinema video')?.currentTime >= 8)
+  await close(page)
+  await click(page, '.project-index')
+  await click(page, '.switcher button:nth-child(2)')
+  assert.equal(
+    await page.locator('.catalog-list button').count(),
+    projects.filter((p) => p.collection === 'company').length,
+  )
+  await click(page, '.catalog-list button')
+  await page.waitForURL('**/#work/goals')
+  if (webgl) await page.waitForSelector('.rotator.live')
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  await page.locator('.work-steps button:last-child').evaluate((button) => {
+    for (let i = 0; i < 6; i++) button.click()
+  })
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  const title = await page.locator('.exhibit-title h3').innerText()
+  assert.equal(title, projects.find((p) => page.url().endsWith('/' + p.id)).title.en)
+  assert.equal(await page.locator('video').count(), 1)
+  await page.locator('#contact').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
+  await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
+  await noOverflow(page)
+  console.log(webgl ? 'WebGL2 available' : 'In-page video fallback')
+}
+async function mobileFlow(page) {
+  await page.goto('/')
+  await click(page, '.menu-toggle')
+  await page.waitForSelector('.mobile-menu[open]')
+  await click(page, '.mobile-menu a[href="#work"]')
+  await page.waitForFunction(
+    () => Math.abs(document.querySelector('#work').getBoundingClientRect().top - 62) < 4,
+  )
+  await page.waitForSelector('html[data-motion=off] .work')
+  assert.equal(await page.locator('.device-stage video').evaluate((v) => v.paused), true)
+  await noOverflow(page)
+  await click(page, '.project-index')
+  await noOverflow(page)
+  await axe(page, 'catalog')
+  await close(page)
+  await page.keyboard.press('Control+k')
+  await page.locator('.commands input').fill('xyz-nomatch')
+  await page.waitForSelector('.results [role=status]')
+  await page.locator('.commands input').fill('iOS')
+  const matches = await page.locator('.results').innerText()
+  assert.match(matches, /Expense tracker/)
+  assert.doesNotMatch(matches, /Chat reservations/)
+  assert.doesNotMatch(matches, /kiosk/i)
+  await page.locator('.commands input').fill('pos omewe')
+  assert.equal(await page.locator('.results button').count(), 1)
+  assert.match(await page.locator('.results button').textContent(), /Point of sale \(POS\) · Omniwe/)
+  await page.locator('.commands input').fill('notchhub')
+  await page.keyboard.press('Enter')
+  await page.waitForURL('**/#work/notchhub')
+  assert.equal(await page.locator('dialog[open]').count(), 0, 'Enter reopened the previous dialog')
+  await page.waitForSelector('.exhibit-title h3:text("Notch dashboard")')
+  assert.equal(
+    await page.locator('.work-actions .github-link').getAttribute('href'),
+    'https://github.com/yoko1234p/NotchHub',
+  )
+  await click(page, '.project-notes')
+  await page.waitForSelector('.project-detail[open] .case-intro')
+  await noOverflow(page)
+  await close(page)
+  await click(page, '.career details:nth-of-type(2) summary')
+  await page.waitForSelector('.career details:nth-of-type(2)[open] .job-detail')
+  await click(page, '.career details:nth-of-type(2) .job-projects')
+  await page.waitForURL('**/#directory')
+  assert.equal(await page.locator('.credit-list .project-row').count(), 4)
+  await page.locator('.credit-list .project-row').filter({ hasText: '(POS)' }).click()
+  await page.waitForSelector('.project-detail[open] .case-credit:text("Omniwe")')
+  assert.equal(await page.locator('.project-detail .action').count(), 0)
+  await noOverflow(page)
+  await close(page)
+  await click(page, '.contact-links button:nth-last-child(2)')
+  await click(page, '.visiting-card')
+  await page.waitForSelector('.visiting-card .turned')
+  await noOverflow(page)
+  await axe(page, 'card')
+  await close(page)
+  await click(page, '.contact-links button:last-child')
+  await page.locator('.assistant form input').fill('Expense tracker')
+  await page.locator('.assistant form input').press('Enter')
+  await page.waitForSelector('.conversation .assistant:text("receipt")')
+  await noOverflow(page)
+  await axe(page, 'assistant')
+  await close(page)
+  await click(page, '.colophon a')
+  await page.waitForFunction(() => window.scrollY === 0)
+  await axe(page, 'homepage')
+}
+
+async function directory(page) {
+  await page.goto('/?lang=zh#work/pos')
+  await page.waitForSelector('.project-detail[open] h2:text("POS 銷售系統")')
+  assert.equal(await page.locator('.case-credit').textContent(), 'Omniwe')
+  assert.equal(await page.locator('.case-actions a').count(), 0)
+  await noOverflow(page)
+  await axe(page, 'case')
+  await close(page)
+  assert.equal(new URL(page.url()).hash, '#directory')
+  assert.match(await page.locator('.credits [aria-pressed=true]').textContent(), /Omniwe/)
+  assert.equal(await page.locator('.credit-list .project-row').count(), 4)
+  await page.locator('.credit-list .project-row').filter({ hasText: 'CRM' }).click()
+  await page.waitForURL('**/?lang=zh#work/crm')
+  await page.waitForSelector('h2:text("CRM 客戶關係系統")')
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }),
+  )
+  await click(page, '.project-detail .share')
+  assert.equal(await page.locator('.project-detail input').inputValue(), page.url())
+  await close(page)
+  await click(page, '.directory header button')
+  await page.waitForSelector('.catalog[open]')
+  assert.equal(await page.locator('.catalog-list .project-row').count(), projects.length)
+  assert.match(await page.locator('.catalog-list .project-row').first().innerText(), /TOYZEROPLUS/)
+  const field = page.locator('.directory-search input')
+  const repositories = projects.filter((p) => p.github).map((p) => p.github)
+  const linksIn = (selector) =>
+    page.locator(selector + ' .source-icon').evaluateAll((links) => links.map((link) => link.href))
+  assert.deepEqual(await linksIn('.catalog-list'), repositories)
+  await field.fill('POS')
+  assert.equal(await page.locator('.catalog-list .project-row').count(), 1)
+  assert.match(await page.locator('.catalog-list .project-row').innerText(), /銷售系統/)
+  await field.fill('Omniwe')
+  assert.equal(await page.locator('.catalog-list .project-row').count(), 4)
+  await field.fill('NOT A MATCH')
+  await page.waitForSelector('.no-results')
+  await click(page, '.no-results button')
+  await click(page, '.switcher button:nth-child(3)')
+  assert.equal(
+    await page.locator('.catalog-list .project-row').count(),
+    projects.filter((p) => p.collection === 'personal').length,
+  )
+  await field.fill('shopify')
+  await click(page, '.catalog-list .project-row')
+  assert.equal(
+    await page.locator('.project-detail .github-link').getAttribute('href'),
+    'https://github.com/yoko1234p/react-vue-to-shopify-liquid-skill',
+  )
+  await close(page)
+  await click(page, '.directory header button')
+  await click(page, '.switcher button:last-child')
+  assert.equal(await page.locator('.catalog-list .project-row').count(), 2)
+  await click(page, '.catalog-list .project-row')
+  assert.match(await page.locator('.case-credit').textContent(), /Greenwich/)
+  await close(page)
+  await page.goto('/?lang=zh#work/donut')
+  await page.waitForSelector('.exhibit-title h3:text("AI 目標管理系統")')
+  await page.locator('.credits button').filter({ hasText: '個人' }).click()
+  assert.deepEqual(await linksIn('.credit-list'), repositories)
+  const selection = page.locator('.credit-list .project-row').filter({ hasText: '文字選取工具列' })
+  await selection.focus()
+  await page.locator('.index-preview img[src$="selection.webp"]').waitFor({ state: 'attached' })
+  await selection.press('Enter')
+  await page.waitForURL('**/?lang=zh#work/selection')
+  await page.waitForFunction(() => document.activeElement?.id === 'work-heading')
+  assert.ok(
+    Math.abs((await page.locator('#work').boundingBox()).y - (page.viewportSize().width <= 760 ? 62 : 72)) <
+      5,
+  )
+  await noOverflow(page)
+}
+
+async function curtain(page) {
+  const documentRequest = new URL('/', base).href
+  const policies = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
+  const csp = policies.headers[0].headers.find((entry) => entry.key === 'Content-Security-Policy').value
+  await page.route(documentRequest, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, headers: { ...response.headers(), 'Content-Security-Policy': csp } })
+  })
+  await page.goto('/')
+  const face = page.locator('.hero .portrait.live button')
+  if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))) {
+    await face.waitFor()
+    const start = await face.boundingBox()
+    const x = start.x + start.width * 0.5,
+      y = start.y + start.height * 0.36
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + start.width * 0.19, y, { steps: 4 })
+    await page.mouse.up()
+    assert.equal(await face.getAttribute('data-greeting'), null, 'A drag should not trigger a wink')
+    await face.press('Home')
+    await face.press('Space')
+    await page.waitForSelector('.portrait button[data-greeting=true]')
+  }
+  await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.25, behavior: 'instant' }))
+  assert.ok(
+    Math.abs((await page.locator('.hero-viewport').boundingBox()).y) < 1,
+    'Hero left a gap above the theatre',
+  )
+  await page.locator('#about').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
+  if (await face.count()) await page.waitForSelector('.cameo .portrait.live')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForSelector('html[data-motion=off]')
+  await page.waitForSelector('.portrait.live', { state: 'detached' })
+  assert.equal(await page.locator('.silk').count(), 0)
+  await noOverflow(page)
+}
+
+async function fallback(page) {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+      return type.startsWith('webgl') ? null : get.call(this, type, ...options)
+    }
+  })
+  let block = true
+  await page.route('**/nexus.mp4', (route) => (block ? route.abort() : route.continue()))
+  await page.goto('/')
+  await page.waitForSelector('.hero .portrait:not(.live) img:visible')
+  await page.goto('/#work/nexus')
+  await page.waitForSelector('.device-stage .retry-film')
+  block = false
+  await click(page, '.retry-film')
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  assert.equal(await page.locator('.rotator.live').count(), 0)
+  await click(page, '.track button:first-child')
+  await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
+  await noOverflow(page)
+}
+async function routes(page) {
+  for (const path of ['privacy', 'terms']) {
+    await page.goto('/' + path + '/')
+    await page.waitForSelector('h1')
+    assert.match(await page.locator('h1').innerText(), /Privacy|Terms/)
+    await page.getByRole('button', { name: '繁', exact: true }).click()
+    assert.match(await page.locator('h1').innerText(), /私隱|隱私|條款/)
+    await noOverflow(page)
+  }
+}
+
+async function examples(page) {
+  await page.goto('/#work/goals')
+  const dialog = page.locator('.demo')
+  const action = (selector) => click(page, '.demo ' + selector)
+  const read = (selector) => dialog.locator(selector).innerText()
+  for (const project of films) {
+    await page.waitForFunction(
+      (title) => document.querySelector('.exhibit-title h3')?.textContent === title,
+      project.title.en,
+    )
+    await noOverflow(page)
+    const github = page.locator('.work-actions .github-link')
+    if (project.github) assert.equal(await github.getAttribute('href'), project.github)
+    else assert.equal(await github.count(), 0)
+    if (!project.sandbox) {
+      assert.equal(await page.locator('.try-demo').count(), 0)
+      await click(page, '.work-steps .next')
+      continue
+    }
+    await click(page, '.try-demo')
+    await dialog.waitFor()
+    await noOverflow(page)
+    await axe(page, 'demo ' + project.id)
+    switch (project.id) {
+      case 'nexus': {
+        const amount = dialog.locator('input')
+        await amount.fill('-20')
+        assert.ok(await dialog.locator('.commit').isDisabled())
+        await amount.fill('48.01')
+        await action('.commit')
+        assert.match(await read('.result'), /2,862\.01/)
+        await action('.commit')
+        assert.match(await read('.result'), /2,814\.00/)
+        await action('.demo-bottom button')
+        assert.equal(await amount.inputValue(), '48.00')
+        break
+      }
+      case 'notchhub':
+        await action('.segment button:first-child')
+        await action('.focus-box button:last-child')
+        await page.waitForSelector('.focus-box b:text("04:59")')
+        await action('.focus-box button:last-child')
+        await action('.focus-box button:first-child')
+        assert.equal(await read('[role=timer]'), '05:00')
+        break
+      case 'goals':
+        await dialog.locator('select').selectOption('1')
+        const control = dialog.locator('input').first()
+        await control.press('End')
+        assert.match(await read('.result'), /61%/)
+        break
+      case 'scriptpad': {
+        for (let i = 0; i < 4; i++) await action('.commit')
+        assert.equal(await dialog.locator('svg path[stroke="#14524a"]').count(), 4)
+        await action('.tools button:last-child')
+        const target = await dialog.locator('.handwriting>svg').boundingBox()
+        await page.mouse.move(target.x + 74, target.y + 100)
+        await page.mouse.down()
+        await page.mouse.move(target.x + 156, target.y + 100, { steps: 5 })
+        await page.mouse.up()
+        assert.match(await dialog.locator('svg path[stroke="#14524a"]').getAttribute('d'), / L/)
+        break
+      }
+      case 'capture':
+        await action('.capture-sheet button:nth-child(2)')
+        await action('.check-line input')
+        await action('.commit')
+        assert.equal(await dialog.locator('textarea').inputValue(), 'Meet me by the harbour. Star Ferry Pier')
+        break
+      case 'store':
+        await action('.commit')
+        await action('.bag button:last-child')
+        assert.match(await read('.result'), /960/)
+        await action('.bag button:first-child')
+        assert.match(await read('.result'), /480/)
+        break
+      case 'fuelfit':
+        await action('.commit')
+        assert.match(await read('.result'), /1,025 kcal/)
+        await dialog.locator('input').press('Home')
+        assert.match(await read('.result'), /740 kcal/)
+        break
+      case 'substudio':
+        await dialog.locator('input[maxlength]').fill('A test cue')
+        await dialog.locator('input[type=range]').last().press('End')
+        assert.match(await read('.caption-frame'), /A test cue/)
+        await dialog.locator('input[type=range]').first().press('Home')
+        assert.equal(await read('.caption-frame'), '')
+        break
+      case 'cards':
+        await action('.segment button:last-child')
+        await dialog.locator('input').press('End')
+        assert.match(await dialog.locator('.finish-2').getAttribute('style'), /35deg/)
+        break
+      case 'booking':
+        await action('.segment button:first-child')
+        await action('.segment:nth-of-type(4) button:last-child')
+        await action('.commit')
+        assert.match(await read('.result'), /DEMO-018/)
+        break
+    }
+    await noOverflow(page)
+    await close(page)
+    await click(page, '.work-steps button:last-child')
+  }
+  await page.waitForURL('**/#work/goals')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await click(page, '.topbar .lang')
+  await noOverflow(page)
+  await click(page, '.try-demo')
+  await noOverflow(page)
+  await close(page)
+}
+
+try {
+  await scenario('portrait and motion preferences', desktop, true, curtain)
+  await scenario('case links search and employers', mobile, false, directory)
+  await scenario('hero and resume', desktop, true, hero)
+  await scenario('screen controls and navigation', desktop, true, media)
+  await scenario('mobile menu and keyboard', mobile, false, mobileFlow)
+  await scenario('WebGL and film fallback', mobile, true, fallback)
+  await scenario('Nexus legal URLs', mobile, false, routes)
+  if (engine === 'chrome') await scenario('product demos', mobile, false, examples)
+} finally {
+  await browser.close()
+}
+if (problems.length) {
+  console.error(problems.join('\n'))
+  process.exitCode = 1
+}

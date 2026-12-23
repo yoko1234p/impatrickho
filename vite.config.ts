@@ -1,23 +1,31 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-// https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
   resolve: {
-    alias: {
-      // Force all 'three' imports to use the same instance from node_modules
-      'three': resolve(__dirname, './node_modules/three'),
-      '@react-three/fiber': resolve(__dirname, './node_modules/@react-three/fiber')
-    }
+    dedupe: ['three', 'react', 'react-dom'],
+    // Only the production bundler needs the individual modules for shader splitting.
+    alias:
+      command === 'build'
+        ? [{ find: /^three$/, replacement: fileURLToPath(import.meta.resolve('three/src/Three.js')) }]
+        : [],
+  },
+  server: {
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.worktrees/**', '**/studio/**', '**/api/**'],
+    },
+    watch: { ignored: ['**/.worktrees/**', '**/studio/**'] },
   },
   build: {
-    outDir: 'dist',
-    sourcemap: false
-  }
-});
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/three/src/renderers/shaders/ShaderChunk/')) return 'three-shaders'
+        },
+      },
+    },
+  },
+}))

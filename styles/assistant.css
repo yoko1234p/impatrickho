@@ -1,0 +1,100 @@
+.assistant .modal-surface {
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 58px);
+}
+.assistant h2 {
+  font-size: clamp(34px, 4vw, 47px);
+}
+.assistant .modal-surface > p,
+.ai-option {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 15px;
+}
+.ai-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ai-option input {
+  accent-color: var(--wine);
+}
+.conversation {
+  height: min(34svh, 320px);
+  overflow: auto;
+  min-height: 58px;
+  margin-block: 18px;
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.conversation p {
+  padding: 14px 17px;
+  background: #ece7e0;
+  margin-bottom: 12px;
+  width: fit-content;
+  max-width: 94%;
+}
+.conversation .user {
+  margin-left: auto;
+  background: var(--wine);
+  color: var(--ivory);
+}
+.assistant form,
+.topics {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.topics {
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  margin-bottom: 15px;
+}
+.topics button {
+  font-size: 13px;
+  min-height: 38px;
+  border-bottom: 1px solid var(--line);
+}
+.topics button:hover {
+  color: var(--wine);
+  border-bottom-color: var(--wine);
+}
+.assistant form {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 5px;
+}
+.assistant form input {
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 9px;
+}
+.assistant form button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--wine);
+  color: var(--ivory);
+}
+.assistant form button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 580px) {
+  .assistant .modal-surface {
+    max-height: calc(100dvh - 26px);
+    padding: 25px 18px;
+  }
+  .topics {
+    gap: 5px 12px;
+  }
+  .topics button {
+    font-size: 12px;
+  }
+}

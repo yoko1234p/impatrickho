@@ -1,0 +1,229 @@
+.resume {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 var(--side) 5em;
+  box-sizing: content-box;
+}
+.resume nav,
+.resume nav a,
+.resume nav button,
+.resume header,
+.cv-row {
+  display: flex;
+  align-items: center;
+}
+.resume nav {
+  justify-content: end;
+  gap: 28px;
+  padding: 22px 0;
+}
+.resume nav a,
+.resume nav button {
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.resume nav a:first-child {
+  margin-right: auto;
+}
+.resume nav a:last-child {
+  background: var(--wine);
+  color: var(--paper);
+  padding: 0 17px;
+}
+.resume article {
+  padding: clamp(30px, 6vw, 76px);
+  background: white;
+  font-size: 15px;
+  box-shadow: 0 10px 70px #3203080c;
+}
+.resume header,
+.cv-row {
+  justify-content: space-between;
+  gap: 12px;
+}
+.resume header {
+  padding-bottom: 28px;
+  align-items: end;
+  border-bottom: 1px solid var(--wine);
+}
+.resume h1 {
+  font: 480 85px/0.92 var(--serif);
+  letter-spacing: -0.04em;
+  color: var(--wine);
+  margin: 0 0 12px -0.03em;
+}
+.resume header span {
+  color: var(--muted);
+  margin-inline: 0.55em;
+}
+.resume address {
+  font: inherit;
+  text-align: right;
+}
+.resume address a,
+.resume h3 a,
+.cv-apps a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--line);
+}
+.resume address a:hover,
+.resume h3 a:hover,
+.cv-apps a:hover {
+  text-decoration-color: var(--wine);
+}
+.resume h2 {
+  font: 650 13px/1.35 var(--sans);
+  text-transform: uppercase;
+  color: var(--wine);
+  letter-spacing: 0.16em;
+  margin: 32px 0 18px;
+}
+.resume h3 {
+  font-weight: 730;
+  font-size: 1.15em;
+  line-height: 1.45;
+}
+.resume h3 span {
+  font-size: 0.9em;
+  font-weight: 530;
+  margin-left: 0.6em;
+}
+.resume section {
+  break-inside: avoid;
+}
+.resume section + section {
+  margin-top: 23px;
+}
+.resume ul {
+  padding-left: 1.2em;
+  margin-block: 0.55em;
+}
+.resume li {
+  padding-left: 0.23em;
+  margin: 0.24em 0;
+}
+.resume li::marker {
+  color: var(--wine);
+}
+.resume .cv-tools,
+.cv-date {
+  font-size: 0.88em;
+  color: #605455;
+  font-weight: 540;
+}
+.cv-date {
+  white-space: nowrap;
+}
+.resume dl > div {
+  display: grid;
+  grid-template-columns: 13em 1fr;
+  gap: 12px;
+  margin: 0.35em 0;
+}
+.resume dt {
+  font-weight: 680;
+}
+@media screen and (max-width: 730px) {
+  .resume {
+    padding-inline: 12px;
+  }
+  .resume nav {
+    gap: 17px;
+    padding: 12px;
+  }
+  .resume nav a,
+  .resume nav button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .resume article {
+    padding: 31px 23px;
+    font-size: 14px;
+  }
+  .resume h1 {
+    font-size: 61px;
+  }
+  .resume header,
+  .cv-row,
+  .resume dl > div {
+    display: block;
+  }
+  .resume address {
+    text-align: left;
+    margin-top: 14px;
+  }
+  .resume dl > div {
+    margin-bottom: 0.75em;
+  }
+  .resume h3 span {
+    margin: 0;
+    display: block;
+  }
+}
+@media screen and (max-width: 385px) {
+  .resume nav {
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .resume nav a:last-child {
+    padding: 0 11px;
+  }
+}
+@page {
+  size: A4;
+  margin: 13mm 16mm;
+}
+@media print {
+  :root {
+    /* Static system fonts keep the PDF searchable in readers with limited variable font support. */
+    --sans: Arial, 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+    --serif: 'Times New Roman', serif;
+    font-family: var(--sans);
+    background: white;
+    print-color-adjust: exact;
+  }
+  .resume,
+  .resume article {
+    padding: 0;
+    box-shadow: none;
+  }
+  .resume nav {
+    display: none;
+  }
+  .resume article {
+    font-size: 9.8pt;
+    line-height: 1.42;
+  }
+  .resume header {
+    padding-bottom: 4mm;
+  }
+  .resume h1 {
+    font-size: 38pt;
+    margin-bottom: 2mm;
+  }
+  .resume h2 {
+    font-size: 9pt;
+    margin: 4.6mm 0 2mm;
+    border-bottom: 1px solid #e5d5cf;
+    padding-bottom: 1mm;
+    break-after: avoid;
+  }
+  .resume h3 {
+    font-size: 10.5pt;
+  }
+  .resume li {
+    margin: 0.16em 0;
+  }
+  .resume section + section {
+    margin-top: 2.8mm;
+  }
+  .resume ul {
+    margin: 0.7mm 0;
+  }
+  .resume dl > div {
+    margin: 0.18em 0;
+  }
+}

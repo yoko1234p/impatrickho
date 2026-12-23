@@ -30,3 +30,13 @@ dist-ssr
 
 # Worktrees
 .worktrees/
+
+# Local film masters and reports
+studio/.private/
+studio/.cache/
+
+# Personal portrait references, unwatermarked recordings and private production inputs
+studio/avatar/concept.png
+studio/avatar/*.py
+studio/avatar/__pycache__/
+studio/images/
