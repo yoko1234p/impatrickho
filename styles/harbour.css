@@ -175,7 +175,9 @@ main:has(> .hero) {
   opacity: clamp(0, 1 - var(--part) * 7, 1);
 }
 /* The arrow is an escape route for a stopped sequence. */
-html[data-passage='opening'] .harbour-passage .harbour-continue:not(:focus-visible) {
+html:is([data-opening-pending], [data-passage='opening'])
+  .harbour-passage
+  .harbour-continue:not(:focus-visible) {
   visibility: hidden;
 }
 @media (max-width: 540px) {

@@ -1,7 +1,11 @@
+export function startsAtIntro() {
+  return !location.hash || location.hash === '#intro'
+}
+
 // The first painted frame starts the monogram. Asset readiness and the time
 // it takes to draw it are independent, including on a warm cache.
 export function startEntrance() {
-  if (location.hash && location.hash !== '#intro') return
+  if (!startsAtIntro()) return
   const curtain = document.getElementById('entry')!
   const progress = curtain.querySelector('progress')!
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')

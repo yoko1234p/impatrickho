@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUpRight, Menu, Pause, Play, Volume2 } from 'lucide-reac
 import { PassingPins } from './Languages'
 import { Silk } from './Silk'
 import { Harbour } from './Harbour'
+import { startsAtIntro } from './entrance'
 import type { usePassage } from './usePassage'
 import { Portrait, type PortraitProps } from './Portrait'
 import { StickerBook, type StickerBookProps } from './StickerBook'
@@ -36,7 +37,7 @@ export function Navigation({
 }) {
   const zh = language === 'zh'
   const [active, setActive] = useState('intro')
-  const [scrolled, setScrolled] = useState(false)
+  const [scrolled, setScrolled] = useState(() => !startsAtIntro())
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>('main > section[id],footer[id]'))
     let raf = 0
@@ -68,7 +69,9 @@ export function Navigation({
     }
     const resize = new ResizeObserver(request)
     sections.forEach((s) => resize.observe(s))
-    update()
+    // The parent scrolls to a linked chapter after this effect. Read its
+    // final position before moving the chat control across the player.
+    request()
     window.addEventListener('scroll', request, { passive: true })
     window.addEventListener('resize', request)
     return () => {
@@ -292,7 +295,7 @@ export function Hero({
   const { stage, progress, unfolded, scene } = passage
   const covered = scene === 'glass' || scene === 'past'
   const inLight = scene === 'crossing' || scene === 'glass'
-  const [showBackdrop, setShowBackdrop] = useState(() => !location.hash || location.hash === '#intro')
+  const [showBackdrop, setShowBackdrop] = useState(startsAtIntro)
   useEffect(() => {
     if (showBackdrop) return
     const observer = new IntersectionObserver(

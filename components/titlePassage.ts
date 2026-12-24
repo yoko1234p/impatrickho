@@ -5,6 +5,7 @@ import type { WheelHandoff } from './wheel'
 // gesture or a deliberate reversal can leave as soon as the scene lands.
 const wheelGap = 220
 const restDelay = 140
+const restTolerance = 2
 const touchMomentumWindow = 700
 const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01
 
@@ -17,6 +18,7 @@ export function titlePassage(
   const events = new AbortController()
   const { signal } = events
   const passive = { signal, passive: true }
+  const touchScreen = matchMedia('(pointer: coarse)')
   let frame = 0
   let navigating = false
   let touching = false
@@ -30,36 +32,43 @@ export function titlePassage(
   let drag: { x: number; y: number; top: number; toward: number } | undefined
   let panFrame = 0
   let restTimer = 0
-  let pending: (() => void) | undefined
+  let pending: { paint: () => void; peak: number } | undefined
 
   function clearRest() {
     clearTimeout(restTimer)
+    if (pending) delete root.dataset.openingPending
     pending = undefined
   }
 
-  // A small swipe can reveal the lettering without crossing the full-title
-  // edge. Finish that same movement once the finger and its momentum stop.
+  // A swipe from the portrait can still be coasting well after the title
+  // fills the screen. Wait for the last movement, not a deadline from lift.
   function afterRest() {
     clearTimeout(restTimer)
     if (touching || !pending) return
     restTimer = window.setTimeout(() => {
-      const paint = pending
-      clearRest()
       const y = scrollY
-      if (paint && y >= title.readable && y <= title.up) start(y, 1, paint)
+      if (!pending || y < title.readable || y >= title.end || y < pending.peak - restTolerance)
+        return clearRest()
+      start(y, 1, pending.paint)
     }, restDelay)
   }
 
-  function track(previous: number, actual: number, paint: () => void) {
-    clearRest()
-    if (navigating || zoomed() || frame) return
+  function track(previous: number, actual: number, paint: () => void, controlled: boolean) {
+    if (navigating || zoomed() || frame) return clearRest()
+    // Ignore subpixel corrections near the end of a coast. Measure from
+    // the furthest position so a slow, deliberate reversal still cancels.
+    if (pending && actual <= pending.peak && actual >= pending.peak - restTolerance) return afterRest()
     if (previous > title.up && actual <= title.up && actual > title.start) return start(actual, -1, paint)
-    if (actual <= previous || actual < title.readable) return
-    if (previous < title.down && actual >= title.down) return start(actual, 1, paint)
-    if (actual <= title.up) {
-      pending = paint
-      afterRest()
-    }
+    if (actual <= previous || actual < title.readable) return clearRest()
+
+    // Only the wheel tween and a drag intercepted near the glass can stop
+    // exactly on the boundary. Native touch can coast into a partial reveal.
+    const coasting = !controlled && (touchScreen.matches || touching || liftedAt !== -Infinity)
+    if (!coasting && previous < title.down && actual >= title.down) return start(actual, 1, paint)
+    if (!coasting && actual > title.up) return clearRest()
+    if (!pending) root.dataset.openingPending = ''
+    pending = { paint, peak: actual }
+    afterRest()
   }
 
   // Limit the incoming step itself. A large detent or a coalesced touch
@@ -141,15 +150,15 @@ export function titlePassage(
   }
 
   function start(actual: number, toward: 1 | -1, paint: () => void) {
+    clearRest()
     if (frame || navigating || document.hidden || zoomed()) return
     handoff.stop?.()
     stopPan()
     direction = toward
     let previous = performance.now()
-    // A flick from outside the title can coast across it between paints.
-    // Start on the title while leaving the native offset exactly where it is.
-    const edge = direction > 0 ? Math.min(actual, title.down) : title.up
-    const from = nativePan(previous) ? edge : actual
+    // A fast return can cross the closed glass between paints. Going
+    // forward, always continue from the visible title or partial opening.
+    const from = direction < 0 && nativePan(previous) ? title.up : actual
     // Mobile browser chrome can change the target mid-reveal. Keep the
     // same clock and interpolate towards the measured chapter position.
     const target = () => (direction > 0 ? title.end : 0)
@@ -237,7 +246,9 @@ export function titlePassage(
   window.addEventListener(
     'touchstart',
     (event) => {
-      clearRest()
+      // Pressing to brake a fling holds the current view. A second scroll
+      // event isn't guaranteed when that finger lifts.
+      clearTimeout(restTimer)
       lastWheel = -Infinity
       touching = event.touches.length === 1
       if (!touching) navigate()
@@ -264,7 +275,7 @@ export function titlePassage(
         window.addEventListener('touchmove', pan, { capture: true, passive: false, signal })
       }
     },
-    passive,
+    { capture: true, ...passive },
   )
   function lift(event: TouchEvent) {
     if (touching) liftedAt = performance.now()
@@ -278,8 +289,8 @@ export function titlePassage(
       afterRest()
     }
   }
-  window.addEventListener('touchend', lift, passive)
-  window.addEventListener('touchcancel', lift, passive)
+  window.addEventListener('touchend', lift, { capture: true, ...passive })
+  window.addEventListener('touchcancel', lift, { capture: true, ...passive })
   function keydown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.target instanceof Element && event.target.closest(nativeControls)) return

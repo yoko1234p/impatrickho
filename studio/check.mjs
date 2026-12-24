@@ -756,6 +756,15 @@ async function shortScreen(page) {
       introAssets.push(pathname)
   })
   await page.goto('/?lang=zh#work/booking')
+  const control = page.locator('.track button:last-child')
+  // Check the initial layout before the movie buffers. The folding chat
+  // field used to intercept the first tap on the enlarge button.
+  const clearance = await control.evaluate(
+    (button) =>
+      document.querySelector('.assistant').getBoundingClientRect().left -
+      button.getBoundingClientRect().right,
+  )
+  assert.ok(clearance >= 0, 'Chat crossed the player controls on a direct link')
   await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
   assert.equal(await page.locator('.harbour-passage,.passing-pins').count(), 0)
   assert.deepEqual(introAssets, [], 'A direct film link started offscreen scenes')
@@ -763,7 +772,6 @@ async function shortScreen(page) {
     const rect = await page.locator(name).boundingBox()
     assert.ok(rect.y > 0 && rect.y + rect.height <= page.viewportSize().height + 1, name + ' below the fold')
   }
-  const control = page.locator('.track button:last-child')
   await control.click()
   await page.waitForFunction(() => {
     const v = document.querySelector('.cinema video')
@@ -1114,6 +1122,50 @@ async function titleControl(page) {
   await noOverflow(page)
 }
 
+async function coastToTitle(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  const playback = await page.evaluate(async () => {
+    const view = document.querySelector('.hero-viewport')
+    const root = document.documentElement
+    const height = view.offsetHeight
+    const stages = []
+    const record = new MutationObserver(() => stages.push(root.dataset.passage || 'released'))
+    record.observe(root, { attributeFilter: ['data-passage'] })
+    const touch = (type, touches) =>
+      view.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches }))
+    const move = (fraction) => scrollTo({ top: height * fraction, behavior: 'instant' })
+    const next = () => new Promise(requestAnimationFrame)
+    touch('touchstart', [{ clientX: 22, clientY: 605 }])
+    for (const y of [0.16, 0.38, 0.6, 0.78, 0.89, 0.95]) {
+      move(y)
+      await next()
+    }
+    touch('touchend', [])
+    // Replay the phone's native coast. The browser continues advancing for
+    // 1.4 seconds and another 28% of a screen after the full title appears.
+    const began = await next()
+    let elapsed = 0
+    do {
+      move(1 + 0.28 * (1 - Math.exp(-elapsed / 390)))
+      elapsed = (await next()) - began
+    } while (elapsed < 1400)
+    const early = stages.length
+    const rest = Number(view.style.getPropertyValue('--travel'))
+    let rewound = false
+    while (!view.hasAttribute('data-past') && performance.now() - began < 3950) {
+      await next()
+      if (Number(view.style.getPropertyValue('--travel')) < rest - 0.002) rewound = true
+    }
+    record.disconnect()
+    return { early, stages, rewound, top: document.querySelector('#work').getBoundingClientRect().top }
+  })
+  assert.ok(Math.abs(playback.top - 60) < 2, 'Native momentum stranded the title at ' + playback.top)
+  assert.equal(playback.early, 0, 'The opening competed with native momentum')
+  assert.equal(playback.rewound, false, 'The title moved backwards at handoff')
+  assert.deepEqual(playback.stages, ['opening', 'released'])
+}
+
 async function settledTitle(page) {
   await page.goto('/?lang=zh')
   await page.locator('#entry').waitFor({ state: 'hidden' })
@@ -1142,6 +1194,21 @@ async function settledTitle(page) {
       'A short swipe needed another gesture',
     )
     await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+
+    // Stop a second swipe on the still-visible side of the glass. The
+    // braking finger won't generate another scroll when it lifts.
+    await page.evaluate(() => scrollTo({ top: innerHeight * 1.58, behavior: 'instant' }))
+    await page.locator('.hero-viewport[data-parting]:not([data-past])').waitFor({ state: 'attached' })
+    await touch('touchStart', { x: 23, y: 462 })
+    for (const y of [422, 386]) await touch('touchMove', { x: 23, y })
+    await page.waitForTimeout(190)
+    await touch('touchEnd')
+    await touch('touchStart', { x: 23, y: 385 })
+    await page.waitForTimeout(220)
+    assert.equal(await page.locator('html[data-passage]').count(), 0, 'The braking finger lost control')
+    await touch('touchEnd')
+    await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+    assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2, 'The glass stayed half open')
   } finally {
     await session.detach()
   }
@@ -1183,8 +1250,10 @@ async function touchPassage(page) {
   const session = await page.context().newCDPSession(page)
   const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
   try {
-    await touch('touchStart', { x: 240, y: 687 })
-    for (const y of [657, 542, 496]) await touch('touchMove', { x: 240, y })
+    // Keep the drag above the chat field as it folds on shorter screens.
+    const start = Math.round(page.viewportSize().height * 0.78)
+    await touch('touchStart', { x: 240, y: start })
+    for (const dy of [30, 145, 191]) await touch('touchMove', { x: 240, y: start - dy })
     await page.locator('html[data-passage="opening"]').waitFor({ timeout: 2000 })
     await page.waitForFunction(
       () => Math.abs(document.getElementById('work').getBoundingClientRect().top - 60) < 2,
@@ -1194,7 +1263,7 @@ async function touchPassage(page) {
       'A fast finger movement skipped past the title',
     )
     // Continue the original gesture past the landing frame, then lift.
-    for (const y of [454, 383, 305]) await touch('touchMove', { x: 240, y })
+    for (const dy of [233, 304, 382]) await touch('touchMove', { x: 240, y: start - dy })
     await touch('touchEnd')
     await page.locator('html:not([data-passage])').waitFor()
     assert.ok(
@@ -1811,6 +1880,7 @@ try {
   await scenario('continuous scrolling across the title', desktop, true, titleControl)
   await scenario('wheel and trackpad scrolling', desktop, true, wheelScrolling)
   await scenario('slow portrait to glass transition', mobile, true, slowPassage)
+  await scenario('portrait swipe with long native momentum', mobile, true, coastToTitle)
   await scenario('viewport height change during the opening', mobile, true, resizeTitle)
   await scenario('dropped scroll at the end of the reveal', mobile, true, lostLanding)
   await scenario('delayed mobile scroll updates', mobile, true, delayedScroll)

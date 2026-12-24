@@ -49,12 +49,12 @@ export function usePassage(motion: boolean, paused: boolean) {
     let lastScroll = -1
     let previous: Scene | undefined
     let mounted = false
-    const draw = (source: 'scroll' | 'glide' = 'scroll') => {
-      if (source === 'scroll' && auto.current?.moving) return
+    const draw = (source: 'scroll' | 'control' | 'glide' = 'scroll') => {
+      if (source !== 'glide' && auto.current?.moving) return
       const actual = Math.max(0, scrollY)
       const atWork = actual >= edges.end - 2.5
-      if (source === 'scroll' && lastScroll >= 0 && actual !== lastScroll && !atWork)
-        auto.current?.track(lastScroll, actual, paintGlide)
+      if (source !== 'glide' && lastScroll >= 0 && actual !== lastScroll && !atWork)
+        auto.current?.track(lastScroll, actual, paintGlide, source === 'control')
       const y = position.current ?? actual
       if (y === last && actual === lastScroll) return
       lastScroll = actual
@@ -128,7 +128,7 @@ export function usePassage(motion: boolean, paused: boolean) {
       update()
     }
     // Read the new position in the same frame as a wheel or finger movement.
-    wheel.paint = draw
+    wheel.paint = () => draw('control')
     const observer = new ResizeObserver(measure)
     observer.observe(hero)
     observer.observe(view)
