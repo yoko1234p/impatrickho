@@ -1,3 +1,4 @@
+import { Perch } from './Journey'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Grid2X2, Maximize2, Pause, Play, RefreshCw } from 'lucide-react'
 import { chapterSeconds, credit, films, projects, type Language, type FilmProject } from '../content/projects'
@@ -130,6 +131,10 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
             </div>
             <h3>{title}</h3>
           </div>
+        </div>
+        <div className="prologue">
+          <Perch place="theatre" />
+          <span lang={zh ? 'zh-HK' : 'en'}>{zh ? '第一幕　開場' : 'I　Curtain up'}</span>
         </div>
         <div className="work-steps">
           <button

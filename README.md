@@ -1,6 +1,6 @@
 # Patrick Ho · Portfolio
 
-A bilingual portfolio built with React, TypeScript, Vite and Three.js. Patrick’s 3D portrait overlooks Hong Kong harbour. Scrolling opens a theatre where each featured system plays on a phone, tablet or laptop. The project index covers 24 commercial systems, 20 personal projects and two academic projects. Company work comes first.
+A bilingual portfolio built with React, TypeScript, Vite and Three.js. A folded gold swallow leads the reader from Patrick’s portrait on Victoria Harbour to a theatre, a project index, his desk, his career and a letter at daybreak. The theatre plays product films on a phone, tablet or laptop. The project index covers 24 commercial systems, 20 personal projects and two academic projects. Company work comes first.
 
 ## Run locally
 
@@ -12,10 +12,12 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 ```
 
 - Open `http://127.0.0.1:5176/` for English or `http://127.0.0.1:5176/?lang=zh` for Traditional Chinese. Sound starts off. The pause button and the system’s reduced motion preference suppress automatic motion.
-- Drag Patrick sideways to turn him. Tap to wink. On either the portrait or a device use the left and right arrow keys to rotate and Home to reset. Enter and Space activate the focused button. The device timeline and chapters work without WebGL.
-- Open **All projects** to search in both languages. The index groups systems by employer, independent work and academic work. Entries without shareable footage open a written case study. Ten personal projects link to public GitHub repositories.
+- Tap or pull either cheek to wink and tap the glasses to take them off or put them back on. The head stays in its pose as the visitor scrolls. On a focused control, press Enter or Space. Only product devices rotate. Drag them, use the arrow keys or press Home to reset their angle.
+- **Code stickers** accepts up to three language badges. Tap one to place or peel it, or drag it onto the forehead or a cheek. The link in the sheet finds matching work. **Meet Patrick** at the desk shows the same glasses and stickers. With reduced motion or without WebGL, visitors can still change glasses, place stickers and use the video timeline and chapters.
+- The swallow lands on the lapel, over the stage, on the index ribbon, at the desk, beside the career heading and on the seal. Click the seal to open the contact card.
+- Open **All projects** to search in both languages. The index starts on All with eight projects per page. Readers can expand the full list or filter by employer, independent work and academic work. The featured order in `content/projects.ts` prioritises recent commerce and operations work. Entries without shareable footage open a written case study. Ten personal projects link to public GitHub repositories.
 - Use `/?lang=zh#work/pos` for a written case study or `/#work/notchhub` for a product film. The original `#work/donut` link still opens the planning system. **Try demo** starts an independent example with sample data. Closing it clears the session.
-- Command-K or Control-K opens search. **Résumé** opens the printable page at `/resume`. The routes `/privacy` and `/terms` retain the Nexus app policies.
+- Command-K or Control-K opens search. **Résumé** opens the printable page at `/resume` with links to each employer’s selected systems and language filters such as `/?lang=zh#skill/C%2B%2B`. The two single-page A4 PDFs link to the public portfolio through project links and a QR code. The routes `/privacy` and `/terms` retain the Nexus app policies.
 
 ## Update content
 
@@ -24,6 +26,8 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 | Profile, employers, career, skills and education | `constants.ts` |
 | Titles by system type, credit, public links and film chapters | `content/projects.ts` |
 | Portrait, gaze, gestures, lighting, silk and device geometry | `components/scene/` |
+| Language badges and face placement | `content/stickers.ts`, `components/StickerBook.tsx`, `components/scene/decals.ts` |
+| Swallow flight and landing positions | `components/Journey.tsx`, `components/scene/swallow.ts`, `styles/journey.css` |
 | Interactive examples | `components/demos/` and `components/Demo.tsx` |
 | Screen compositions and showreel | `studio/films/` |
 | Public fonts, QR, stills, films and downloadable résumés | `public/` |
@@ -34,7 +38,7 @@ The 21 product films each have three four-second chapters. Four company workflow
 
 ## Local production files
 
-A private walkthrough in `studio/.private/Portfolio-tour.mp4` shows the Chinese interface, the character, three devices and the Omniwe case study. It was captured frame by frame in Chrome with a pointer highlight and the site soundtrack. It is separate from the public product showreel.
+A private walkthrough in `studio/.private/Portfolio-tour.mp4` shows the Chinese interface, cheek and glasses controls, sticker search, three devices, the Omniwe POS case study, the résumé and the contact card. It was captured frame by frame in Chrome with a pointer highlight and the site soundtrack. It is separate from the public product showreel.
 
 The editable portrait and its facial expressions were modelled in Blender from Patrick’s photo and a stylised concept. The web version uses a compressed GLB and custom shaders. The stage artwork and instrumental music were generated for this portfolio. The original selfie, source résumé, reference contacts, credentials and company source code do not belong in the site.
 
@@ -53,7 +57,7 @@ npm run cv
 ```
 
 - `npm run model` rebuilds the private master and publishes a simplified meshopt GLB. It uses Blender 5.3 and gltfpack. Set `BLENDER` to the executable if it is outside PATH. To repack an edited master, export it to `.private/Patrick-Ho.glb` and run `npm run model -- --pack-only`.
-- `npm run capture` renders two WebP fallbacks and the showreel introduction via Chrome. Append `-- --stills` to skip the clip.
+- `npm run capture` renders four WebP fallbacks (front and three-quarter portraits with and without glasses) and the showreel introduction via Chrome. Append `-- --stills` to skip the clip.
 - `npm run studio` previews the Remotion compositions. `npm run films` exports all 22 H.264 MP4s and matching WebP posters to `public/media/films/`. It requires FFmpeg with AAC and cwebp. Set `CHROME_PATH` to a compatible Chrome executable or let Remotion manage its browser. Rebuild the reel after changing a featured screen or title.
 - `npm run cv` uses Chrome to generate English and Chinese A4 PDFs and `public/media/social.jpg`. The PDFs link to the public domain even when generated locally. Rebuild the website after updating public media.
 
@@ -76,7 +80,9 @@ ENGINE=webkit npm run check
 ENGINE=firefox npm run check
 ```
 
-The audit checks public file types, potentially sensitive content, the portrait structure and credit, PDF links, film dimensions, durations, metadata and posters. The browser suite covers the portrait, keyboard access, motion preferences, search, employer links, film controls, gestures, failure recovery, mobile layouts, policy routes and résumé downloads. Chrome also runs the ten interactive examples and selected axe checks. Failure screenshots stay under the ignored `studio/.cache/`.
+With the same production preview open, `npm run tour -- --proof` in `studio/` renders a six-frame-per-second preview in `.cache/`. Run `npm run tour` to render the private 1600 × 1000 video at 30 fps using Chrome, WebGL2, FFmpeg and the existing soundtrack. Only a completed encode replaces the private copy.
+
+The audit checks public file types, potentially sensitive content, the portrait structure and credit, PDF links, film dimensions, durations, metadata and posters. The browser suite covers the portrait, sticker placement, keyboard access, motion preferences, search, employer links, film controls, failure recovery, mobile layouts, policy routes, the built résumé layout and PDF downloads. Chrome also runs touch gestures, the ten interactive examples and selected axe checks. Failure screenshots stay under the ignored `studio/.cache/`.
 
 ## Hosting and privacy
 

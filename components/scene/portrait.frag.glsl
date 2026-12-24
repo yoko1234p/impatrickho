@@ -1,5 +1,12 @@
 uniform int surface;
 uniform vec2 gaze;
+uniform float closure;
+#ifdef FACE
+varying vec3 facePos;
+varying float pressure;
+uniform bool hasDecals;
+uniform sampler2D decal;
+#endif
 uniform float gloss;
 uniform float lights;
 varying vec3 base;
@@ -59,20 +66,22 @@ void main() {
     result += vec3(.891,.42,.15)*hot(n,v+rim,31.)*.645;
     result += honey*pow(left,2.35)*.69+cream*pow(right,3.2)*.28;
   } else if(surface == 2) {
-    result = iris(st-.5);
+    vec2 p = st-.5;
+    float u = (abs(p.x+.417)-.424)/.265;
+    float closed = .016*u+.009*u*u-.008-.024*max(0.,1.-u*u);
+    p.y = mix(p.y,closed,closure);
+    result = iris(p);
   } else if(surface == 3) {
     // Anisotropic flow along each swept lock. Filter the fine grain at a distance.
     float f = st.x + .0026*sin(36.*st.x+7.*st.y)+.002*sin(26.*st.y+52.*st.x);
     float textureMix = 1.-smoothstep(.0016,.008,fwidth(f));
     float fibers = (.18*sin(348.*f)+.21*sin(591.*f+.1)+.14*sin(1131.*f))*textureMix;
-    vec3 dx = dFdx(eye), dy = dFdy(eye);
-    vec3 direction = normalize(dy*dFdx(st.x)-dx*dFdy(st.x)+vec3(1e-9));
-    float strand = 1.-abs(dot(direction,normalize(v+key)));
-    float halo = pow(strand,6.)*hot(n,key+v,6.);
+    float strand=st.y+.032*sin(st.x*9.);
+    float halo=(.53+.47*pow(abs(sin(strand*7.56-.3)),3.))*hot(n,key+v,8.);
     float gold = 1.27*pow(left,3.8)+1.462*hot(n,rim+v,48.);
     float silver = .63*pow(right,3.3)+.536*hot(n,back+v,57.);
     result *= 1.+fibers;
-    result += (.068*halo + .037*hot(n,key+v,29.))*cream*(1.+1.41*fibers);
+    result += (.061*halo + .024*hot(n,key+v,28.))*vec3(1.,.737,.528)*(1.+1.34*fibers);
     float veil=gloss>.5?.21:1.;
     result += (honey*gold+vec3(.94,.557,.314)*silver)*(.48+.54*fibers)*veil;
     result += vec3(1.,.613,.28)*fresnel*sat(left+.6*right)*.68*veil;
@@ -99,10 +108,36 @@ void main() {
     result += cream*hot(n,v+key,16.)*gloss;
     result += (honey*pow(left,2.1)+vec3(.859,.51,.37)*pow(right,2.7))*(.42+.41*fresnel);
     result += fresnel*vec3(.1,.064,.054);
+  } else if(surface==9) {
+    float f=st.x-.11*st.y+.14*st.x*st.y+.008*sin(5.1*st.y+13.*st.x);
+    float hair=(.19*sin(f*287.)+.12*sin(f*193.))*(1.-smoothstep(.005,.02,fwidth(f)));
+    result=result*(1.+hair)+hot(n,key+v,28.)*vec3(.019,.009,.006);
   } else {
     result += cream*hot(n,v+key,62.)*gloss;
     result += honey*left*fresnel*.35;
   }
+  #ifdef LID
+    alpha=(1.-smoothstep(.22,.87,st.y))*smoothstep(0.,.095,min(st.x,1.-st.x));
+  #endif
+  #ifdef FACE
+    // Follow the smile's rest curve even as the corners lift. The derivative
+    // keeps the lip line continuous at small display sizes.
+    vec2 lip=vec2(facePos.x/.372,facePos.y+.842);
+    float t=min(1.,abs(lip.x));
+    float line=.036*pow(t,2.85)+.007*lip.x-.006*exp(-pow(abs((t-.37)/.22),2.));
+    float d=abs(lip.y-line);
+    float aa=max(.004,.72*fwidth(lip.y-line));
+    float width=.006+.003*(1.-t);
+    float shade=1.-smoothstep(width-aa,width+aa+.006,d);
+    float depth=smoothstep(.39,.83,facePos.z)*(1.-smoothstep(.925,1.075,abs(lip.x)));
+    result=mix(result,vec3(.068,.012,.011),shade*depth*.806);
+    result=mix(result,result*vec3(1.22,.53,.5),pressure);
+    if(hasDecals) {
+      vec4 badge=texture2D(decal,facePos.xy*.5+.5);
+      vec3 enamel=badge.rgb*mix(vec3(1.),light,.42)+cream*hot(n,v+key,80.)*.139;
+      result=mix(result,enamel,badge.a*smoothstep(.16,.55,facePos.z));
+    }
+  #endif
   gl_FragColor = vec4(result,alpha);
   #include <colorspace_fragment>
 }

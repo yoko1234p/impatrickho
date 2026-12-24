@@ -2,14 +2,24 @@
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright'
 import { fileURLToPath } from 'node:url'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { films, projects } from '../content/projects.ts'
 
 const base = new URL(process.env.PORTFOLIO_ORIGIN || 'http://127.0.0.1:4198')
 if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw Error('Use a local preview')
 const engine = process.env.ENGINE || 'chrome'
 const browsers = { chrome: chromium, chromium, firefox, webkit }
-const browser = await browsers[engine].launch(engine === 'chrome' ? { channel: 'chrome' } : {})
+// On macOS 27 a directly launched Firefox cannot always open its default app data.
+// Keep both Firefox directories in a disposable test location, separate from personal profiles.
+const appData =
+  engine === 'firefox' && process.platform === 'darwin'
+    ? await mkdtemp(join(tmpdir(), 'portfolio-firefox-'))
+    : undefined
+const options = engine === 'chrome' ? { channel: 'chrome' } : {}
+if (appData) options.env = { ...process.env, MOZ_APP_DATA: appData, MOZ_LOCAL_APP_DATA: appData }
+let browser
 const cache = fileURLToPath(new URL('.cache/', import.meta.url))
 await mkdir(cache, { recursive: true })
 const problems = []
@@ -21,6 +31,7 @@ const pageFor = async (viewport = desktop, motion = false) => {
     viewport,
     reducedMotion: motion ? 'no-preference' : 'reduce',
     acceptDownloads: true,
+    hasTouch: engine === 'chrome' && viewport === mobile,
   })
   page.setDefaultTimeout(25000)
   page.on('pageerror', (e) => problems.push('Page error · ' + e.message))
@@ -86,12 +97,10 @@ async function hero(page) {
   assert.deepEqual(media, [], 'Media fetched before opening a film or scrolling')
   assert.equal(await page.locator('.hero h1').innerText(), 'Patrick Ho')
   if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))) {
-    const face = page.locator('.hero .portrait.live button')
+    const face = page.locator('.hero .portrait.live .cheek-hit.left')
     await face.waitFor()
-    await face.press('ArrowRight')
-    await face.press('Home')
     await face.press('Enter')
-    await page.waitForSelector('.portrait [data-greeting]')
+    await page.waitForSelector('.portrait[data-greeting=left]')
   }
   await click(page, '.motion-toggle')
   await page.waitForSelector('html[data-motion=off]')
@@ -116,6 +125,7 @@ async function hero(page) {
   await page.waitForSelector('html[lang="zh-HK"] .hero h1')
   await click(page, '.topbar .resume-link')
   await page.waitForSelector('.resume .cv-apps')
+  await resumeLayout(page)
   assert.match(await page.title(), /履歷/)
   const download = page.waitForEvent('download')
   await click(page, 'a[download]')
@@ -160,7 +170,7 @@ async function media(page) {
     projects.filter((p) => p.collection === 'company').length,
   )
   await click(page, '.catalog-list button')
-  await page.waitForURL('**/#work/goals')
+  await page.waitForURL('**/#work/store')
   if (webgl) await page.waitForSelector('.rotator.live')
   await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
   await page.locator('.work-steps button:last-child').evaluate((button) => {
@@ -216,6 +226,9 @@ async function mobileFlow(page) {
   await close(page)
   await click(page, '.career details:nth-of-type(2) summary')
   await page.waitForSelector('.career details:nth-of-type(2)[open] .job-detail')
+  await page.locator('.career details:nth-of-type(2) .job-cases button').filter({ hasText: '(CRM)' }).click()
+  await page.waitForSelector('.project-detail[open] .case-credit:text("Omniwe")')
+  await close(page)
   await click(page, '.career details:nth-of-type(2) .job-projects')
   await page.waitForURL('**/#directory')
   assert.equal(await page.locator('.credit-list .project-row').count(), 4)
@@ -314,6 +327,235 @@ async function directory(page) {
   await noOverflow(page)
 }
 
+async function stickerDrag(page) {
+  await page.goto('/')
+  const opener = page.locator('.book-toggle')
+  const face = page.locator('.hero .portrait')
+  const sheet = page.locator('.sticker-sheet')
+  await opener.press('Enter')
+  await page.waitForSelector('.close-sheet:focus')
+  // WebKit on macOS includes buttons in the tab loop with Option-Tab.
+  await page.keyboard.press(engine === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'TypeScript')
+  async function drag(name, xRatio, yRatio) {
+    const chip = sheet.getByRole('button', { name, exact: true })
+    const source = await chip.boundingBox()
+    const target = await face.boundingBox()
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(target.x + target.width * xRatio, target.y + target.height * yRatio, { steps: 8 })
+    assert.equal(await page.locator('.drag-label').isVisible(), true)
+    await page.mouse.up()
+    assert.equal(await page.locator('.drag-label').isVisible(), false)
+  }
+  await drag('Swift', 0.5, 0.21)
+  await face.locator('.place-2').waitFor()
+  await drag('PHP', 0.39, 0.45)
+  await face.locator('.place-0').waitFor()
+  await drag('Python', 0.65, 0.45)
+  await face.locator('.place-1').waitFor()
+  await drag('Dart', 0.49, 0.85)
+  assert.equal(await sheet.locator('[aria-pressed=true]').count(), 3)
+  assert.equal(await sheet.locator('[aria-label=Dart]').getAttribute('aria-pressed'), 'false')
+  await drag('Swift', 0.65, 0.44)
+  assert.equal(await face.locator('.place-2').count(), 0)
+  assert.equal(await sheet.locator('[aria-label=Python]').getAttribute('aria-pressed'), 'false')
+  assert.equal(await sheet.locator('[aria-label=Swift]').getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.book-toggle:focus')
+  await page.setViewportSize({ width: 568, height: 320 })
+  await opener.click()
+  await sheet.waitFor()
+  const box = await sheet.boundingBox()
+  assert.ok(
+    box.y >= 0 && box.y + box.height <= 320 && box.x > 0 && box.x + box.width <= 568,
+    'Sticker drawer is offscreen',
+  )
+  await click(page, '.peel')
+  assert.equal(await face.locator('.face-label').count(), 0)
+  await page.keyboard.press('Escape')
+  await page.setViewportSize(mobile)
+  await page.goto('/resume?lang=zh')
+  await page.locator('.cv-apps').waitFor()
+  await resumeLayout(page)
+  await noOverflow(page)
+}
+
+async function touchGestures(page) {
+  await page.goto('/?lang=zh')
+  const art = page.locator('.hero .portrait.live')
+  await art.waitFor()
+  // A locator tap may forcibly scroll an animated element to the centre.
+  // Touch the glasses where they are on screen, including during the entrance.
+  const glasses = await art.locator('.frames-hit').boundingBox()
+  await page.touchscreen.tap(glasses.x + glasses.width / 2, glasses.y + glasses.height / 2)
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  assert.equal(await art.locator('.frames-hit').getAttribute('aria-label'), '戴返眼鏡')
+  const session = await page.context().newCDPSession(page)
+  async function slide(origin, target, check) {
+    const { x, y, width, height } = await origin.boundingBox()
+    const start = { x: x + width / 2, y: y + height / 2 }
+    const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await touch('touchStart', start)
+    for (let i = 1; i <= 6; i++) {
+      await touch('touchMove', {
+        x: start.x + ((target.x - start.x) * i) / 6,
+        y: start.y + ((target.y - start.y) * i) / 6,
+      })
+    }
+    await check()
+    await touch('touchEnd')
+  }
+  const face = await art.boundingBox()
+  await slide(
+    art.locator('.cheek-hit.left'),
+    { x: face.x + face.width * 0.25, y: face.y + face.height * 0.48 },
+    () => page.locator('.hero [data-greeting=left]').waitFor({ timeout: 1000 }),
+  )
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  await page.locator('.book-toggle').tap()
+  const swift = page.locator('.sticker-set [aria-label=Swift]')
+  await slide(swift, { x: face.x + face.width * 0.5, y: face.y + face.height * 0.21 }, () =>
+    page.locator('.drag-label').waitFor(),
+  )
+  await session.detach()
+  assert.equal(await swift.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  await page.locator('.close-sheet').tap()
+  await page.locator('.motion-toggle').tap()
+  await page.locator('.hero .place-2').waitFor()
+  await noOverflow(page)
+}
+
+async function stickerJourney(page) {
+  await page.goto('/')
+  const art = page.locator('.hero .portrait')
+  const glasses = art.locator('.frames-hit')
+  await glasses.waitFor()
+  if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))))
+    await page.waitForSelector('.hero .portrait.live')
+  await glasses.press('Enter')
+  assert.equal(await glasses.getAttribute('aria-label'), 'Put glasses on')
+  const sheet = page.locator('.sticker-sheet')
+  await click(page, '.book-toggle')
+  await sheet.waitFor()
+  await noOverflow(page)
+  for (const name of ['TypeScript', 'Swift', 'Python']) {
+    const label = sheet.getByRole('button', { name, exact: true })
+    await label.press('Enter')
+    assert.equal(await label.getAttribute('aria-pressed'), 'true')
+  }
+  assert.match(await sheet.locator('.by-skill').innerText(), /Python projects \(3\)/)
+  await sheet.getByRole('button', { name: 'Swift', exact: true }).press('Space')
+  assert.equal(await sheet.locator('[aria-pressed=true]').count(), 2)
+  await click(page, '.sticker-set [aria-label=Java]')
+  assert.deepEqual(
+    await page.evaluate(() => [scrollY, document.querySelector('.hero-viewport').scrollLeft]),
+    [0, 0],
+  )
+  await click(page, '.by-skill')
+  await page.waitForSelector('.catalog[open]')
+  assert.equal(await page.locator('.directory-search input').inputValue(), 'Java')
+  assert.equal(await page.locator('.catalog-list .project-row').count(), 2)
+  await close(page)
+  await click(page, '.motion-toggle')
+  await page.waitForSelector('.hero .portrait:not(.live) .face-label')
+  assert.equal(await art.locator('.face-label').count(), 3)
+  assert.match(await art.locator('.portrait-still').getAttribute('src'), /portrait-bare.webp$/)
+  await click(page, '.hero .frames-hit')
+  assert.match(await art.locator('.portrait-still').getAttribute('src'), /portrait.webp$/)
+  await click(page, '.book-toggle')
+  await click(page, '.sticker-set [aria-label=Dart]')
+  assert.equal(await art.locator('.face-label').count(), 3)
+  await click(page, '.peel')
+  assert.equal(await art.locator('.face-label').count(), 0)
+  await page.keyboard.press('Escape')
+  await sheet.waitFor({ state: 'detached' })
+  await noOverflow(page)
+  await click(page, '.motion-toggle')
+  await page.waitForSelector('.journey canvas')
+  await page.evaluate(() => document.fonts.ready)
+  for (const [section, stop] of [
+    ['work', 'theatre'],
+    ['directory', 'index'],
+    ['about', 'desk'],
+    ['experience', 'career'],
+    ['contact', 'letter'],
+  ]) {
+    await page
+      .locator('#' + section)
+      .evaluate((n) => n.scrollIntoView({ behavior: 'instant', block: 'start' }))
+    await page.waitForFunction(
+      (stop) => {
+        const bird = document.querySelector('.journey canvas')
+        if (!bird || bird.dataset.stop !== stop) return false
+        const a = bird.getBoundingClientRect()
+        const b = document.querySelector('[data-perch="' + stop + '"]').getBoundingClientRect()
+        return (
+          Math.hypot(
+            a.left + a.width / 2 - b.left - b.width / 2,
+            a.top + a.height / 2 - b.top - b.height / 2,
+          ) < 3
+        )
+      },
+      stop,
+      { timeout: 6000 },
+    )
+    await noOverflow(page)
+  }
+  await click(page, '.seal')
+  await page.locator('.card-modal[open]').waitFor()
+  await close(page)
+}
+
+async function resumeLayout(page) {
+  assert.equal(
+    await page.locator('.resume nav').evaluate((n) => getComputedStyle(n).position),
+    'sticky',
+    'The production résumé is missing its stylesheet',
+  )
+  assert.ok((await page.locator('.cv-frame').boundingBox())?.height > 180)
+  assert.equal(
+    await page.locator('.print-qr').isVisible(),
+    false,
+    'The print QR code should only be visible on paper',
+  )
+  const head = await page.locator('.resume header').boundingBox()
+  assert.ok(head.height > 200 && head.height < 900)
+}
+
+async function indexTour(page) {
+  await page.goto('/#directory')
+  const active = page.locator('.credits button[aria-pressed=true]')
+  await active.waitFor()
+  assert.match(await active.innerText(), /All/)
+  const visible = page.locator('.credit-list .project-row')
+  const first = visible.first()
+  assert.match(await first.innerText(), /e-commerce/i)
+  assert.equal(await visible.count(), 8)
+  assert.ok(await page.getByRole('button', { name: 'Previous page' }).isDisabled())
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await first.filter({ hasText: 'Point of sale' }).waitFor()
+  await page.getByRole('button', { name: 'Show all', exact: true }).click()
+  assert.equal(await visible.count(), projects.length)
+  await page.getByRole('button', { name: 'Show pages' }).click()
+  assert.equal(await visible.count(), 8)
+  await page.goto('/resume?lang=zh#skills')
+  await page.waitForSelector('.language-index')
+  await resumeLayout(page)
+  await noOverflow(page)
+  await page.locator('.language-index a').filter({ hasText: 'C++' }).click()
+  await page.waitForSelector('.catalog[open]')
+  assert.equal(await page.locator('.directory-search input').inputValue(), 'C++')
+  assert.equal(await page.locator('.catalog-list .project-row').count(), 1)
+  await close(page)
+  await page.goto('/resume?lang=zh#positions')
+  await page.locator('.cv-work a').filter({ hasText: 'CRM' }).click()
+  await page.waitForSelector('.project-detail[open]')
+  assert.equal(await page.locator('.case-credit').textContent(), 'Omniwe')
+  await close(page)
+}
+
 async function curtain(page) {
   const documentRequest = new URL('/', base).href
   const policies = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
@@ -323,20 +565,22 @@ async function curtain(page) {
     await route.fulfill({ response, headers: { ...response.headers(), 'Content-Security-Policy': csp } })
   })
   await page.goto('/')
-  const face = page.locator('.hero .portrait.live button')
+  const face = page.locator('.hero .portrait.live')
   if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))) {
     await face.waitFor()
-    const start = await face.boundingBox()
+    const cheek = face.locator('.cheek-hit.right')
+    const start = await cheek.boundingBox()
     const x = start.x + start.width * 0.5,
       y = start.y + start.height * 0.36
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x + start.width * 0.19, y, { steps: 4 })
+    assert.equal(await face.getAttribute('data-greeting'), 'right')
     await page.mouse.up()
-    assert.equal(await face.getAttribute('data-greeting'), null, 'A drag should not trigger a wink')
-    await face.press('Home')
-    await face.press('Space')
-    await page.waitForSelector('.portrait button[data-greeting=true]')
+    const glasses = face.locator('.frames-hit')
+    await glasses.press('Space')
+    assert.equal(await glasses.getAttribute('aria-label'), 'Put glasses on')
+    assert.equal(await face.locator('.portrait-still').getAttribute('src'), '/media/portrait.webp')
   }
   await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.25, behavior: 'instant' }))
   assert.ok(
@@ -344,10 +588,16 @@ async function curtain(page) {
     'Hero left a gap above the theatre',
   )
   await page.locator('#about').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
-  if (await face.count()) await page.waitForSelector('.cameo .portrait.live')
+  await click(page, '.study-switch')
+  if (await face.count()) {
+    await page.waitForSelector('.cameo .portrait.live')
+    assert.equal(await page.locator('.cameo .frames-hit').getAttribute('aria-label'), 'Put glasses on')
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForSelector('html[data-motion=off]')
   await page.waitForSelector('.portrait.live', { state: 'detached' })
+  if ((await page.locator('.hero .frames-hit').getAttribute('aria-label')) === 'Put glasses on')
+    await page.waitForSelector('.cameo .portrait-still[src$="-bare.webp"]', { state: 'attached' })
   assert.equal(await page.locator('.silk').count(), 0)
   await noOverflow(page)
 }
@@ -385,7 +635,7 @@ async function routes(page) {
 }
 
 async function examples(page) {
-  await page.goto('/#work/goals')
+  await page.goto('/#work/store')
   const dialog = page.locator('.demo')
   const action = (selector) => click(page, '.demo ' + selector)
   const read = (selector) => dialog.locator(selector).innerText()
@@ -489,7 +739,7 @@ async function examples(page) {
     await close(page)
     await click(page, '.work-steps button:last-child')
   }
-  await page.waitForURL('**/#work/goals')
+  await page.waitForURL('**/#work/store')
   await page.setViewportSize({ width: 320, height: 568 })
   await click(page, '.topbar .lang')
   await noOverflow(page)
@@ -499,16 +749,24 @@ async function examples(page) {
 }
 
 try {
+  browser = await browsers[engine].launch(options)
   await scenario('portrait and motion preferences', desktop, true, curtain)
+  await scenario('sticker drag, focus and landscape', desktop, false, stickerDrag)
+  await scenario('stickers, glasses and letter delivery', mobile, true, stickerJourney)
+  await scenario('all projects and resume links', desktop, false, indexTour)
   await scenario('case links search and employers', mobile, false, directory)
   await scenario('hero and resume', desktop, true, hero)
   await scenario('screen controls and navigation', desktop, true, media)
   await scenario('mobile menu and keyboard', mobile, false, mobileFlow)
   await scenario('WebGL and film fallback', mobile, true, fallback)
   await scenario('Nexus legal URLs', mobile, false, routes)
-  if (engine === 'chrome') await scenario('product demos', mobile, false, examples)
+  if (engine === 'chrome') {
+    await scenario('touch on cheeks, glasses and stickers', mobile, true, touchGestures)
+    await scenario('product demos', mobile, false, examples)
+  }
 } finally {
-  await browser.close()
+  await browser?.close()
+  if (appData) await rm(appData, { recursive: true, force: true })
 }
 if (problems.length) {
   console.error(problems.join('\n'))

@@ -9,6 +9,7 @@
     "studio": "remotion studio films/index.jsx",
     "cv": "node resume.mjs",
     "check": "node check.mjs",
+    "tour": "node tour.mjs",
     "audit": "node audit.mjs"
   },
   "devDependencies": {

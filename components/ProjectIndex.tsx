@@ -1,5 +1,18 @@
-import { useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, BookOpen, Check, Github, Link2, Play, Search, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Perch } from './Journey'
+import {
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  Github,
+  Link2,
+  Play,
+  Search,
+  X,
+} from 'lucide-react'
 import { employers, experience } from '../constants'
 import {
   copy,
@@ -205,9 +218,14 @@ function Row({
   )
 }
 
-export function Catalog({ language, select, onClose }: Selection & { onClose: () => void }) {
+export function Catalog({
+  language,
+  select,
+  onClose,
+  initial = '',
+}: Selection & { onClose: () => void; initial?: string }) {
   const [filter, setFilter] = useState<keyof typeof categories>('all')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initial)
   const zh = language === 'zh'
   const title = zh ? '全部作品' : 'All projects'
   const items = projects.filter(
@@ -273,14 +291,34 @@ export function Directory({
   catalog: () => void
 }) {
   const zh = language === 'zh'
-  const groups = [...employers, 'personal', 'study'] as const
-  const entries = (key: ProjectGroup) => projects.filter((p) => projectGroup(p) === key)
+  const groups = ['all', ...employers, 'personal', 'study'] as const
+  const entries = (key: ProjectGroup) =>
+    key === 'all' ? projects : projects.filter((p) => projectGroup(p) === key)
   const items = entries(group)
   const [preview, setPreview] = useState<Project>()
-  const current = preview && items.includes(preview) ? preview : items[0]
+  const [page, setPage] = useState(0)
+  const list = useRef<HTMLDivElement>(null)
+  const perPage = 8
+  const paged = group === 'all' && page !== -1
+  const start = paged ? page * perPage : 0
+  const visible = paged ? items.slice(start, start + perPage) : items
+  const current = preview && visible.includes(preview) ? preview : visible[0]
+  function pickPage(index: number) {
+    setPage(index)
+    setPreview(undefined)
+    requestAnimationFrame(() => {
+      const first = list.current?.querySelector<HTMLButtonElement>('.project-row')
+      first?.focus({ preventScroll: true })
+      list.current?.scrollIntoView({ block: 'start' })
+    })
+  }
   return (
     <section className="directory" id="directory" aria-labelledby="directory-title">
       <div className="section">
+        <div className="bookmark">
+          <Perch place="index" />
+        </div>
+        <div className="act">{zh ? '第二幕　幕後' : 'II　Backstage'}</div>
         <header data-reveal="">
           <h2 className="section-heading" id="directory-title" tabIndex={-1}>
             {zh ? '作品目錄' : 'Project index'}
@@ -290,6 +328,11 @@ export function Directory({
             {zh ? '搜尋全部作品' : 'Search all projects'} ({projects.length})
           </button>
         </header>
+        <p className="index-lead">
+          {zh
+            ? '客人撳「加入購物袋」之前，團隊已經要計劃新品、預測需求、安排取貨。呢幾步，都有我寫嘅系統喺背後運作。'
+            : 'Before a customer taps “Add to bag”, a team has to plan a launch, forecast demand and arrange collection. I build tools for each of those steps.'}
+        </p>
         <div className="directories">
           <div
             className="credits"
@@ -297,12 +340,14 @@ export function Directory({
             aria-label={zh ? '按公司或類別瀏覽' : 'Browse by employer or collection'}
           >
             {groups.map((key, i) => {
-              const label = key === 'personal' || key === 'study' ? categories[key][language] : key
+              const label =
+                key === 'all' || key === 'personal' || key === 'study' ? categories[key][language] : key
               return (
                 <button
                   key={key}
                   onClick={() => {
                     setPreview(undefined)
+                    setPage(0)
                     setGroup(key)
                     const el = document.querySelector('.directories')
                     if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: 'start' })
@@ -331,10 +376,47 @@ export function Directory({
               </div>
             )}
           </div>
-          <div className="credit-list" key={group} aria-label={group} role="group">
-            {items.map((item) => (
-              <Row key={item.id} preview={setPreview} {...{ item, language, select }} />
-            ))}
+          <div ref={list} className="folio">
+            <div
+              className="credit-list"
+              key={group + '-' + start}
+              aria-label={group === 'all' ? categories.all[language] : group}
+              role="group"
+            >
+              {visible.map((item) => (
+                <Row key={item.id} preview={setPreview} {...{ item, language, select }} />
+              ))}
+            </div>
+            {group === 'all' && (
+              <div className="pages">
+                <span aria-live="polite">
+                  {number(start + 1)} – {number(start + visible.length)}　/　{items.length}
+                </span>
+                <button className="underlink" type="button" onClick={() => pickPage(paged ? -1 : 0)}>
+                  {paged ? (zh ? '展開全部' : 'Show all') : zh ? '分頁瀏覽' : 'Show pages'}
+                </button>
+                {paged && (
+                  <div>
+                    <button
+                      type="button"
+                      disabled={!page}
+                      aria-label={zh ? '上一頁' : 'Previous page'}
+                      onClick={() => pickPage(page - 1)}
+                    >
+                      <ArrowLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={start + perPage >= items.length}
+                      aria-label={zh ? '下一頁' : 'Next page'}
+                      onClick={() => pickPage(page + 1)}
+                    >
+                      <ArrowRight size={18} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

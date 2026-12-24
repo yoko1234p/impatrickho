@@ -25,7 +25,7 @@ try {
   )
   await page.goto(new URL('/portrait-studio', base).href)
   await page.evaluate(async () => {
-    const { portrait } = await import('/components/scene/portrait.ts')
+    const { portrait, framing } = await import('/components/scene/portrait.ts')
     const canvas = document.querySelector('canvas')
     const room = new Image()
     room.src = '/media/veranda.webp'
@@ -35,8 +35,8 @@ try {
     frame.width = 1600
     frame.height = 900
     const ctx = frame.getContext('2d')
-    window.shoot = (pose, wide) => {
-      stage.draw(pose)
+    window.shoot = ({ view = 'portrait', ...pose }, wide) => {
+      stage.draw({ ...framing[view], ...pose })
       if (!wide) return canvas.toDataURL('image/webp', 0.936).split(',')[1]
       ctx.drawImage(room, 0, 0, 1600, 900)
       ctx.fillStyle = 'rgba(14,3,13,.22)'
@@ -49,25 +49,12 @@ try {
     const bytes = await page.evaluate(([pose, wide]) => window.shoot(pose, wide), [pose, wide])
     await writeFile(path, Buffer.from(bytes, 'base64'))
   }
-  await take(local('../../public/media/portrait.webp'), {
-    body: 0.205,
-    yaw: -0.099,
-    roll: 0.014,
-    pitch: 0.018,
-    eyeX: 0.109,
-    smile: 0.32,
-    lift: 0.05,
-  })
-  await take(local('../../public/media/profile.webp'), {
-    body: 0.525,
-    yaw: 0.413,
-    pitch: -0.075,
-    roll: -0.083,
-    eyeX: 0.203,
-    eyeY: 0.14,
-    lift: 0.44,
-    smile: 0.74,
-  })
+  for (const view of ['portrait', 'profile']) {
+    for (const glassesOff of [0, 1]) {
+      const suffix = glassesOff ? '-bare' : ''
+      await take(local('../../public/media/' + view + suffix + '.webp'), { view, glassesOff })
+    }
+  }
   if (!process.argv.includes('--stills')) {
     await mkdir(local('../images/native'), { recursive: true })
     for (let i = 0; i < 90; i++) {
@@ -78,13 +65,9 @@ try {
       await take(
         join(dir, i + '.png'),
         {
-          yaw: -0.92 + 0.88 * u + 0.133 * Math.sin(6.28 * (t - 0.24)),
-          body: -0.39 + 0.661 * u,
-          roll: 0.07 - 0.07 * u - 0.097 * Math.sin(t * 3.14),
-          pitch: -0.155 + 0.2 * u,
           blink,
           wink,
-          eyeX: 0.47 - 0.55 * u,
+          eyeX: 0.75 - 0.76 * u,
           eyeY: 0.06 * Math.sin(2 * Math.PI * t),
           lift: 0.92 * Math.sin(Math.PI * t),
           smile: 0.09 + 0.796 * Math.pow(Math.sin(Math.PI * t), 2),

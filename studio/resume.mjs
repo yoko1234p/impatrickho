@@ -15,7 +15,9 @@ try {
     await page.emulateMedia({ media: 'print' })
     await page.goto(new URL('/resume?lang=' + lang, base).href)
     await page.locator('.resume .cv-apps').waitFor()
-    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() =>
+      Promise.all([document.fonts.ready, document.querySelector('.print-qr img').decode()]),
+    )
     // Keep the web résumé on its own host, but never bake a preview server into a downloadable PDF.
     await page.locator('.resume article a[href^="/"]').evaluateAll((links, portfolio) => {
       for (const link of links) link.href = new URL(link.getAttribute('href'), portfolio).href
@@ -33,10 +35,11 @@ try {
   await cover.waitForSelector('.intro-copy h1')
   await cover.addStyleTag({
     content: [
-      '.hero-foot,.topbar nav,.top-actions,.floor-guide,.turn-hint,.location{display:none!important}',
+      '.hero-foot,.topbar nav,.top-actions,.floor-guide,.face-hint,.sticker-book,.location{display:none!important}',
       '.topbar .shell{height:98px}',
       '.monogram img{width:62px}',
       '.hero .portrait{top:1%;height:106%}',
+      '[data-perch=lapel]{left:70%;top:83%;width:14%}',
       '.intro-copy{top:62.6%}',
       '.intro-copy h1{font-size:123px}',
       '.role{font-size:15px;letter-spacing:.28em;margin-top:16px}',

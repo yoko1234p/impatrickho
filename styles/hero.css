@@ -34,6 +34,7 @@
   align-items: center;
 }
 .location {
+  justify-self: start;
   margin-left: 24px;
   font-size: 11px;
   font-weight: 540;
@@ -59,8 +60,16 @@
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
-.topbar nav .link-directory {
-  display: none;
+@media (min-width: 926px) and (max-width: 1040px) {
+  .topbar nav {
+    gap: 19px;
+    font-size: 13px;
+    left: 46%;
+  }
+  .top-actions,
+  .lang {
+    gap: 15px;
+  }
 }
 :lang(zh-HK) .topbar nav {
   letter-spacing: 0.13em;
@@ -268,7 +277,7 @@
   --departure: 0;
   position: sticky;
   top: 0;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   height: 100svh;
   min-height: 568px;
@@ -336,14 +345,7 @@
     opacity: 0;
   }
 }
-.portrait {
-  position: absolute;
-  aspect-ratio: 6/7;
-  left: 50%;
-  translate: -50%;
-  -webkit-user-select: none;
-  user-select: none;
-}
+
 .hero .portrait {
   top: 8%;
   height: 96%;
@@ -357,108 +359,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-.portrait img,
-.portrait button,
-.portrait canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.portrait button {
-  display: block;
-  outline-offset: -5px;
-  touch-action: pan-y pinch-zoom;
-  -webkit-tap-highlight-color: transparent;
-  pointer-events: none;
-}
-.portrait canvas {
-  opacity: 0;
-}
-.portrait.live img {
-  visibility: hidden;
-}
-.portrait.live canvas {
-  opacity: 1;
-}
-.portrait.live button {
-  pointer-events: auto;
-  cursor: grab;
-}
-.portrait.live button:active {
-  cursor: grabbing;
-}
-.portrait button:focus-visible {
-  outline: 1px solid var(--gold);
-  border-radius: 50% 50% 0 0;
-}
-.turn-hint {
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  white-space: nowrap;
-  position: absolute;
-  top: 48%;
-  left: 86%;
-  font-size: 12px;
-  font-weight: 540;
-  color: var(--ivory);
-  text-shadow: 0 1px 6px #080308a1;
-  opacity: 0;
-  translate: 0 6px;
-  transition:
-    opacity 0.45s,
-    translate 0.5s var(--ease);
-}
-.turn-hint svg {
-  color: var(--gold);
-}
-@media (hover: hover) {
-  .portrait.live button:is(:focus-visible, :hover) + .turn-hint {
-    opacity: calc(1 - var(--departure, 0) * 2);
-    translate: 0 0;
-  }
-}
-.wink-light {
-  pointer-events: none;
-  position: absolute;
-  left: 35%;
-  top: 32%;
-  width: 9%;
-  aspect-ratio: 1;
-  opacity: 0;
-  filter: drop-shadow(0 0 8px #f3c576);
-}
-.wink-light:after,
-.play-seal:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #fff4cf;
-  clip-path: polygon(50% 0, 56% 42%, 88% 50%, 56% 56%, 50% 100%, 44% 56%, 12% 50%, 44% 42%);
-}
-[data-greeting] .wink-light {
-  animation: shine 0.72s 0.08s var(--ease);
-}
-@keyframes shine {
-  0% {
-    opacity: 0;
-    scale: 0;
-    rotate: -30deg;
-  }
-  42% {
-    opacity: 1;
-    scale: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 0.35;
-    rotate: 30deg;
-    translate: -40% -36%;
   }
 }
 .silk {
@@ -715,12 +615,6 @@
   .floor-guide {
     right: 5px;
   }
-  .turn-hint {
-    left: 75%;
-    top: 55%;
-    font-size: 11px;
-    text-shadow: 0 1px 4px black;
-  }
 }
 @media (max-width: 925px) {
   .floor-guide,
@@ -743,9 +637,6 @@
     background-size:
       cover,
       105% 100%;
-  }
-  .turn-hint {
-    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -834,31 +725,6 @@
     font-size: min(19.5vw, 14.1svh);
     text-shadow: 0 2px 11px #16050db8;
   }
-  .hero .portrait.live .turn-hint {
-    display: flex;
-    top: -4.1%;
-    left: 50%;
-    translate: -50%;
-    gap: 7px;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    color: var(--gold);
-    animation: hint-mobile 7s ease 1.52s both;
-  }
-  .turn-hint svg {
-    width: 15px;
-    height: 15px;
-  }
-  @keyframes hint-mobile {
-    0%,
-    100% {
-      opacity: 0;
-    }
-    18%,
-    80% {
-      opacity: 0.96;
-    }
-  }
   .role {
     margin-top: 1em;
   }
@@ -901,7 +767,7 @@
     background: linear-gradient(transparent 50%, #150d1747 65%, #1f0507eb 88%, #190407);
   }
 }
-@media (max-width: 394px) {
+@media (max-width: 460px) {
   .hero-foot .scroll-down:lang(en) {
     font-size: 0;
     gap: 0;
@@ -932,10 +798,7 @@
     gap: 5px;
   }
 }
-@media (max-height: 565px) and (min-width: 571px) {
-  .hero-viewport {
-    min-height: 485px;
-  }
+@media (max-height: 565px) and (min-width: 568px) {
   .topbar .shell,
   .topbar:not(.topbar-down) .shell {
     height: 62px;
@@ -970,12 +833,5 @@
     background:
       linear-gradient(#07070ecf, transparent 16%),
       radial-gradient(ellipse at 50% 35%, transparent 42%, #1a03062b);
-  }
-}
-@media (max-width: 570px) and (max-height: 730px) {
-  .hero .portrait.live .turn-hint {
-    top: 0;
-    font-size: 10px;
-    translate: -50% -8px;
   }
 }

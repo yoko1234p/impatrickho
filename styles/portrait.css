@@ -1,0 +1,664 @@
+.portrait {
+  position: absolute;
+  aspect-ratio: 6/7;
+  left: 50%;
+  translate: -50%;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wink-light {
+  pointer-events: none;
+  position: absolute;
+  left: 35%;
+  top: 32%;
+  width: 9%;
+  aspect-ratio: 1;
+  opacity: 0;
+  filter: drop-shadow(0 0 8px #f3c576);
+}
+.wink-light:after,
+.play-seal:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff4cf;
+  clip-path: polygon(50% 0, 56% 42%, 88% 50%, 56% 56%, 50% 100%, 44% 56%, 12% 50%, 44% 42%);
+}
+[data-greeting] .wink-light {
+  animation: shine 0.72s 0.08s var(--ease);
+}
+@keyframes shine {
+  0% {
+    opacity: 0;
+    scale: 0;
+    rotate: -30deg;
+  }
+  42% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.35;
+    rotate: 30deg;
+    translate: -40% -36%;
+  }
+}
+/* The canvas never intercepts a scroll. Only the three small hit areas can
+   be interacted with, also by keyboard without a WebGL raycaster. */
+.portrait-still,
+.portrait > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portrait > canvas,
+.portrait.live .portrait-still {
+  opacity: 0;
+}
+.portrait.live > canvas {
+  opacity: 1;
+}
+[data-departed] :is(.sticker-book, .face-hint, .hero-foot:not(:focus-within)) {
+  visibility: hidden;
+}
+.hero-viewport:has(.sticker-book[data-open='true']) .face-hint {
+  pointer-events: none;
+}
+.portrait button {
+  position: absolute;
+  touch-action: pan-y pinch-zoom;
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.portrait button:focus-visible {
+  outline: 2px solid var(--gold);
+  box-shadow: 0 0 26px #fce6b9aa;
+}
+.frames-hit {
+  left: 30%;
+  top: 27.8%;
+  width: 39%;
+  height: 14.6%;
+}
+.cheek-hit {
+  width: 15.5%;
+  height: 11.7%;
+  top: 42.1%;
+  cursor: grab;
+}
+.cheek-hit:active {
+  cursor: grabbing;
+}
+.cheek-hit.left {
+  left: 29.2%;
+}
+.cheek-hit.right {
+  left: 53.8%;
+}
+.cameo .frames-hit {
+  left: 38%;
+  top: 28%;
+  width: 36%;
+}
+.cameo .cheek-hit.left {
+  left: 36%;
+}
+.cameo .cheek-hit.right {
+  left: 58%;
+}
+.portrait[data-greeting='right'] .wink-light {
+  left: 56%;
+}
+.cameo .wink-light {
+  margin-left: 7%;
+}
+.face-label {
+  position: absolute;
+  width: 7.45%;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px #4c1a0545);
+}
+.face-label.place-0 {
+  left: 37.2%;
+  top: 45.5%;
+}
+.face-label.place-1 {
+  left: 61.6%;
+  top: 45.5%;
+}
+.face-label.place-2 {
+  left: 49.2%;
+  top: 21.3%;
+}
+.cameo .face-label.place-0 {
+  left: 44%;
+  width: 8.2%;
+  top: 45%;
+}
+.cameo .face-label.place-1 {
+  left: 67%;
+  width: 5.4%;
+  top: 46%;
+}
+.cameo .face-label.place-2 {
+  left: 58.4%;
+  top: 21.9%;
+}
+.face-hint {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  right: calc(100% + min(12svh, 9vw));
+  height: 44px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: clamp(12px, 1.45svh, 15px);
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 2px 6px #01071b,
+    0 1px 16px #06061a;
+  color: #fbf1dd;
+  opacity: calc(0.9 - var(--departure, 0) * 3);
+  transition:
+    color 0.25s,
+    translate 0.4s var(--ease);
+}
+.face-hint svg {
+  color: var(--gold);
+  stroke-width: 1.6;
+}
+.face-hint:after,
+.face-hint:before {
+  content: '';
+  position: absolute;
+  left: calc(100% + 15px);
+  top: 50%;
+  pointer-events: none;
+}
+.face-hint:after {
+  height: 1px;
+  width: min(8svh, 5.7vw);
+  background: linear-gradient(to right, #efddb366, #efddb3);
+}
+.face-hint:before {
+  margin-left: min(8svh, 5.7vw);
+  width: 5px;
+  height: 5px;
+  translate: 0 -50%;
+  rotate: 45deg;
+  background: #efddb3;
+  box-shadow: 0 0 7px #ffda8f;
+}
+.portrait button:is(:hover, :focus-visible) .face-hint {
+  color: #ffe2a0;
+  translate: 4px -50%;
+}
+.sticker-book {
+  position: absolute;
+  left: calc(50% + min(27svh, 20vw));
+  top: 41%;
+  width: clamp(242px, 20vw, 310px);
+  color: #fff3dd;
+  z-index: 3;
+  opacity: clamp(0, 1 - var(--departure, 0) * 2.9, 1);
+}
+.book-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 66px;
+  white-space: nowrap;
+  letter-spacing: 0.035em;
+  font-size: clamp(12px, 1.5svh, 15px);
+  text-shadow: 0 2px 9px #000;
+  transition: color 0.3s;
+}
+.book-toggle svg {
+  color: var(--gold);
+  stroke-width: 2;
+}
+.sticker-fan {
+  display: flex;
+  align-items: center;
+  margin-right: 4px;
+}
+.sticker-fan img {
+  width: clamp(36px, 5svh, 56px);
+  rotate: -19deg;
+  filter: drop-shadow(0 2px 4px #12010e73);
+  transition: transform 0.52s var(--ease);
+}
+.sticker-fan img + img {
+  margin-left: -1.21em;
+  rotate: -4deg;
+  translate: 0 -3px;
+}
+.sticker-fan img:last-child {
+  rotate: 17deg;
+  translate: 0 2px;
+}
+.book-toggle:is(:hover, :focus-visible) {
+  color: #ffe1a0;
+}
+.book-toggle:is(:hover, :focus-visible) img:first-child {
+  transform: translate(-6px, -3px) rotate(-7deg);
+}
+.book-toggle:is(:hover, :focus-visible) img:nth-child(2) {
+  transform: translateY(-8px);
+}
+.book-toggle:is(:hover, :focus-visible) img:last-child {
+  transform: translate(6px, -2px) rotate(7deg);
+}
+.sticker-book[data-open='true'] .book-toggle {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.sticker-book:has(:focus-visible) {
+  opacity: 1;
+}
+.sticker-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  translate: -8% -38%;
+  background: linear-gradient(130deg, #fffaf1, #efdfc5);
+  color: #432218;
+  box-shadow:
+    0 20px 52px #0d060b55,
+    0 4px 7px #24081037,
+    inset 0 0 0 4px #fff7e8,
+    inset 0 0 0 5px #b18c52;
+  border-radius: 8px;
+  padding: 8px clamp(14px, 1.3vw, 20px);
+  font-size: 12px;
+  font-weight: 550;
+  animation: unfold-sheet 0.32s var(--ease) both;
+}
+/* Keep hit areas still while the sheet opens, including during quick keyboard input. */
+@keyframes unfold-sheet {
+  from {
+    opacity: 0.15;
+    clip-path: inset(34% 5% round 8px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-70px round 8px);
+  }
+}
+@keyframes unfurl-label {
+  from {
+    scale: 0.65;
+    rotate: -15deg;
+  }
+}
+.sticker-set button img {
+  animation: unfurl-label 0.42s var(--ease);
+}
+.sticker-sheet header,
+.sticker-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 39px;
+  gap: 3px;
+}
+.sticker-sheet header span {
+  font-family: var(--serif);
+  font-size: clamp(16px, 1.45vw, 21px);
+  font-weight: 620;
+  letter-spacing: -0.021em;
+}
+.sticker-sheet:lang(zh-HK) header span {
+  font: 520 14px/1.6 var(--sans);
+  letter-spacing: 0.04em;
+}
+.sticker-sheet .close-sheet,
+.sticker-sheet .peel {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  margin-right: -8px;
+  flex-shrink: 0;
+  color: #704529;
+}
+.sticker-set {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px 0;
+  padding: 9px 0;
+  border-block: 1px dashed #ac835e99;
+}
+.sticker-set button {
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  position: relative;
+  outline-offset: -1px;
+  aspect-ratio: 1;
+  cursor: grab;
+}
+.sticker-set button img {
+  width: 94%;
+  filter: drop-shadow(0 2px 1px #39091244);
+  rotate: -7deg;
+  transition:
+    transform 0.23s var(--ease),
+    filter 0.23s;
+}
+.sticker-set button:nth-child(even) img {
+  rotate: 7deg;
+}
+.sticker-set button[aria-pressed='true'] img {
+  filter: saturate(0.35);
+  opacity: 0.46;
+  transform: scale(0.81);
+}
+.sticker-set button[aria-pressed='true']:after {
+  content: '';
+  width: 6px;
+  height: 12px;
+  border: solid #2d1119;
+  border-width: 0 2px 2px 0;
+  rotate: 42deg;
+  position: absolute;
+  top: calc(50% - 9px);
+}
+.sticker-set button:hover img {
+  transform: scale(1.14) translateY(-3px);
+}
+.sticker-set button:active {
+  cursor: grabbing;
+}
+.sticker-actions {
+  color: #6f4131;
+  font-size: 11px;
+}
+.by-skill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6d0920;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 39px;
+}
+.by-skill:hover {
+  text-decoration: underline;
+}
+.drag-label {
+  position: fixed;
+  top: -28px;
+  left: -28px;
+  width: 56px;
+  pointer-events: none;
+  z-index: 90;
+  filter: drop-shadow(0 4px 7px #22070988);
+}
+.drag-label[hidden] {
+  display: none;
+}
+
+@media (max-aspect-ratio: 5/4), (max-width: 980px) {
+  .face-hint {
+    display: none;
+  }
+  .hero .portrait {
+    --hint-top: 0px;
+  }
+  .hero .portrait button .face-hint {
+    /* The portrait's translate establishes the same containing block for both hints. */
+    display: flex;
+    position: fixed;
+    right: calc(50% + 11px);
+    left: auto;
+    top: var(--hint-top);
+    bottom: auto;
+    translate: 0 -50%;
+    font-size: 12px;
+    gap: 7px;
+    height: 32px;
+    opacity: calc(0.96 - var(--departure) * 4);
+  }
+  .hero .portrait .frames-hit .face-hint {
+    left: calc(50% + 11px);
+    right: auto;
+  }
+  .hero .portrait:not(.live) .frames-hit .face-hint {
+    left: 50%;
+    translate: -50% -50%;
+  }
+  .face-hint:after,
+  .face-hint:before {
+    display: none;
+  }
+  @media (min-width: 571px) {
+    .hero .hero-viewport .portrait {
+      height: 89%;
+      top: 12%;
+      --hint-top: max(-12px, 88px - 12svh);
+    }
+  }
+  @media (max-width: 570px) {
+    .hero .portrait {
+      --hint-top: max(-28px, 79px - 55.3svh + min(44.5svh, 74.5vw));
+    }
+  }
+  .sticker-book {
+    left: 50%;
+    top: 84.4%;
+    width: min(330px, 90vw);
+    translate: -50% -50%;
+  }
+  .book-toggle {
+    font-size: 12px;
+    margin: auto;
+    height: 44px;
+  }
+  .sticker-fan img {
+    width: 32px;
+  }
+  .sticker-fan img + img {
+    margin-left: -12px;
+  }
+  .sticker-sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    translate: 0 12%;
+    padding-inline: 18px;
+  }
+  .sticker-set {
+    padding: 6px 0;
+  }
+  .sticker-set button {
+    aspect-ratio: auto;
+    height: 47px;
+  }
+  .sticker-set button img {
+    width: 43px;
+  }
+  .sticker-sheet header span {
+    font-size: 19px;
+  }
+  .sticker-book[data-open='true'] {
+    top: 87.5%;
+    translate: -50%;
+  }
+  .hero-viewport:has(.sticker-book[data-open='true']) .intro-copy {
+    opacity: 0;
+  }
+  /* Leave space between the signature and the sticker control on square tablets. */
+  @media (min-aspect-ratio: 3/5) and (min-height: 566px) {
+    .hero-viewport .intro-copy h1 {
+      font-size: min(19.5vw, calc(15.5svh - 36px), 208px);
+    }
+    .hero-viewport .role {
+      margin-top: 0.48em;
+    }
+  }
+}
+@media (min-height: 566px) and (max-height: 760px) and (min-aspect-ratio: 3/5) and (max-width: 980px) {
+  .hero .hero-viewport .portrait {
+    top: 15%;
+    height: 84%;
+    --hint-top: max(-11px, 81px - 15svh);
+  }
+}
+@media (max-height: 730px) and (min-aspect-ratio: 5/4) {
+  .sticker-book {
+    top: 42%;
+  }
+  .sticker-sheet {
+    translate: -8% -29%;
+  }
+}
+@media (max-height: 730px) and (max-width: 980px) {
+  .sticker-book {
+    top: 84%;
+  }
+  .hero .hero-foot {
+    bottom: max(2%, env(safe-area-inset-bottom));
+  }
+  .sticker-sheet {
+    translate: 0 8%;
+  }
+  .hero .portrait button .face-hint {
+    font-size: 10px;
+  }
+  .sticker-sheet header,
+  .sticker-actions {
+    min-height: 31px;
+  }
+  .sticker-set button {
+    height: 42px;
+  }
+  .sticker-set button img {
+    width: 38px;
+  }
+  .hero-viewport .intro-copy {
+    top: 63%;
+  }
+  .hero-viewport .role {
+    margin-top: 0.6em;
+  }
+  .hero .sticker-fan img {
+    width: 29px;
+  }
+}
+/* In a short landscape viewport the sheet fits beside the face. Keep the
+   portrait, signature and controls in the first screen, even on small phones. */
+@media (max-height: 565px) and (min-width: 568px) {
+  .hero .hero-viewport {
+    min-height: 320px;
+  }
+  .hero .hero-viewport .portrait {
+    height: 90%;
+    top: 11.5%;
+  }
+  .hero .intro-copy {
+    top: 62.5%;
+  }
+  .hero .intro-copy h1 {
+    font-size: clamp(40px, 12svh, 68px);
+  }
+  .hero-viewport .role {
+    font-size: 10px;
+    margin-top: 0.48em;
+    letter-spacing: 0.2em;
+  }
+  .hero .hero-foot {
+    bottom: 1.2%;
+  }
+  .hero-foot .scroll-down {
+    font-size: 0;
+  }
+  .hero-foot .scroll-down svg {
+    width: 18px;
+  }
+  .hero .portrait button .face-hint,
+  .hero .portrait .frames-hit .face-hint,
+  .hero .portrait:not(.live) .frames-hit .face-hint {
+    display: flex;
+    position: absolute;
+    left: auto;
+    right: calc(100% + 8svh);
+    top: 50%;
+    translate: 0 -50%;
+    font-size: 11px;
+    gap: 6px;
+    height: 34px;
+  }
+  .face-hint:before,
+  .face-hint:after {
+    display: none;
+  }
+  .hero .sticker-book,
+  .hero .sticker-book[data-open='true'] {
+    left: calc(50% + min(23svh, 14vw));
+    top: 43%;
+    width: min(33vw, 240px);
+    translate: 0 -50%;
+  }
+  .hero .sticker-book[data-open='true'] {
+    top: 51%;
+  }
+  .hero .book-toggle {
+    font-size: 11px;
+    margin: 0;
+    gap: 5px;
+  }
+  .hero .sticker-sheet {
+    left: 0;
+    bottom: auto;
+    top: 0;
+    translate: 0 -50%;
+    padding: 5px 10px;
+  }
+  .hero .sticker-set {
+    padding: 4px 0;
+  }
+  .hero .sticker-set button {
+    height: min(6vw, 42px);
+    aspect-ratio: auto;
+  }
+  .hero .sticker-set button img {
+    width: min(5.5vw, 39px);
+  }
+  .sticker-sheet header span {
+    font-size: 16px;
+  }
+  .sticker-sheet:lang(zh-HK) header span {
+    font-size: 12px;
+  }
+  .hero .sticker-actions {
+    font-size: 10px;
+  }
+  .hero .by-skill {
+    font-size: 11px;
+  }
+  .hero-viewport:has(.sticker-book[data-open='true']) .intro-copy {
+    opacity: calc(1 - var(--departure) * 3.5);
+  }
+}
+@media (max-width: 358px) {
+  .hero-viewport .intro-copy h1 {
+    font-size: 18.5vw;
+  }
+  .sticker-book {
+    top: 83%;
+  }
+  .hero .sticker-fan img {
+    width: 26px;
+  }
+}

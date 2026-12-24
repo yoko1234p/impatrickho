@@ -1,16 +1,33 @@
-import { rotation } from './gestures'
-import { portrait } from './portrait'
+import type { Appearance } from '../../content/stickers'
+import { framing, portrait } from './portrait'
 
 const clamp = (x: number) => Math.max(-1, Math.min(1, x))
 const ease = (x: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(x, 1)))) / 2
 const pulse = (time: number, close: number, hold: number, release: number) =>
   ease(time / close) * (1 - ease((time - close - hold) / release))
 
-// One timeline for head, shoulders and facial expressions. Hidden time never advances it.
+// Near-critical damping with a slightly elastic release. The time
+// step is subdivided so a missed frame can't fling a cheek through the head.
+function spring() {
+  let value = 0,
+    velocity = 0
+  return (target: number, dt: number) => {
+    const steps = Math.ceil(dt * 120)
+    for (let i = 0; i < steps; i++) {
+      const damping = target === 0 ? 22 : 43
+      velocity += (((target - value) * 486 - damping * velocity) * dt) / steps
+      value += (velocity * dt) / steps
+    }
+    return value
+  }
+}
+
+export type Player = Awaited<ReturnType<typeof perform>>
 export async function perform(
-  control: HTMLButtonElement,
+  control: HTMLDivElement,
   canvas: HTMLCanvasElement,
   profile: boolean,
+  appearance: Appearance,
   signal: AbortSignal,
   ready: () => void,
 ) {
@@ -19,57 +36,64 @@ export async function perform(
     actor.dispose()
     return
   }
+  const pose = profile ? framing.profile : framing.portrait
+  const x = spring(),
+    y = spring()
   let aimX = 0,
     aimY = 0,
     eyeX = 0,
-    eyeY = 0,
-    headX = 0,
-    headY = 0
-  let angle = 0,
-    target = 0,
-    travel = 0,
-    lastTurn = -10
+    eyeY = 0
   let elapsed = 0,
-    nextBlink = 1.52,
+    nextBlink = 1.83,
     wink = -10,
     lastFrame = 0,
     frame = 0
   let running = false,
     painted = false
-  let view = canvas.getBoundingClientRect()
-  function turn(amount: number) {
-    target += amount
-    lastTurn = elapsed
+  let side: 1 | -1 = -1,
+    holdUntil = -1,
+    pull = 0,
+    rise = 0
+  let eyewear = Number(appearance.glassesOff),
+    from = eyewear,
+    changeTime = -10
+  void actor.setLabels(appearance.labels)
+  function wear(next: Appearance) {
+    if (next.glassesOff !== appearance.glassesOff) {
+      from = eyewear
+      changeTime = elapsed
+    }
+    if (next.labels !== appearance.labels) void actor.setLabels(next.labels)
+    appearance = next
   }
-  function reset() {
-    // Return via the nearest equivalent angle, even after several whole turns.
-    target = Math.round(angle / (2 * Math.PI)) * 2 * Math.PI
-    lastTurn = -10
+
+  function tug(which: -1 | 1, dx = 0, dy = 0, hold = false) {
+    if (!running) return
+    if (holdUntil < elapsed || which !== side) {
+      wink = elapsed
+      side = which
+      nextBlink = elapsed + 2.26
+      control.dataset.greeting = side === 1 ? 'right' : 'left'
+    }
+    holdUntil = hold ? Infinity : elapsed + 0.18
+    // Outward travel is longer than inward travel. Bound both axes to keep
+    // the inner cheek clear of the nostril, spectacle rim and mouth.
+    const outward = dx * which
+    pull =
+      which * (outward < 0 ? 0.14 + 0.23 * Math.tanh(4 * outward) : 0.14 + 0.125 * Math.tanh(4 * outward))
+    rise = 0.041 + 0.112 * Math.tanh(6 * dy)
   }
-  function greet() {
-    if (elapsed - wink < 0.88) return
-    reset()
-    wink = elapsed + Math.min(0.3, Math.abs(target - angle) * 0.11)
-    nextBlink = wink + 2.7
-    control.dataset.greeting = 'true'
+  function release(cancelled = false) {
+    if (holdUntil !== Infinity) return
+    holdUntil = cancelled ? -1 : Math.max(wink + 0.185, elapsed)
   }
-  const stopTurn = rotation(control, turn)
-  control.addEventListener('click', greet, { signal })
-  control.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key === 'Home') {
-        event.preventDefault()
-        reset()
-      }
-    },
-    { signal },
-  )
+
   window.addEventListener(
     'pointermove',
     (event) => {
       if (!running || event.pointerType === 'touch' || event.buttons) return
-      aimX = clamp((event.clientX - view.left - view.width * 0.5) / (view.width * 0.69))
+      const view = canvas.getBoundingClientRect()
+      aimX = clamp((event.clientX - view.left - view.width * 0.5) / (view.width * 0.58))
       aimY = clamp((view.top + view.height * 0.36 - event.clientY) / (view.height * 0.52))
     },
     { signal, passive: true },
@@ -81,92 +105,73 @@ export async function perform(
     },
     { signal },
   )
-  function compose() {
-    view = canvas.getBoundingClientRect()
-    travel = profile
-      ? ease((innerHeight * 0.67 - view.top) / innerHeight)
-      : ease(scrollY / (innerHeight * 0.84))
-  }
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (running) compose()
-    },
-    { signal, passive: true },
-  )
-  const resize = new ResizeObserver(() => {
-    compose()
-    actor.resize()
-  })
+  window.addEventListener('blur', () => release(true), { signal })
+  const resize = new ResizeObserver(() => actor.resize())
   resize.observe(canvas)
-
   function draw(stamp: number) {
     if (!running || signal.aborted) return
     frame = requestAnimationFrame(draw)
     if (stamp - lastFrame < 31 && painted) return
-    const dt = Math.min(0.08, (stamp - lastFrame) / 1000)
-    elapsed += dt
+    const dt = Math.min(0.08, Math.max(0, (stamp - lastFrame) / 1000))
     lastFrame = stamp
-    // The eyes find a point before the head turns to meet it.
-    const eyeSpeed = 1 - Math.exp(-dt * 19)
-    const headSpeed = 1 - Math.exp(-dt * 5)
-    eyeX += (aimX - eyeX) * eyeSpeed
-    eyeY += (aimY - eyeY) * eyeSpeed
-    headX += (aimX - headX) * headSpeed
-    headY += (aimY - headY) * headSpeed
-    if (lastTurn >= 0 && elapsed - lastTurn > 2.9) reset()
-    angle += (target - angle) * (1 - Math.exp(-dt * (elapsed - lastTurn > 2.9 ? 4.5 : 11.5)))
+    elapsed += dt
+    const speed = 1 - Math.exp(-dt * 19)
+    eyeX += (aimX - eyeX) * speed
+    eyeY += (aimY - eyeY) * speed
     if (elapsed > nextBlink + 0.29) nextBlink = elapsed + 2.35 + Math.random() * 2.94
-    const blink = pulse(elapsed - nextBlink, 0.081, 0.026, 0.158)
-    const greeting = pulse(elapsed - wink, 0.25, 0.28, 0.56)
+    const blink = pulse(elapsed - nextBlink, 0.079, 0.024, 0.154)
+    const holding = elapsed < holdUntil
+    const tugX = x(holding ? pull : 0, dt),
+      tugY = y(holding ? rise : 0, dt)
+    const squeeze = Math.min(1, Math.hypot(tugX, tugY) * 4.2)
+    const grin = Math.max(pulse(elapsed - wink, 0.217, 0.21, 0.54), squeeze)
+    const close = Math.max(pulse(elapsed - wink - 0.073, 0.09, 0.1, 0.182), 0.69 * squeeze)
     const breath = 0.5 + 0.5 * Math.sin(elapsed * 1.54)
-    if (elapsed - wink > 1.2 && control.dataset.greeting) delete control.dataset.greeting
-    const look = profile ? 0.53 - 0.34 * travel : -0.09 + 0.75 * travel
-    const lean = profile ? 0.73 - 0.47 * travel : 0.2 + 0.84 * travel
+    if (elapsed - wink > 1.05 && control.dataset.greeting) delete control.dataset.greeting
+    const easeGlasses = ease((elapsed - changeTime) / 0.68)
+    eyewear = from + (Number(appearance.glassesOff) - from) * easeGlasses
+    const glance = Math.sin(Math.PI * easeGlasses)
+    // Head and body stay in the same pose for every pointer/scroll position.
     actor.draw({
-      body: angle + lean + headX * 0.04,
-      yaw: angle + look + headX * 0.205 + 0.023 * Math.sin(elapsed * 0.97) - 0.084 * greeting,
-      roll: (profile ? -0.08 : 0.018) + 0.023 * Math.sin(elapsed * 1.16) - 0.038 * headX - 0.114 * greeting,
-      pitch:
-        (profile ? -0.063 : 0.017 + 0.21 * travel) -
-        headY * 0.12 +
-        0.014 * Math.sin(elapsed * 1.58) +
-        0.076 * greeting,
-      eyeX: 0.1 + 0.74 * eyeX + 0.037 * Math.sin(elapsed * 2.17),
-      eyeY: 0.76 * eyeY + (profile ? 0.1 : -travel * 0.51),
+      ...pose,
+      eyeX: 0.85 * eyeX + 0.24 * glance - (profile ? 0.3 : 0),
+      eyeY: 0.74 * eyeY - 0.58 * glance,
       blink,
-      wink: pulse(elapsed - wink - 0.107, 0.1, 0.124, 0.184),
-      lift: (profile ? 0.39 : 0.08) + 0.105 * breath + 0.45 * greeting,
-      smile: (profile ? 0.68 : 0.35) + 0.08 * breath + (profile ? 0.22 : 0.53) * greeting,
+      wink: side === -1 ? close : 0,
+      winkRight: side === 1 ? close : 0,
+      lift: pose.lift + 0.09 * breath + 0.41 * grin + 0.24 * glance,
+      smile: pose.smile + 0.09 * breath + (profile ? 0.23 : 0.58) * grin + 0.09 * glance,
       breath,
-      zoom: profile ? 0.975 + 0.053 * travel : 1 - 0.17 * travel,
-      shift: profile ? 0 : -0.43 * travel,
+      glassesOff: eyewear,
+      side,
+      tugX,
+      tugY,
     })
     if (!painted) {
       painted = true
       ready()
     }
   }
+  function play(active: boolean) {
+    if (active === running) return
+    running = active
+    if (active) {
+      lastFrame = performance.now()
+      frame = requestAnimationFrame(draw)
+    } else {
+      release(true)
+      aimX = aimY = 0
+      cancelAnimationFrame(frame)
+    }
+  }
   signal.addEventListener(
     'abort',
     () => {
-      running = false
-      cancelAnimationFrame(frame)
+      play(false)
       resize.disconnect()
-      stopTurn()
       actor.dispose()
     },
     { once: true },
   )
-  return function play(active: boolean) {
-    if (active === running) return
-    running = active
-    if (running) {
-      compose()
-      lastFrame = performance.now()
-      frame = requestAnimationFrame(draw)
-    } else {
-      cancelAnimationFrame(frame)
-    }
-  }
+  return { play, wear, tug, release }
 }

@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import './styles/base.css'
+import { Journey } from './components/Journey'
 import { Hero, Navigation, useMusic } from './components/Hero'
 import { useLanguage, useMotion } from './components/preferences'
 import { Work } from './components/Work'
 import { Catalog, Directory, ProjectDetail } from './components/ProjectIndex'
+import { blankLabels, stickers, type Appearance } from './content/stickers'
 import { Film } from './components/Film'
 import { Modal } from './components/Modal'
 import { Biography, Career, Contact } from './components/Profile'
@@ -50,7 +52,14 @@ export default function App() {
   })
   const [detail, setDetail] = useState<Project>(project)
   const lastHash = useRef('#directory')
-  const [group, setGroup] = useState<ProjectGroup>(() => projectGroup(projectFromHash() ?? project))
+  const [group, setGroup] = useState<ProjectGroup>('all')
+  const [query, setQuery] = useState('')
+  const [appearance, setAppearance] = useState<Appearance>({ glassesOff: false, labels: blankLabels })
+  const toggleGlasses = () => setAppearance((previous) => ({ ...previous, glassesOff: !previous.glassesOff }))
+  function catalog(search = '') {
+    setQuery(search)
+    setLayer('catalog')
+  }
   const zh = language === 'zh'
   const paused = !!layer
   const audio = useMusic(paused)
@@ -63,9 +72,19 @@ export default function App() {
   useEffect(() => {
     // The route renders in a separate chunk, after the browser's first attempt at fragment navigation.
     function route(initial: boolean) {
+      const skill = stickers.find((name) => location.hash === '#skill/' + encodeURIComponent(name))
+      if (skill) {
+        setQuery(skill)
+        setGroup('all')
+        setLayer('catalog')
+        history.replaceState(null, '', '#directory')
+        document.getElementById('directory')?.scrollIntoView({ behavior: 'instant' })
+        return
+      }
       const selected = projectFromHash()
       const isCase = selected && !hasFilm(selected)
-      if (selected) setGroup(projectGroup(selected))
+      if (isCase) setGroup(projectGroup(selected))
+      else if (initial || location.hash === '#directory') setGroup('all')
       if (selected && hasFilm(selected)) setProject(selected)
       if (isCase) lastHash.current = '#directory'
       if (isCase) setDetail(selected)
@@ -148,6 +167,10 @@ export default function App() {
           {...options}
           paused={paused}
           showReel={() => setLayer('reel')}
+          appearance={appearance}
+          toggleGlasses={toggleGlasses}
+          onChange={(labels) => setAppearance((previous) => ({ ...previous, labels }))}
+          browse={catalog}
         />
         <Work
           language={language}
@@ -155,7 +178,7 @@ export default function App() {
           project={project}
           paused={paused}
           select={(next) => select(next, true)}
-          catalog={() => setLayer('catalog')}
+          catalog={() => catalog()}
           tryDemo={() => setLayer('demo')}
           details={() => {
             setDetail(project)
@@ -167,10 +190,16 @@ export default function App() {
           setGroup={setGroup}
           language={language}
           select={select}
-          catalog={() => setLayer('catalog')}
+          catalog={() => catalog()}
         />
-        <Biography language={language} paused={paused} motion={options.motion} />
-        <Career language={language} showGroup={showGroup} />
+        <Biography
+          appearance={appearance}
+          toggleGlasses={toggleGlasses}
+          language={language}
+          paused={paused}
+          motion={options.motion}
+        />
+        <Career language={language} showGroup={showGroup} select={select} />
       </main>
       <Contact
         language={language}
@@ -178,6 +207,7 @@ export default function App() {
         assistant={() => setLayer('assistant')}
         commands={() => setLayer('commands')}
       />
+      <Journey motion={options.motion} paused={paused} />
       {layer === 'reel' && (
         <Film
           language={language}
@@ -190,13 +220,13 @@ export default function App() {
       {layer === 'details' && (
         <ProjectDetail language={language} project={detail} select={select} onClose={close} />
       )}
-      {layer === 'catalog' && <Catalog language={language} select={select} onClose={close} />}
+      {layer === 'catalog' && <Catalog initial={query} language={language} select={select} onClose={close} />}
       {layer === 'commands' && (
         <CommandPalette
           language={language}
           toggleLanguage={toggleLanguage}
           {...options}
-          open={setLayer}
+          open={(target) => (target === 'catalog' ? catalog() : setLayer(target))}
           select={select}
           onClose={close}
         />

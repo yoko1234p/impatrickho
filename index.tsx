@@ -20,18 +20,19 @@ if (!page) {
     document.head.append(link)
   }
 }
-const Page = lazy<ComponentType>(async () => {
-  if (page === '/terms' || page === '/privacy') {
-    await import('./components/shared/legal.css')
-    const view =
-      page === '/terms'
-        ? (await import('./components/terms')).TermsPage
-        : (await import('./components/privacy')).PrivacyPage
-    return { default: view }
-  }
-  if (page === '/resume') return import('./components/Resume')
-  return import('./App')
+// Keep a distinct lazy boundary for each CSS bundle. Combining the return
+// branches lets the production optimizer preload the homepage CSS for /resume.
+const Portfolio = lazy(() => import('./App'))
+const Resume = lazy(() => import('./components/Resume'))
+const Legal = lazy<ComponentType>(async () => {
+  await import('./components/shared/legal.css')
+  const view =
+    page === '/terms'
+      ? (await import('./components/terms')).TermsPage
+      : (await import('./components/privacy')).PrivacyPage
+  return { default: view }
 })
+const Page = page === '/resume' ? Resume : page === '/terms' || page === '/privacy' ? Legal : Portfolio
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

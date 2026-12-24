@@ -1,6 +1,10 @@
 .directory {
   background: var(--paper);
   padding-block: clamp(74px, 8vw, 155px);
+  background: linear-gradient(115deg, #eee0cd66, #fffefa47 33%, transparent 60%), var(--paper);
+  box-shadow:
+    inset 0 22px 46px -40px #56210080,
+    inset 0 -16px 40px -40px #6424006b;
   position: relative;
 }
 .directory header,
@@ -16,10 +20,89 @@
 }
 .directory header {
   justify-content: space-between;
-  padding-bottom: clamp(36px, 4vw, 72px);
+  padding-bottom: clamp(17px, 1.9vw, 27px);
 }
 .directory header .underlink {
   color: var(--wine);
+}
+.index-lead {
+  margin-bottom: clamp(33px, 4.1vw, 71px);
+  max-width: 61ch;
+  color: #63564e;
+  font-size: clamp(15px, 1.25vw, 19px);
+  line-height: 1.78;
+}
+.index-lead:lang(zh-HK) {
+  max-width: 32em;
+  line-height: 1.94;
+}
+.bookmark {
+  position: absolute;
+  top: calc(-1 * clamp(74px, 8vw, 155px));
+  left: 61%;
+  height: clamp(122px, 16vw, 252px);
+  width: clamp(68px, 7vw, 109px);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 5%,
+      #ce916a85 5% 6%,
+      transparent 6% 94%,
+      #ce916a85 94% 95%,
+      transparent 95%
+    ),
+    repeating-linear-gradient(0deg, #37000730 0 1px, transparent 1px 3px),
+    linear-gradient(101deg, #4e0811, #91232b 37%, #520512 76%, #701620);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+.bookmark [data-perch] {
+  left: 50%;
+  top: 55%;
+  width: 112%;
+}
+.folio {
+  min-width: 0;
+  scroll-margin-top: 28px;
+}
+.pages,
+.pages > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.pages {
+  justify-content: space-between;
+  padding-block: 21px;
+  color: var(--wine);
+  font-size: 14px;
+  min-height: 85px;
+}
+.pages > span {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.07em;
+}
+.pages .underlink {
+  margin-right: 16px;
+  min-height: 44px;
+}
+.pages > div button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.pages > div button:not(:disabled):hover {
+  color: white;
+  background: var(--wine);
+}
+.pages > div button:disabled {
+  opacity: 0.35;
 }
 .directories {
   display: grid;
@@ -36,7 +119,7 @@
 }
 .credits button {
   gap: 11px;
-  min-height: 58px;
+  min-height: clamp(44px, 6svh, 58px);
   position: relative;
   color: #76655b;
   letter-spacing: -0.03em;
@@ -384,7 +467,24 @@
     display: none;
   }
 }
+@media (max-width: 1110px) {
+  .bookmark {
+    left: 55%;
+  }
+  .index-lead {
+    max-width: 42ch;
+  }
+}
 @media (max-width: 920px) {
+  .bookmark {
+    left: auto;
+    right: 0;
+    height: 107px;
+    width: 54px;
+  }
+  .index-lead {
+    max-width: 60ch;
+  }
   .credit-list .catalog-thumb {
     display: grid;
     width: 73px;
@@ -423,6 +523,33 @@
   }
 }
 @media (max-width: 680px) {
+  .pages {
+    font-size: 12px;
+    gap: 7px;
+    padding-block: 16px;
+  }
+  .pages > .underlink {
+    margin: 0 4px 0 auto;
+    font-size: 12px;
+  }
+  .pages > div {
+    gap: 5px;
+  }
+  .pages > div button {
+    width: 38px;
+    height: 38px;
+  }
+  .pages > span {
+    letter-spacing: 0;
+  }
+  .index-lead {
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  .bookmark {
+    height: 120px;
+    top: -64px;
+  }
   .directory {
     padding-block: 64px;
   }

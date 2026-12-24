@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpRight, Menu, Pause, Play, Volume2 } from 'lucide-react'
 import { Silk } from './Silk'
-import { Portrait } from './Portrait'
+import { Portrait, type PortraitProps } from './Portrait'
+import { StickerBook, type StickerBookProps } from './StickerBook'
 import { Modal } from './Modal'
 import { Language } from '../content/projects'
 import { profile } from '../constants'
@@ -248,7 +249,18 @@ function Role({ language }: { language: Language }) {
   )
 }
 
-export function Hero({ language, motion, paused, showReel, toggleMotion, audio }: Options) {
+export function Hero({
+  language,
+  motion,
+  paused,
+  showReel,
+  toggleMotion,
+  audio,
+  appearance,
+  toggleGlasses,
+  onChange,
+  browse,
+}: Options & PortraitProps & Pick<StickerBookProps, 'onChange' | 'browse'>) {
   const zh = language === 'zh'
   const stage = useRef<HTMLDivElement>(null)
   const motionTitle = motion ? (zh ? '暫停動畫' : 'Pause motion') : zh ? '開啟動畫' : 'Enable motion'
@@ -263,6 +275,7 @@ export function Hero({ language, motion, paused, showReel, toggleMotion, audio }
       if (t !== last) {
         last = t
         view.style.setProperty('--departure', String(t))
+        view.toggleAttribute('data-departed', t >= 0.34)
       }
     }
     function update() {
@@ -276,6 +289,7 @@ export function Hero({ language, motion, paused, showReel, toggleMotion, audio }
       window.removeEventListener('resize', update)
       cancelAnimationFrame(raf)
       view.style.removeProperty('--departure')
+      view.removeAttribute('data-departed')
     }
   }, [motion])
   return (
@@ -296,7 +310,13 @@ export function Hero({ language, motion, paused, showReel, toggleMotion, audio }
             />
           ))}
         </div>
-        <Portrait language={language} motion={motion} paused={paused} />
+        <Portrait
+          language={language}
+          motion={motion}
+          paused={paused}
+          appearance={appearance}
+          toggleGlasses={toggleGlasses}
+        />
         {motion && <Silk motion={motion} paused={paused} />}
         <div className="vignette" aria-hidden="true" />
         <div className="intro-copy">
@@ -305,6 +325,7 @@ export function Hero({ language, motion, paused, showReel, toggleMotion, audio }
           </h1>
           <Role language={language} />
         </div>
+        <StickerBook labels={appearance.labels} {...{ language, onChange, browse }} />
         <div className="shell hero-foot">
           <button
             type="button"
@@ -323,7 +344,8 @@ export function Hero({ language, motion, paused, showReel, toggleMotion, audio }
             </span>
           </button>
           <a href="#work" className="scroll-down">
-            {zh ? '探索作品' : 'Explore work'} <ArrowDown size={21} />
+            {zh ? '跟紙燕睇作品' : 'Follow the swallow'}
+            <span className="sr-only">{zh ? '探索作品' : 'Explore work'}</span> <ArrowDown size={21} />
           </a>
           <div className="hero-settings">
             <Sound language={language} audio={audio} />

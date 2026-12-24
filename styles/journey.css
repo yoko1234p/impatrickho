@@ -1,0 +1,168 @@
+/* The paper swallow travels between indexed positions in the real layout. */
+.journey,
+.journey > svg,
+.journey > canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.journey {
+  z-index: 14;
+  overflow: hidden;
+}
+.journey > svg path:first-child {
+  filter: blur(4px);
+}
+.journey > canvas {
+  width: 160px;
+  height: 160px;
+  margin: -80px;
+  filter: drop-shadow(1.5px 3.5px 3px #2d090965);
+  will-change: transform;
+}
+[data-perch] {
+  position: absolute;
+  width: clamp(80px, 9vw, 140px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+[data-perch] canvas {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(1px 3px 3px #27000266);
+}
+[data-motion='on'] [data-perch] canvas {
+  visibility: hidden;
+}
+[data-perch='lapel'] {
+  left: 70.5%;
+  top: 86.25%;
+  width: 12%;
+  z-index: 3;
+}
+.prologue {
+  display: flex;
+  position: absolute;
+  top: calc(49% - 61px);
+  left: 83.6%;
+  translate: -50% -100%;
+  white-space: nowrap;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+}
+.prologue [data-perch] {
+  position: relative;
+  translate: 0 0;
+}
+.prologue > span:last-child,
+.act {
+  color: var(--wine);
+  font: 680 11px/1.6 var(--sans);
+  letter-spacing: 0.195em;
+  text-transform: uppercase;
+}
+.act {
+  margin: 0 0 19px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.act:before {
+  content: '';
+  height: 1px;
+  width: 35px;
+  background: currentColor;
+  opacity: 0.52;
+}
+:lang(zh-HK) .act {
+  font-size: 13px;
+  font-weight: 570;
+  letter-spacing: 0.17em;
+}
+.prologue > span:last-child,
+.about-text .act {
+  color: var(--gold);
+}
+.prologue > span:last-child {
+  font-size: 10px;
+  margin-top: -18%;
+  font-weight: 520;
+}
+.prologue > span:last-child:lang(zh-HK) {
+  font-size: 12px;
+}
+[data-perch='desk'] {
+  left: 29%;
+  top: 41%;
+  width: 22%;
+  z-index: 2;
+}
+[data-view='portrait'] [data-perch='desk'] {
+  left: 18%;
+  top: 24%;
+  width: 19%;
+}
+[data-perch='career'] {
+  right: clamp(111px, 11.3vw, 203px);
+  top: clamp(111px, 13.2vw, 255px);
+  width: clamp(90px, 9.2vw, 151px);
+}
+[data-perch='letter'] {
+  left: 50%;
+  top: 46%;
+  width: 116%;
+}
+@media (max-width: 980px), (max-aspect-ratio: 5/4) {
+  /* Let the sticker sheet cover the lapel, just as it does with the still portrait. */
+  main:has(.sticker-book[data-open='true']) ~ .journey canvas[data-stop='lapel'] {
+    visibility: hidden;
+  }
+}
+@media (max-width: 570px) {
+  [data-perch='lapel'] {
+    left: 75%;
+  }
+}
+@media (max-width: 370px) {
+  [data-perch='lapel'] {
+    left: 78%;
+    top: 83.8%;
+  }
+}
+@media (max-width: 980px) {
+  .prologue {
+    left: 88%;
+    top: 24%;
+    translate: -50% 0;
+  }
+  .prologue > span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  [data-perch='career'] {
+    left: auto;
+    right: 0;
+    translate: 0 -50%;
+    top: 76px;
+    width: 77px;
+  }
+  .prologue {
+    left: auto;
+    right: 1%;
+    top: 24%;
+    translate: 0;
+  }
+  .prologue [data-perch] {
+    width: clamp(50px, 15vw, 77px);
+  }
+  .act {
+    margin-bottom: 13px;
+    font-size: 10px;
+  }
+  :lang(zh-HK) .act {
+    font-size: 11px;
+  }
+}

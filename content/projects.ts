@@ -28,7 +28,7 @@ export type FilmProject = Project & {
 export function projectGroup(p: Project) {
   return p.collection === 'company' ? p.company : p.collection
 }
-export type ProjectGroup = ReturnType<typeof projectGroup>
+export type ProjectGroup = ReturnType<typeof projectGroup> | 'all'
 
 export function credit(p: Project, language: Language) {
   if (p.collection === 'company') return p.company
@@ -52,6 +52,30 @@ const git = (repo: string) => 'https://github.com/yoko1234p/' + repo
 // Only public descriptions and editorial assets are consumed by the website and the film studio.
 export const films: FilmProject[] = [
   {
+    id: 'store',
+    title: copy('Collectibles e-commerce', '收藏玩具電商平台'),
+    footage: 'reconstruction',
+    sandbox: true,
+    company: 'TOYZEROPLUS',
+    platform: 'Web',
+    device: 'mac',
+    collection: 'company',
+    overview: copy(
+      'From a new release to the shopping bag, with a quick look at the figure in between.',
+      '由發售消息出發，快速預覽公仔細節，再加入購物袋。',
+    ),
+    detail: copy(
+      'I used the same Liquid templates for the design preview and Shopify theme, so the team could review the actual product and bag interactions. The rabbit figure here was made for this portfolio.',
+      '我將 Shopify 主題同設計預覽共用一套 Liquid 範本，團隊可以直接試商品同購物袋嘅互動。片中嘅兔仔係為呢個網站製作。',
+    ),
+    tech: ['Shopify', 'Liquid', 'JavaScript'],
+    chapters: [
+      copy('Browse a drop', '瀏覽新品'),
+      copy('Quick view', '快速預覽'),
+      copy('Add to bag', '加入購物袋'),
+    ],
+  },
+  {
     id: 'goals',
     title: copy('AI goal planner', 'AI 目標管理系統'),
     footage: 'reconstruction',
@@ -73,30 +97,6 @@ export const films: FilmProject[] = [
       copy('Describe a goal', '描述目標'),
       copy('Review the draft', '審閱草稿'),
       copy('Track results', '追蹤進度'),
-    ],
-  },
-  {
-    id: 'store',
-    title: copy('Collectibles store', '收藏玩具電商平台'),
-    footage: 'reconstruction',
-    sandbox: true,
-    company: 'TOYZEROPLUS',
-    platform: 'Web',
-    device: 'mac',
-    collection: 'company',
-    overview: copy(
-      'From a new release to the shopping bag, with a quick look at the figure in between.',
-      '由發售消息出發，快速預覽公仔細節，再加入購物袋。',
-    ),
-    detail: copy(
-      'I used the same Liquid templates for the design preview and Shopify theme, so the team could review the actual product and bag interactions. The rabbit figure here was made for this portfolio.',
-      '我將 Shopify 主題同設計預覽共用一套 Liquid 範本，團隊可以直接試商品同購物袋嘅互動。片中嘅兔仔係為呢個網站製作。',
-    ),
-    tech: ['Shopify', 'Liquid', 'JavaScript'],
-    chapters: [
-      copy('Browse a drop', '瀏覽新品'),
-      copy('Quick view', '快速預覽'),
-      copy('Add to bag', '加入購物袋'),
     ],
   },
   {
@@ -928,13 +928,46 @@ const cases: Project[] = [
   },
 ]
 
+// The front of the index pairs storefronts with the systems behind them.
+// All other work keeps its relative order within each collection.
+const featured = [
+  'store',
+  'goals',
+  'operations',
+  'retail-mobile',
+  'production-forecast',
+  'pickup-shop',
+  'cards',
+  'beauty-commerce',
+  'pos',
+  'crm',
+  'erp',
+  'global-commerce',
+  'campaigns',
+  'social-analytics',
+  'booking',
+  'enterprise-cms',
+]
+const rank = (p: Project) => {
+  const index = featured.indexOf(p.id)
+  return index === -1 ? featured.length : index
+}
 export const projects: Project[] = [
-  ...films.filter((p) => p.collection === 'company'),
-  ...cases.filter((p) => p.collection === 'company'),
+  ...[...films, ...cases].filter((p) => p.collection === 'company').sort((a, b) => rank(a) - rank(b)),
   ...films.filter((p) => p.collection === 'personal'),
   ...cases.filter((p) => p.collection === 'personal'),
   ...cases.filter((p) => p.collection === 'study'),
 ]
+// Keep each employer's case links identical on the timeline and printed résumé.
+const featuredByEmployer: Record<Employer, string[]> = {
+  TOYZEROPLUS: ['store', 'goals', 'operations'],
+  Omniwe: ['retail-mobile', 'pos', 'crm'],
+  Datawords: ['beauty-commerce', 'corporate-site'],
+  'KICKS CREW': ['global-commerce', 'erp'],
+}
+export function employerExamples(company: Employer) {
+  return projects.filter((p) => projectGroup(p) === company && featuredByEmployer[company].includes(p.id))
+}
 export const reelProjects = films.filter(
   (p) => p.footage !== 'screens' || p.id === 'capture' || p.id === 'notchhub',
 )
@@ -947,7 +980,7 @@ export function normalizeQuery(search: string) {
 }
 
 // A POS search shouldn't include PostgreSQL and iOS shouldn't match "kiosk".
-const acronyms = new Set(['pos', 'crm', 'ios', 'cms', 'ocr', 'api', 'erp', 'ai'])
+const acronyms = new Set(['pos', 'crm', 'ios', 'cms', 'ocr', 'api', 'erp', 'ai', 'java'])
 export function matchesProject(p: Project, search: string) {
   const terms = [
     p.id,

@@ -5,12 +5,15 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import {
   chapterSeconds,
+  employerExamples,
+  matchesProject,
   films,
   frames,
   projects,
   reelProjects,
   reelShotSeconds,
 } from '../content/projects.ts'
+import { stickers } from '../content/stickers.ts'
 import { employers, profile } from '../constants.ts'
 
 const build = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -53,9 +56,24 @@ for (const name of files) {
     const asset = JSON.parse(json)
     assert.equal(asset.asset.copyright, profile.name)
     assert.ok(asset.extensionsRequired.includes('EXT_meshopt_compression'))
-    assert.ok(asset.meshes.some((m) => m.primitives.some((p) => p.targets?.length)))
-    for (const part of ['Head', 'Body', 'Eyes', 'LidsL', 'LidsR', 'BrowR', 'BrowL'])
-      assert.ok(asset.nodes.some((node) => node.name === part))
+    const names = new Map(asset.nodes.filter((node) => node.name).map((node) => [node.name, node]))
+    for (const part of ['Head', 'Body', 'Roots', 'Waves', 'Silk', 'Lacquer', 'Champagne', 'OpticalGlass'])
+      assert.ok(names.has(part), 'Missing portrait component ' + part)
+    // Lids, liner and the white of each eye must close in sync.
+    for (const [part, shape] of [
+      ['Skin', 'Smile'],
+      ['BrowL', 'Lift'],
+      ['BrowR', 'Lift'],
+      ...['EyesL', 'EyesR', 'LinerL', 'LinerR', 'LidsL', 'LidsR'].map((name) => [name, 'Blink']),
+    ]) {
+      const meshes = names.get(part)?.children?.map((i) => asset.meshes[asset.nodes[i].mesh])
+      assert.ok(
+        meshes?.some(
+          (m) => m?.extras?.targetNames?.[0] === shape && m.primitives.every((p) => p.targets?.length),
+        ),
+        'Missing ' + shape + ' expression on ' + part,
+      )
+    }
     assert.ok(!asset.images && !asset.buffers.some((buffer) => buffer.uri))
   }
   if (name.endsWith('.pdf')) {
@@ -74,7 +92,12 @@ for (const name of files) {
     const links = run('pdfinfo', '-url', path)
     assert.ok(links.includes(profile.linkedin) && !/localhost|127\.0\.0\.1|\[::1\]/.test(links))
     const language = name.endsWith('-zh.pdf') ? 'zh' : 'en'
-    for (const id of ['nexus', 'goals', 'retail-mobile', 'beauty-commerce', 'global-commerce']) {
+    for (const id of [
+      'nexus',
+      'notchhub',
+      'scriptpad',
+      ...employers.flatMap(employerExamples).map((p) => p.id),
+    ]) {
       assert.ok(links.includes(profile.portfolio + '?lang=' + language + '#work/' + id))
     }
   }
@@ -82,6 +105,17 @@ for (const name of files) {
 const unique = new Set(projects.map((p) => p.id))
 assert.equal(unique.size, projects.length, 'Project IDs must be unique')
 assert.ok(files.includes('media/patrick.glb'))
+for (const still of ['portrait', 'portrait-bare', 'profile', 'profile-bare', 'dawn', 'ferry', 'study']) {
+  assert.ok(files.includes('media/' + still + '.webp'), 'Missing still ' + still)
+}
+for (const company of employers)
+  assert.ok(employerExamples(company).length > 0, 'No résumé examples for ' + company)
+for (const name of stickers)
+  assert.ok(
+    projects.some((p) => matchesProject(p, name)),
+    'Empty sticker filter ' + name,
+  )
+assert.ok(['pos', 'crm'].every((id) => employerExamples('Omniwe').some((p) => p.id === id)))
 assert.equal(files.filter((name) => name.endsWith('.mp4')).length, films.length + 1)
 assert.deepEqual(
   ['company', 'personal', 'study'].map((c) => projects.filter((p) => p.collection === c).length),
