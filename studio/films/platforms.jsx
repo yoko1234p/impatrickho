@@ -62,7 +62,7 @@ function ProductList({ t }) {
   const select = ease(t, 4.62, 0.38)
   return (
     <div style={surface}>
-      <Header title="Products" group={launch} />
+      <Header title="Product operations" group={launch} />
       <div style={{ ...at(54, 136), fontSize: 43, fontWeight: 670 }}>Collection</div>
       <div style={{ ...at(57, 216), width: 447 }}>
         {products.map((p, i) => (
@@ -88,27 +88,20 @@ function ProductList({ t }) {
         ))}
       </div>
       <div style={{ ...at(535, 146), width: 688, height: 549, ...panel, ...center, color: '#57657d' }}>
-        Select a product to view its assets
+        Select a design to estimate production time
       </div>
       <div style={{ ...at(535, 146), width: 688, height: 549, ...panel, ...appear(t, 1.34, 0.38) }}>
         <div style={{ ...at(33, 31), fontSize: 39, fontWeight: 660 }}>{products[0]}</div>
-        <div style={{ ...at(34, 90), fontSize: 21, color: '#667088' }}>Product　/　WNT-001</div>
+        <div style={{ ...at(34, 90), fontSize: 21, color: '#667088' }}>WNT-001　 ·　Design approved</div>
         <div style={{ ...at(34, 149) }}>
-          <span style={label}>Units sold</span>
-          <div style={{ fontSize: 50, fontWeight: 650 }}>{Math.round(gift.sold * ease(t, 1.42, 0.9))}</div>
+          <span style={label}>Production estimate</span>
+          <div style={{ fontSize: 48, fontWeight: 650, color: accent }}>
+            {Math.round(gift.leadDays * ease(t, 1.42, 0.91))} days
+          </div>
         </div>
-        <div style={{ ...at(278, 158), height: 69, display: 'flex', alignItems: 'end', gap: 13 }}>
-          {[17, 60, 31, 66, 84, 49, 86, 100, 65, 90].map((h, i) => (
-            <div
-              key={i}
-              style={{
-                height: h * ease(t, 1.5 + i * 0.06, 0.54) + '%',
-                borderRadius: 5,
-                width: 24,
-                background: i === 9 ? accent : '#a8bff9',
-              }}
-            />
-          ))}
+        <div style={{ ...at(390, 149) }}>
+          <span style={label}>Units sold</span>
+          <div style={{ fontSize: 48, fontWeight: 650 }}>{Math.round(gift.sold * ease(t, 1.42, 0.9))}</div>
         </div>
         <div style={{ ...at(34, 265), fontSize: 25, fontWeight: 640 }}>Campaign images</div>
         {['Portrait', 'Detail', 'Packaging'].map((s, i) => (

@@ -274,102 +274,162 @@ export function TextSelection({ language }: Example) {
   )
 }
 
+const cueLength = 3
+const cueTime = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 23).replace('.', ',')
+
 export function Captions({ language }: Example) {
   const zh = language === 'zh'
-  const [generated, generate] = useState(false)
-  const [caption, setCaption] = useState(
-    zh ? '一艘渡輪駛過維多利亞港。' : 'A ferry crosses Victoria Harbour.',
+  const [lines, setLines] = useState(() =>
+    (zh
+      ? ['夜幕降臨。', '尖沙咀嘅燈亮起。', '一艘渡輪駛過維港。', '下一站，中環。']
+      : [
+          'Dusk falls.',
+          'The lights come on in Tsim Sha Tsui.',
+          'A ferry crosses the harbour.',
+          'Next stop, Central.',
+        ]
+    ).map((text, i) => ({ text, start: i * cueLength + 0.5, end: (i + 1) * cueLength })),
   )
-  const [position, setPosition] = useState(1.5)
-  const [begin, setBegin] = useState(1)
+  const [count, reveal] = useState(0)
+  const [selected, select] = useState(0)
+  const [position, setPosition] = useState(0.5)
   const [playing, setPlaying] = useState(false)
+  const duration = lines.length * cueLength
+  const ready = count === lines.length
+  const current = lines[selected]
+  const visible = lines.find((cue) => position >= cue.start && position < cue.end)
+  useEffect(() => {
+    if (count === 0 || ready) return
+    const next = window.setTimeout(() => reveal(count + 1), 430)
+    return () => clearTimeout(next)
+  }, [count, ready])
   useEffect(() => {
     if (!playing) return
-    const interval = setInterval(() => setPosition((p) => Math.min(6, Math.round((p + 0.1) * 10) / 10)), 100)
-    return () => clearInterval(interval)
-  }, [playing])
-  useEffect(() => {
-    if (position >= 6) setPlaying(false)
-  }, [position])
-  const timecode = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 23).replace('.', ',')
-  const plain = caption.trim().replace(/[<>]/g, '')
-  const srt = '1\n' + timecode(begin) + ' --> ' + timecode(begin + 3) + '\n' + plain + '\n\n'
-  if (!generated)
-    return (
-      <div className="example editor">
-        <div className="caption-frame" />
-        <div className="example-row">
-          <span>Harbour.mp4</span>
-          <b>00:06</b>
-        </div>
-        <p>
-          {zh
-            ? 'Mac 版用本機 Whisper 將人聲轉成有時間碼嘅字幕。呢度用一段預先準備好嘅文字，示範校對同匯出。'
-            : 'On Mac, Whisper turns speech into timed text locally. This example uses a prepared cue so you can try editing and exporting it.'}
-        </p>
-        <button type="button" className="commit" onClick={() => generate(true)}>
-          {zh ? '載入示例字幕' : 'Load sample transcript'}
-        </button>
-      </div>
+    const interval = setInterval(
+      () => setPosition((p) => Math.min(duration, Math.round((p + 0.1) * 10) / 10)),
+      100,
     )
+    return () => clearInterval(interval)
+  }, [playing, duration])
+  useEffect(() => {
+    if (position >= duration) setPlaying(false)
+  }, [position, duration])
+  function edit(changes: Partial<typeof current>) {
+    setLines((all) => all.map((line, i) => (i === selected ? { ...line, ...changes } : line)))
+    setPlaying(false)
+    setPosition(changes.start ?? current.start)
+  }
+
+  const plain = lines.map((cue) => cue.text.trim().replace(/[<>\r\n]/g, ''))
+  const srt = lines
+    .map(
+      (cue, i) => i + 1 + '\n' + cueTime(cue.start) + ' --> ' + cueTime(cue.end) + '\n' + plain[i] + '\n\n',
+    )
+    .join('')
   return (
     <div className="example editor">
-      <p>
-        {zh
-          ? '編輯字幕，調整入點，然後預覽三秒字幕。'
-          : 'Edit the caption and its start time, then preview the three-second cue.'}
-      </p>
       <div className="caption-frame">
-        <div>{position >= begin && position < begin + 3 && caption && <span>{caption}</span>}</div>
+        <div>{ready && visible?.text && <span>{visible.text}</span>}</div>
       </div>
-      <div className="example-row">
-        <button
-          aria-label={playing ? (zh ? '暫停預覽' : 'Pause preview') : zh ? '播放預覽' : 'Play preview'}
-          onClick={() => {
-            if (position >= 6) setPosition(0)
-            setPlaying(!playing)
-          }}
-        >
-          {playing ? <Pause size={17} /> : <Play size={17} />}
-        </button>
-        <input
-          aria-label={zh ? '預覽位置' : 'Preview position'}
-          type="range"
-          min="0"
-          max="6"
-          step=".1"
-          value={position}
-          onChange={(e) => setPosition(e.target.valueAsNumber)}
-        />
-        <span>{position.toFixed(1)}s</span>
-      </div>
-      <label>
-        {zh ? '字幕' : 'Caption'}
-        <input value={caption} maxLength={50} onChange={(e) => setCaption(e.target.value)} />
-      </label>
-      <label>
-        {zh ? '入點' : 'Start time'} · {begin.toFixed(1)}s
-        <input
-          type="range"
-          min={0}
-          max={3}
-          step={0.1}
-          value={begin}
-          onChange={(e) => {
-            setPlaying(false)
-            setBegin(e.target.valueAsNumber)
-            setPosition(e.target.valueAsNumber)
-          }}
-        />
-      </label>
-      {plain && (
-        <a
-          className="commit"
-          download="Harbour.srt"
-          href={'data:text/plain;charset=utf-8,' + encodeURIComponent(srt)}
-        >
-          {zh ? '匯出字幕' : 'Export subtitles'}　·　SRT
-        </a>
+      {!ready ? (
+        <>
+          <div className="example-row">
+            <span>Harbour.mp4</span>
+            <b>00:12</b>
+          </div>
+          <p>
+            {zh
+              ? 'Mac 版用本機 Whisper 將人聲轉成字幕。呢度會逐句載入預設樣本，俾你試校對同匯出。'
+              : 'Whisper transcribes speech locally in the Mac app. This demo loads prepared lines for you to edit and export.'}
+          </p>
+          <button
+            type="button"
+            className="commit"
+            disabled={count > 0}
+            onClick={() => reveal(document.documentElement.dataset.motion === 'off' ? lines.length : 1)}
+          >
+            {count > 0
+              ? (zh ? '載入中' : 'Loading') + ' · ' + count + ' / ' + lines.length
+              : zh
+                ? '載入示例字幕'
+                : 'Load sample transcript'}
+          </button>
+        </>
+      ) : (
+        <div className="example-row">
+          <button
+            type="button"
+            aria-label={playing ? (zh ? '暫停預覽' : 'Pause preview') : zh ? '播放預覽' : 'Play preview'}
+            onClick={() => {
+              if (position >= duration) setPosition(0)
+              setPlaying(!playing)
+            }}
+          >
+            {playing ? <Pause size={17} /> : <Play size={17} />}
+          </button>
+          <input
+            aria-label={zh ? '預覽位置' : 'Preview position'}
+            type="range"
+            min="0"
+            max={duration}
+            step=".1"
+            value={position}
+            onChange={(e) => setPosition(e.target.valueAsNumber)}
+          />
+          <span>{position.toFixed(1)}s</span>
+        </div>
+      )}
+      {count > 0 && (
+        <div className="cue-lines" aria-label={zh ? '揀一句校對' : 'Select a line to edit'} role="group">
+          {lines.slice(0, count).map((cue, i) => (
+            <button
+              key={i}
+              disabled={!ready}
+              type="button"
+              aria-pressed={selected === i}
+              onClick={() => {
+                setPlaying(false)
+                select(i)
+                setPosition(cue.start)
+              }}
+            >
+              <span>{cue.start.toFixed(1)}s</span>
+              {cue.text || (zh ? '輸入字幕' : 'Enter text')}
+            </button>
+          ))}
+        </div>
+      )}
+      {ready && (
+        <>
+          <label>
+            {zh ? '字幕' : 'Caption'} · {selected + 1}
+            <input value={current.text} maxLength={60} onChange={(e) => edit({ text: e.target.value })} />
+          </label>
+          <label>
+            {zh ? '入點' : 'Start time'} · {current.start.toFixed(1)}s
+            <input
+              type="range"
+              min={selected * cueLength}
+              max={current.end - 0.5}
+              step={0.1}
+              value={current.start}
+              onChange={(e) => edit({ start: e.target.valueAsNumber })}
+            />
+          </label>
+          {plain.every(Boolean) ? (
+            <a
+              className="commit"
+              download="Harbour.srt"
+              href={'data:text/plain;charset=utf-8,' + encodeURIComponent(srt)}
+            >
+              {zh ? '匯出字幕' : 'Export subtitles'}　·　SRT
+            </a>
+          ) : (
+            <p role="status">
+              {zh ? '請填好每句字幕再匯出。' : 'Enter text for every line before exporting.'}
+            </p>
+          )}
+        </>
       )}
     </div>
   )

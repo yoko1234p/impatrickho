@@ -10,7 +10,7 @@ export type StickerBookProps = {
   onChange: (labels: Appearance['labels']) => void
   browse: (label: Sticker) => void
 }
-const fan = ['Java', 'Dart', 'TypeScript'] as const
+const fan = ['Java', 'TypeScript', 'React'] as const
 
 export function StickerBook({ language, labels, onChange, browse }: StickerBookProps) {
   const zh = language === 'zh'

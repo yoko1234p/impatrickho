@@ -27,14 +27,14 @@ const caption = { fontSize: 19, letterSpacing: 4, fontWeight: 550, textTransform
 const title = { fontFamily: 'Cormorant', fontWeight: 400, lineHeight: 0.96, letterSpacing: '-.036em' }
 const full = { position: 'absolute', inset: 0 }
 const start = {
-  operations: 3.7,
-  notchhub: 3.08,
+  operations: 1.8,
+  notchhub: 7.95,
   goals: 3.05,
   scriptpad: 9.25,
   capture: 4.37,
-  store: 3.1,
+  store: 4.13,
   campaigns: 4.05,
-  substudio: 2.46,
+  substudio: 4.6,
   cards: 4.6,
   booking: 8.35,
 }
@@ -94,14 +94,14 @@ function Product({ project, index, t, view }) {
             lineHeight: 1.01,
           }}
         >
-          {project.title.en}
+          {project.title.en.replace('e-commerce', 'e‑commerce')}
         </div>
         <div style={{ fontSize: 30, marginTop: 22, opacity: ease(t, 0.08, 0.36) }}>
           {credit(project, 'en')}
         </div>
       </div>
       <div style={{ ...at(97, 805), width: 545, fontSize: 20, opacity: 0.82 }}>
-        {project.tech.join('   /   ')}
+        {project.tech.slice(0, 4).join('   /   ')}
       </div>
       <div
         style={{

@@ -30,6 +30,12 @@ const monogram = (label: string, size = 43) =>
 
 export const stickerArt = {
   TypeScript: badge(square, '#459bde', '#1b4d96', monogram('TS', 47)),
+  React: badge(
+    circle,
+    '#154267',
+    '#061c34',
+    '<g fill="none" stroke="#86eaff" stroke-width="3.2"><ellipse cx="50" cy="50" rx="34" ry="13"/><ellipse cx="50" cy="50" rx="34" ry="13" transform="rotate(60 50 50)"/><ellipse cx="50" cy="50" rx="34" ry="13" transform="rotate(120 50 50)"/></g><circle cx="50" cy="50" r="6" fill="#86eaff"/>',
+  ),
   Swift: badge(
     circle,
     '#ff9550',
@@ -73,12 +79,6 @@ export const stickerArt = {
     '#478ed6',
     '#293d83',
     '<path d="M57 31A26 26 0 1 0 57 69L50 61A15 15 0 1 1 50 39Z"/><path d="M51 50h14m-7-7v14m10-7h14m-7-7v14" stroke="#fff8ec" stroke-width="4.5"/>',
-  ),
-  Dart: badge(
-    hexagon,
-    '#54d8e9',
-    '#0877a4',
-    '<path d="M26 39 49 21 75 31 77 77 42 73Z" fill="#beeeff"/><path d="M26 39 52 39 77 77 54 77Z" fill="#0a527b"/><path d="M52 39 75 31 77 77Z" fill="#fff"/>',
   ),
 } as const
 

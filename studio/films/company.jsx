@@ -191,9 +191,9 @@ export function Store({ t, step }) {
             </div>
             <b style={{ fontSize: 34 }}>HK$480</b>
             <p style={{ fontSize: 23, lineHeight: 1.55, marginBottom: 48, color: '#3e4b69' }}>
-              Ivory vinyl with a gilded ear.
+              <b>In-store pickup</b>
               <br />
-              Vinyl figure　·　12 cm
+              Bring your order email to collect.
             </p>
             <Button bg="#121725" style={{ borderRadius: 50, padding: 23 }}>
               Add to bag　＋

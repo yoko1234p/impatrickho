@@ -936,13 +936,13 @@
     font: 700 9pt/1.25 var(--sans);
     letter-spacing: 0.156em;
     text-transform: uppercase;
-    margin: 4.7mm 0 2.1mm;
+    margin: 4.1mm 0 1.9mm;
     padding-bottom: 1.1mm;
     border-bottom: 1px solid #e3cfc1;
     break-after: avoid;
   }
   .position + .position {
-    margin-top: 2.75mm;
+    margin-top: 2.55mm;
   }
   .position-info,
   .cv-education section {

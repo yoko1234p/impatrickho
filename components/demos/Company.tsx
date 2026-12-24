@@ -89,7 +89,9 @@ export function Store({ language }: Example) {
           <span className="kicker">Studio No. 01</span>
           <h3>Ribbon</h3>
           <b>HK$480</b>
-          <p>{zh ? '象牙白搪膠公仔，12 厘米。' : 'Ivory vinyl figure, 12 cm.'}</p>
+          <p>
+            {zh ? '門市自取，取貨時請出示訂單電郵。' : 'Store pickup · Show your order email to collect.'}
+          </p>
         </div>
       </div>
       <button className="commit" disabled={count >= 4} onClick={() => setCount(count + 1)}>
@@ -279,7 +281,12 @@ export function Operations({ language }: Example) {
             </p>
           ) : (
             <>
-              <b>WNT-001</b>
+              <b>{zh ? '設計已定稿' : 'Design approved'}　·　WNT-001</b>
+              <p>
+                {zh
+                  ? '預計生產需 ' + gift.leadDays + ' 日'
+                  : 'Estimated production · ' + gift.leadDays + ' days'}
+              </p>
               <p>{zh ? '已售出 ' + gift.sold + ' 件' : gift.sold + ' sold'}</p>
             </>
           )}

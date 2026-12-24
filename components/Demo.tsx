@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { Language, FilmProject } from '../content/projects'
 import { Modal } from './Modal'
-import { Captions, Focus, Handwriting, TextSelection, type Example } from './demos/Personal'
+import { Captions, Handwriting, TextSelection, type Example } from './demos/Personal'
 import { Campaigns, Operations, Booking, Finish, Goals, Store } from './demos/Company'
+import { NotchWorkspace, SideNotes, Workbench } from './demos/Productivity'
 import '../styles/demo.css'
 
 const examples: Record<string, React.ComponentType<Example>> = {
-  notchhub: Focus,
+  notchhub: NotchWorkspace,
+  'developer-tools': Workbench,
+  notes: SideNotes,
   scriptpad: Handwriting,
   capture: TextSelection,
   substudio: Captions,

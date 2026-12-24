@@ -16,7 +16,7 @@ import {
 } from '../content/projects.ts'
 import { highlights, subtitleFile } from '../content/captions.ts'
 import { stickers } from '../content/stickers.ts'
-import { dartExperience, employers, profile } from '../constants.ts'
+import { employers, profile } from '../constants.ts'
 
 const build = fileURLToPath(new URL('../dist/', import.meta.url))
 const files = readdirSync(build, { recursive: true }).filter((name) => statSync(join(build, name)).isFile())
@@ -24,7 +24,7 @@ const run = (program, ...args) => execFileSync(program, args, { encoding: 'utf8'
 const inspect = (text, name) => {
   const privateData = [
     /\/Volumes\/(?:Work|My Passport)|\/Users\/[^/]+\/|\.env\b|\.docx\b|\.private\/|studio\/films\//,
-    /GPT_API_(?:KEY|BASE_URL|MODEL)|OPENAI_API_KEY|sk-[a-zA-Z0-9_-]{30,}|-----BEGIN \w* ?PRIVATE KEY-----/,
+    /GPT_API_(?:KEY|BASE_URL|MODEL)|OPENAI_API_KEY|DEEPSEEK_API_KEY|api\.deepseek\.com|sk-[a-zA-Z0-9_-]{30,}|-----BEGIN \w* ?PRIVATE KEY-----/,
     /\+852[\s-]*\d{4}[\s-]*\d{4}|reference check|drive\.google\.com\/drive\/folders/i,
   ]
   assert.ok(!privateData.some((rule) => rule.test(text)), 'Review potential private material in ' + name)
@@ -108,7 +108,8 @@ for (const name of files) {
       ...employers,
       'Greenwich',
       ...resumeProjects.map((p) => p.title[name.endsWith('-zh.pdf') ? 'zh' : 'en']),
-      'Dart',
+      'TypeScript',
+      'React',
     ])
       assert.ok(text.includes(value), 'Missing ' + value + ' from ' + name)
     const links = run('pdfinfo', '-url', path)
@@ -134,6 +135,7 @@ const unique = new Set(projects.map((p) => p.id))
 assert.equal(unique.size, projects.length, 'Project IDs must be unique')
 assert.ok(files.includes('media/patrick.glb'))
 assert.ok(files.includes('media/signet.avif'))
+assert.ok(files.includes('media/pin-typescript.svg'))
 for (const still of [
   'portrait',
   'portrait-bare',
@@ -145,7 +147,6 @@ for (const still of [
   'ferry',
   'study',
   'pin-java',
-  'pin-dart',
   'lining',
   'refraction',
 ]) {
@@ -155,23 +156,27 @@ for (const company of employers)
   assert.ok(employerExamples(company).length > 0, 'No résumé examples for ' + company)
 for (const name of stickers)
   assert.ok(
-    name === 'Dart' ? dartExperience.en && dartExperience.zh : projects.some((p) => matchesProject(p, name)),
+    projects.some((p) => matchesProject(p, name)),
     'Empty sticker filter ' + name,
   )
 assert.ok(['pos', 'crm'].every((id) => employerExamples('Omniwe').some((p) => p.id === id)))
 assert.equal(files.filter((name) => name.endsWith('.mp4')).length, films.length + 1 + loops.length)
 assert.deepEqual(
   ['company', 'personal', 'study'].map((c) => projects.filter((p) => p.collection === c).length),
-  [20, 13, 2],
+  [18, 11, 2],
 )
-assert.equal(projects.filter((p) => p.github).length, 9)
+assert.equal(projects.filter((p) => p.github).length, 8)
 assert.deepEqual(
   projects.map((p) => p.collection),
   projects.map((p) => p.collection).sort(),
 )
-assert.equal(films.length, 18)
-assert.equal(films.filter((p) => p.sandbox).length, 10)
+assert.equal(films.length, 16)
+assert.equal(films.filter((p) => p.sandbox).length, 12)
 for (const id of [
+  'browser-media',
+  'page-archive',
+  'pickup-shop',
+  'production-forecast',
   'nexus',
   'fuelfit',
   'life-guide',

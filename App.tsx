@@ -3,7 +3,7 @@ import './styles/base.css'
 import { Journey } from './components/Journey'
 import { Hero, Navigation, useMusic } from './components/Hero'
 import { useLanguage, useMotion } from './components/preferences'
-import { Languages, DartExperience } from './components/Languages'
+import { Languages } from './components/Languages'
 import { Work } from './components/Work'
 import { usePassage } from './components/usePassage'
 import { Catalog, Directory, ProjectDetail } from './components/ProjectIndex'
@@ -38,7 +38,7 @@ function PanelError({ language, onClose }: { language: Language; onClose: () => 
   )
 }
 const Demo = lazy(() => import('./components/Demo').catch(() => ({ default: PanelError })))
-type Layer = 'dart' | 'menu' | 'reel' | 'catalog' | 'card' | 'assistant' | 'commands' | 'demo' | 'details'
+type Layer = 'menu' | 'reel' | 'catalog' | 'card' | 'assistant' | 'commands' | 'demo' | 'details'
 
 function projectFromHash() {
   return projectAt(location.hash)
@@ -59,10 +59,6 @@ export default function App() {
   const [appearance, setAppearance] = useState<Appearance>({ glassesOff: false, labels: blankLabels })
   const toggleGlasses = () => setAppearance((previous) => ({ ...previous, glassesOff: !previous.glassesOff }))
   function catalog(search = '') {
-    if (search === 'Dart') {
-      setLayer('dart')
-      return
-    }
     setQuery(search)
     setLayer('catalog')
   }
@@ -83,12 +79,15 @@ export default function App() {
       if (skill) {
         catalog(skill)
         setGroup('all')
-        const id = skill === 'Dart' ? 'languages' : 'directory'
+        const id = 'directory'
         history.replaceState(null, '', '#' + id)
         document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
         return
       }
       const selected = projectFromHash()
+      if (selected && location.hash !== '#work/' + selected.id) {
+        history.replaceState(null, '', '#work/' + selected.id)
+      }
       const isCase = selected && !hasFilm(selected)
       if (isCase) setGroup(projectGroup(selected))
       else if (initial || location.hash === '#directory') setGroup('all')
@@ -256,7 +255,6 @@ export default function App() {
           onClose={close}
         />
       )}
-      {layer === 'dart' && <DartExperience language={language} onClose={close} />}
       {layer === 'card' && <BusinessCardOverlay language={language} onClose={close} />}
       <Suspense
         fallback={

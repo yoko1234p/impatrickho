@@ -21,8 +21,8 @@ export const experience = [
     period: { en: 'Oct 2025 – Present', zh: '2025 年 10 月至今' },
     highlights: [
       {
-        en: 'Built an internal platform for goals, marketing materials, sales and products.',
-        zh: '開發內部平台，整合目標管理、宣傳素材、銷售及產品資料。',
+        en: 'Built a React and TypeScript back office for design, production forecasting and sales, plus a Shopify store.',
+        zh: '用 React 同 TypeScript 開發企業後台，整合產品設計、生產預測、市場推廣同銷售，亦開發 Shopify 電商平台。',
       },
       {
         en: 'An AI assistant cut the time to draft a team goal from about 10 minutes in Excel to under a minute. Parallel requests cut dashboard load time from 1.6 to 0.8 seconds.',
@@ -33,7 +33,7 @@ export const experience = [
         zh: '將 AI 模型的詞元成本降低約 25%，並加入版本檢查，避免多人編輯時互相覆寫資料。',
       },
     ],
-    tech: ['Next.js', 'React', 'TypeScript', 'Vercel AI SDK', 'Supabase', 'MySQL'],
+    tech: ['Next.js', 'React', 'TypeScript', 'Python', 'Shopify', 'Supabase', 'MySQL'],
     links: [],
   },
   {
@@ -107,19 +107,14 @@ export const education = [
   },
 ]
 
-export const dartExperience = {
-  en: 'I use Dart and Flutter to build mobile interfaces for iOS and Android. I implemented on-device search and local favourites, so people can find a saved item again even after closing the app.',
-  zh: '我用 Dart 同 Flutter 開發 iOS 同 Android 介面，做過本機搜尋同收藏功能。關咗 App 再打開，之前儲低嘅內容仲搵得返。',
-}
-
 export const skills = [
   {
     group: { en: 'Web & mobile', zh: '網頁及流動應用' },
-    tools: 'TypeScript, React, Next.js, React Native, SwiftUI, AppKit, Dart, Flutter',
+    tools: 'TypeScript, React, Next.js, React Native, SwiftUI, AppKit, JavaScript',
   },
   {
     group: { en: 'Backend & data', zh: '後端及數據' },
-    tools: 'Node.js, Java, PHP, PostgreSQL, MySQL, Supabase',
+    tools: 'Node.js, Java, Python, PHP, PostgreSQL, MySQL, Supabase',
   },
   {
     group: { en: 'AI & platforms', zh: 'AI 及平台' },

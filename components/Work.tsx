@@ -240,12 +240,12 @@ export function Work({
                 {zh ? '重新載入示範' : 'Retry demo'}
               </button>
             )}
+            {captions && !failed && (
+              <div className="caption-rail">
+                <span key={project.id + current}>{project.chapters[current].caption[language]}</span>
+              </div>
+            )}
           </div>
-          {captions && !failed && (
-            <div className="caption-rail">
-              <span key={project.id + current}>{project.chapters[current].caption[language]}</span>
-            </div>
-          )}
           <div className="track">
             <button type="button" aria-label={command} onClick={toggle}>
               {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}

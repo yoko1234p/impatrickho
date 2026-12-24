@@ -83,7 +83,7 @@ async function compose(page, p, lang, n) {
       find('#target').textContent = p.platform
       find('#origin').textContent = origin
       find('#tools').textContent = p.tech.join('  ·  ')
-      find('h1').textContent = p.title[lang]
+      find('h1').textContent = p.title[lang].replace('e-commerce', 'e‑commerce')
       const steps = find('section')
       steps.replaceChildren()
       for (const [index, c] of p.chapters.entries()) {
@@ -140,7 +140,9 @@ async function compose(page, p, lang, n) {
 }
 
 function ffmpeg(...args) {
-  execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', ...args], { cwd: folder })
+  execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-y', '-filter_complex_threads', '1', ...args], {
+    cwd: folder,
+  })
 }
 async function exportGuide(page, lang) {
   await page.setContent(plate(lang))
@@ -215,6 +217,8 @@ async function exportGuide(page, lang) {
       '1/' + chapterSeconds,
       '-i',
       'plate-%d.png',
+      '-threads',
+      '1',
       '-i',
       source,
       ...input,
@@ -227,7 +231,7 @@ async function exportGuide(page, lang) {
       '-c:v',
       'libx264',
       '-threads',
-      '4',
+      '2',
       '-preset',
       'fast',
       '-crf',

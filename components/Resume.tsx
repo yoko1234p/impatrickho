@@ -210,7 +210,7 @@ export default function Resume() {
               ))}
             </dl>
             <section className="language-index">
-              <h3>{zh ? '按程式語言睇作品' : 'Explore by language'}</h3>
+              <h3>{zh ? '按語言或框架睇作品' : 'Explore by technology'}</h3>
               <div>
                 {languages.map(({ name, count }) => (
                   <a

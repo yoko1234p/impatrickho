@@ -64,7 +64,7 @@ const git = (repo: string) => 'https://github.com/yoko1234p/' + repo
 export const films: FilmProject[] = [
   {
     id: 'store',
-    title: copy('Collectibles e-commerce', '收藏玩具電商平台'),
+    title: copy('Shopify e-commerce', 'Shopify 電商平台'),
     footage: 'reconstruction',
     sandbox: true,
     company: 'TOYZEROPLUS',
@@ -72,31 +72,31 @@ export const films: FilmProject[] = [
     device: 'mac',
     collection: 'company',
     overview: copy(
-      'Preview a figure and add it to the bag without losing your place in the release list.',
-      '喺發售清單即場放大睇公仔，揀好就加入購物袋，繼續睇下一款。',
+      'Check a figure’s details and store pickup instructions, then add it to the bag without leaving the release list.',
+      '喺發售清單放大睇公仔，睇埋門市取貨安排，揀好就即場加入購物袋。',
     ),
     detail: copy(
-      'I used the same Liquid templates for the design preview and Shopify theme, so the team could review the actual product and bag interactions. The rabbit figure here was made for this portfolio.',
-      '我將 Shopify 主題同設計預覽共用一套 Liquid 範本，團隊可以直接試商品同購物袋嘅互動。片中嘅兔仔係為呢個網站製作。',
+      'I shared Liquid templates between the design preview and the Shopify theme. The team could check the catalogue, pickup details and running subtotal together before launch. I made the rabbit figure for this demo.',
+      '我將設計預覽同 Shopify 主題共用一套 Liquid 範本。團隊喺上線前就可以一口氣試勻揀貨、查閱自取指引同核對購物袋小計。片中兔仔係為示範而設。',
     ),
-    tech: ['Shopify', 'Liquid', 'JavaScript'],
+    tech: ['Shopify', 'Liquid', 'JavaScript', 'Tailwind CSS'],
     chapters: [
       step(
         'Quick view',
         '快速預覽',
-        'Open Quick view straight from the release list.',
+        'Open Quick view from the release list.',
         '喺發售清單撳「Quick view」睇新款。',
       ),
       step(
-        'Inspect the figure',
-        '睇清細節',
-        'Check the close-up and price without opening another page.',
-        '留喺同一頁，睇清楚造型同價錢。',
+        'Store pickup',
+        '門市自取',
+        'Check the price and pickup instructions.',
+        '睇清楚價錢同門市取貨安排。',
       ),
       step(
         'Add to bag',
         '加入購物袋',
-        'Add the figure and check the subtotal in the side panel.',
+        'Add the figure and check the subtotal.',
         '加入購物袋，側欄即時顯示小計。',
       ),
     ],
@@ -142,7 +142,7 @@ export const films: FilmProject[] = [
   },
   {
     id: 'operations',
-    title: copy('Product & content platform', '產品與內容管理平台'),
+    title: copy('Product operations hub', '企業營運管理系統'),
     footage: 'reconstruction',
     sandbox: true,
     company: 'TOYZEROPLUS',
@@ -150,32 +150,43 @@ export const films: FilmProject[] = [
     device: 'mac',
     collection: 'company',
     overview: copy(
-      'Find a product, its campaign artwork and its brand story together. Collectors can use the product code to read a message.',
-      '由同一款產品搵到銷售記錄、宣傳素材同品牌故事。收藏者輸入產品編碼，就睇到對應留言。',
+      'Follow one product from market planning and design through production forecasting, sales and brand publishing.',
+      '由市場策劃、產品設計、生產週期預測，到銷售同品牌發佈，各部門共用同一份產品記錄。',
     ),
     detail: copy(
-      'I connected product and sales records with marketing assets, brand publishing and product-code messages in one platform. Loading dashboard requests in parallel cut the wait from 1.6 to 0.8 seconds.',
-      '我喺同一個平台整合產品、銷售、宣傳素材、品牌消息同產品留言。儀表板改成並行查詢，載入時間由 1.6 秒減到 0.8 秒。',
+      'I linked the production schedule to past lead times, so the team could estimate a finish date as soon as a design was ready. The same record holds sales, approved artwork, the brand story and a message unlocked by a product code. Parallel queries cut dashboard load time from 1.6 to 0.8 seconds.',
+      '我用過往批次估算生產日數同完工日期，設計定稿就可以排期。同一份產品記錄亦連住銷售數據、宣傳素材、品牌故事同產品編碼留言。儀表板改用並行查詢後，載入時間由 1.6 秒減至 0.8 秒。',
     ),
-    tech: ['Next.js', 'TypeScript', 'AG Grid', 'MySQL', 'Supabase', 'Payload CMS', 'React'],
+    tech: [
+      'TypeScript',
+      'React',
+      'Next.js',
+      'Python',
+      'Flask',
+      'Random forest',
+      'AG Grid',
+      'MySQL',
+      'Supabase',
+      'Payload CMS',
+    ],
     chapters: [
       step(
-        'Find a product',
-        '揀產品',
-        'Open one product to check sales and find its campaign assets.',
-        '揀一款產品，即時睇銷售記錄同宣傳素材。',
+        'Production plan',
+        '預計工期',
+        'Open a design to see its estimated lead time.',
+        '揀已定稿嘅設計，睇預計生產日數。',
       ),
       step(
-        'Brand materials',
-        '揀素材',
-        'Choose an approved image and preview it in the brand story.',
-        '揀已核准嘅相，預覽品牌故事嘅版面。',
+        'Brand story',
+        '品牌故事',
+        'Preview approved artwork in the brand story.',
+        '揀已核准嘅相，預覽品牌故事版面。',
       ),
       step(
-        'Open the message',
-        '讀留言',
-        'Enter the code on the product to reveal its message.',
-        '輸入產品上嘅編碼，打開專屬留言。',
+        'Collector message',
+        '專屬留言',
+        'Enter the product code to read its message.',
+        '輸入產品編碼，打開專屬留言。',
       ),
     ],
   },
@@ -315,22 +326,22 @@ export const films: FilmProject[] = [
     tech: ['Tauri', 'Rust', 'Whisper', 'FFmpeg'],
     chapters: [
       step(
+        'Import video',
+        '匯入影片',
+        'Open a video and start local transcription.',
+        '匯入影片，啟動本機語音辨識。',
+      ),
+      step(
         'Local AI',
-        '本機辨識',
-        'Open the clip and start Whisper on the Mac. Audio stays local.',
-        '打開影片，揀本機 Whisper，唔使上載聲音。',
+        '逐句生成',
+        'Whisper adds each timed line as it listens.',
+        '本機 AI Whisper 逐句生成字幕同時間碼。',
       ),
       step(
-        'Speech to text',
-        '人聲變字幕',
-        'Speech becomes timed text. Correct a line in the preview.',
-        '人聲變成有時間碼嘅字幕，撳一句就可以校對。',
-      ),
-      step(
-        'Export SRT',
+        'Export',
         '匯出字幕',
-        'Export an SRT file, or burn the captions into the video.',
-        '匯出 SRT，或者直接將字幕燒入影片。',
+        'Check the timing, then export an SRT file.',
+        '校對時間軸，再匯出 SRT 字幕檔。',
       ),
     ],
   },
@@ -413,7 +424,7 @@ export const films: FilmProject[] = [
   },
   {
     id: 'notchhub',
-    title: copy('Notch dashboard', '瀏海日程與學習工具'),
+    title: copy('Notch workspace', '瀏海工作台'),
     footage: 'screens',
     sandbox: true,
     platform: 'macOS',
@@ -421,109 +432,96 @@ export const films: FilmProject[] = [
     collection: 'personal',
     github: git('NotchHub'),
     overview: copy(
-      'Peek at the week and review a vocabulary card from the Mac notch without switching apps.',
-      '由 Mac 瀏海拉開每週日程，等開會嗰幾分鐘仲可以揭卡溫生字，毋須切換 App。',
+      'Check your next meeting and AirDrop a file straight from the Mac notch, without switching windows.',
+      '喺 Mac 瀏海睇下一個會議，拖份文件上去就可以用 AirDrop 分享，毋須切換視窗。',
     ),
     detail: copy(
-      'I made the panel expand from the camera notch and stay open while you drag a file. On an external display the same controls live at the top edge.',
-      '面板會由瀏海位置展開，拖住檔案時保持打開。用外接螢幕，都可以喺頂邊開啟。',
+      'I made a shelf that stays open as you drag in files, links or text. Gather items across windows, drop them on AirDrop to share, then return to the calendar or focus timer. On external displays it opens from the top edge.',
+      '我將暫存架放喺螢幕頂邊，拖入檔案、連結或文字時會保持展開。可以跨視窗執齊資料，再拖去 AirDrop 分享，亦可以睇日程同開專注計時器。外接螢幕一樣用到。',
     ),
     tech: ['Swift', 'AppKit', 'SwiftUI'],
     chapters: [
       step(
-        'Open calendar',
-        '打開月曆',
-        'Open the calendar from the notch without leaving your window.',
-        '移到 Mac 瀏海，唔使切換 App 就睇到月曆。',
-      ),
-      step(
-        'Plan the week',
+        'Week view',
         '每週日程',
-        'Switch to the week view to spot a gap between meetings.',
-        '轉去每週日程，搵出會議之間嘅空檔。',
+        'Open the notch to check your next meeting.',
+        '打開瀏海，睇下一個會議時間。',
       ),
+      step('File shelf', '暫存檔案', 'Drag a file up to the shelf.', '將會議文件拖入頂部暫存架。'),
       step(
-        'Study a word',
-        '溫習生字',
-        'Use that gap for a quick Japanese vocabulary card.',
-        '用幾分鐘空檔，喺同一個面板溫習日文。',
+        'AirDrop',
+        '分享文件',
+        'Drop it on AirDrop to choose a recipient.',
+        '拖去 AirDrop，就可以揀收件人。',
       ),
     ],
   },
   {
     id: 'developer-tools',
-    title: copy('Data formatter', '開發者資料轉換工具'),
+    title: copy('Developer workbench', '開發者工具箱'),
     footage: 'screens',
+    sandbox: true,
     platform: 'macOS',
     device: 'mac',
     collection: 'personal',
     github: git('DevWorkbench'),
     overview: copy(
-      'Validate and format JSON locally. Save a sequence of conversions to reuse on the next file.',
-      '喺本機驗證同排好 JSON，常用嘅幾個轉換步驟可以儲低，下次成套重用。',
+      'Choose from 69 local tools. Save a workflow to remove duplicate lines and mask email addresses in one go.',
+      '由 69 個本機工具揀幾個串成流程，一次過去重同遮蔽電郵地址。儲低流程，下次貼上新清單就用得。',
     ),
     detail: copy(
-      'I grouped the utilities around a searchable library. A developer can run several steps in order and save the sequence for the next file.',
-      '我將常用工具放入可搜尋嘅工具庫。開發者可以依次處理多個步驟，再儲存成下次可用嘅流程。',
+      'I built a searchable library for comparing text, formatting SQL, converting timestamps and making QR codes. A saved recipe runs the same steps in order, with a result you can review before copying.',
+      '我將文字比對、SQL 排版、時間戳轉換同 QR Code 生成等功能放喺同一個工具庫，輸入關鍵字就搵到。已儲存嘅流程會按次序執行每一步，核對結果先複製。',
     ),
     tech: ['Swift', 'SwiftUI', 'AppKit'],
     chapters: [
       step(
         'Find a tool',
-        '搵工具',
-        'Choose JSON from the local tool library.',
-        '喺本機工具庫揀 JSON 格式化工具。',
+        '搜尋工具',
+        'Search across 69 local developer tools.',
+        '喺 69 個本機工具搵啱用嗰個。',
       ),
       step(
-        'Paste JSON',
-        '貼上 JSON',
-        'Paste a single line of JSON into Input.',
-        '將一行 JSON 貼入左邊嘅輸入欄。',
+        'Build a recipe',
+        '組合流程',
+        'Chain duplicate removal and redaction.',
+        '先刪重複行，再遮蔽敏感資料。',
       ),
-      step(
-        'Read the result',
-        '睇結果',
-        'Check the indented result and copy it without uploading data.',
-        '右邊即時排好縮排，資料全程留喺本機。',
-      ),
+      step('Run again', '重用流程', 'Reuse the saved steps on another list.', '換一份清單，重用同一套步驟。'),
     ],
   },
   {
     id: 'notes',
-    title: copy('Side-panel notes', '側邊筆記工具'),
+    title: copy('Smart side notes', '側邊筆記工具'),
     footage: 'screens',
+    sandbox: true,
     platform: 'macOS',
     device: 'mac',
     collection: 'personal',
     github: git('EdgeNotes'),
     overview: copy(
-      'Pull a note in from the edge of the screen and edit a checklist beside the window you’re working in.',
-      '由螢幕邊拉出筆記，對住原本個視窗就可以改清單，唔使來回切 App。',
+      'Calculate in a note, format a checklist and paste a screenshot beside the window you’re working in.',
+      '拉出側邊筆記就可以直接計數、排版、貼截圖，同工作視窗並排睇。',
     ),
     detail: copy(
-      'I built an editor for small cards with folders, search and inline images. A checklist can be edited inside the card without leaving the current app.',
-      '我設計咗支援資料夾、搜尋同內嵌圖片嘅筆記卡，可以直接喺卡片入面改清單。',
+      'I built calculations into the editor. Change a number and the result updates beside it. Use ⌘B for emphasis, ⌘T for a checklist or ⌘V to paste an image. Pin the card to keep the figures and the original screenshot together.',
+      '我將計算功能放入編輯器。改數字，行旁嘅結果就跟住變。用 ⌘B 加粗、⌘T 做清單，或者 ⌘V 貼入圖片，再釘住張卡，對住原圖核數。',
     ),
     tech: ['Swift', 'AppKit'],
     chapters: [
       step(
-        'Open the edge',
-        '拉出側欄',
-        'Pull out the side panel and choose a folder.',
-        '由螢幕邊拉出筆記欄，打開收件匣。',
+        'Format',
+        '整理格式',
+        'Open a side note and format a checklist.',
+        '由螢幕邊拉出筆記，整理成清單。',
       ),
       step(
-        'Pick a note',
-        '揀筆記',
-        'Open the checklist beside the window you’re using.',
-        '喺原本視窗旁邊打開工作清單。',
+        'Calculate',
+        '即時計數',
+        'Type a calculation to see the result inline.',
+        '寫低算式，答案即時喺旁邊出現。',
       ),
-      step(
-        'Edit in place',
-        '即場修改',
-        'Edit the list in place, then tuck the panel away.',
-        '直接喺卡片改清單，寫完就收返側欄。',
-      ),
+      step('Paste', '貼入圖片', 'Paste a screenshot into the card with ⌘V.', '按 ⌘V 將截圖貼入筆記卡。'),
     ],
   },
   {
@@ -678,81 +676,6 @@ export const films: FilmProject[] = [
       ),
     ],
   },
-  {
-    id: 'browser-media',
-    title: copy('Media download manager', '瀏覽器媒體下載管理'),
-    footage: 'screens',
-    platform: 'Browser',
-    device: 'mac',
-    collection: 'personal',
-    github: git('TGLocal'),
-    overview: copy(
-      'Queue downloads beside Telegram Web messages and resume unfinished work from local history.',
-      '喺 Telegram Web 訊息旁邊排隊下載，本機會記住進度，下次可以繼續。',
-    ),
-    detail: copy(
-      'I added inline controls, readable file names and local progress records for resumable transfers. The interface here uses a sample conversation.',
-      '我加入訊息旁嘅下載按鈕、易讀嘅檔名同本機進度記錄，方便繼續未完成嘅下載。畫面使用示例對話。',
-    ),
-    tech: ['JavaScript', 'WebExtension'],
-    chapters: [
-      step(
-        'From a message',
-        '訊息內操作',
-        'Queue an attachment from its message in Telegram Web.',
-        '喺 Telegram Web 訊息旁邊撳下載。',
-      ),
-      step(
-        'Choose media',
-        '揀媒體',
-        'Select the items you want from the media list.',
-        '打開媒體清單，一次過揀要下載嘅檔案。',
-      ),
-      step(
-        'Check progress',
-        '查看佇列',
-        'Check the local queue to see what still needs downloading.',
-        '睇本機記錄，就知仲有邊幾個檔案未下載。',
-      ),
-    ],
-  },
-  {
-    id: 'page-archive',
-    title: copy('Document OCR archive', '文件影像及文字辨識工具'),
-    footage: 'screens',
-    platform: 'Browser',
-    device: 'mac',
-    collection: 'personal',
-    overview: copy(
-      'Capture document pages once, skip repeated frames and extract Traditional Chinese text locally on the Mac.',
-      '批量擷取文件頁面，遇到重複畫面就停，再喺 Mac 本機辨識繁體中文。',
-    ),
-    detail: copy(
-      'I separated capture in a browser extension from recognition on macOS. A page limit and a check for duplicate frames stop a run from repeating the same page.',
-      '我將瀏覽器擴充功能嘅擷取流程，同 macOS 本機嘅文字辨識分開。設定頁數上限同重複檢查，就可以避免一直擷取同一頁。',
-    ),
-    tech: ['JavaScript', 'Swift', 'Vision'],
-    chapters: [
-      step(
-        'Page controls',
-        '翻頁設定',
-        'Set how to advance to the next page in a document.',
-        '設定文件嘅翻頁方式，例如用右方向鍵。',
-      ),
-      step(
-        'Limit the run',
-        '設定上限',
-        'Set a page limit and stop on a repeated page.',
-        '設定頁數上限，遇到重複畫面就停。',
-      ),
-      step(
-        'Extract text',
-        '辨識文字',
-        'Check the captured pages before local text recognition.',
-        '核對已擷取頁數，再喺 Mac 本機辨識文字。',
-      ),
-    ],
-  },
 ]
 
 // Work without shareable footage stays in the same index, with a written case study.
@@ -773,38 +696,6 @@ const cases: Project[] = [
       '我主要負責 iOS 維護，將媒體下載移到背景，改用 GraphQL 讀取資料，亦參與離線功能同推送通知。',
     ),
     tech: ['React Native', 'TypeScript', 'GraphQL', 'WebView'],
-  },
-  {
-    id: 'production-forecast',
-    title: copy('Production forecasting', '產品生產週期預測系統'),
-    company: 'TOYZEROPLUS',
-    platform: 'API',
-    collection: 'company',
-    overview: copy(
-      'Get a likely completion date for a new product from the lead times of earlier production runs.',
-      '用過往生產記錄估算新產品要做幾多日，排期時就有預計完成日期。',
-    ),
-    detail: copy(
-      'The forecasting service uses historical production runs to estimate lead time and a likely finish date for planning.',
-      '預測服務根據過往產品嘅生產週期，估算所需日數同預計完成日期，供團隊排期。',
-    ),
-    tech: ['Python', 'Random forest', 'Flask'],
-  },
-  {
-    id: 'pickup-shop',
-    title: copy('Retail pickup storefront', '門市取貨電商網站'),
-    company: 'TOYZEROPLUS',
-    platform: 'Web',
-    collection: 'company',
-    overview: copy(
-      'Check store pickup instructions while choosing an item, before committing to an order.',
-      '揀貨時已經可以睇埋門市取貨安排，確認方便先落單。',
-    ),
-    detail: copy(
-      'The theme covers the catalogue, shopping bag, company introduction and pickup instructions.',
-      '主題涵蓋商品、購物袋、品牌介紹同取貨指引，方便顧客落單前查閱。',
-    ),
-    tech: ['Shopify', 'Liquid', 'Tailwind CSS'],
   },
   {
     id: 'beauty-commerce',
@@ -1042,8 +933,6 @@ const featured = [
   'operations',
   'campaigns',
   'retail-mobile',
-  'production-forecast',
-  'pickup-shop',
   'cards',
   'beauty-commerce',
   'pos',
@@ -1080,6 +969,8 @@ export const resumeProjects = films.filter((p) => ['substudio', 'capture', 'scri
 
 // Previously shared links to individual modules should reach the combined product.
 const formerIds = new Map([
+  ['pickup-shop', 'store'],
+  ['production-forecast', 'operations'],
   ['donut', 'goals'],
   ['publishing', 'operations'],
   ['editorial', 'operations'],
@@ -1097,12 +988,19 @@ export function normalizeQuery(search: string) {
   return search
     .trim()
     .toLowerCase()
+    .replace(/\bts\b/g, 'typescript')
+    .replace(/\breact\.?js\b/g, 'react')
+    .replace(/\breact[- ]?native\b/g, 'react native')
     .replace(/\bomewe\b/g, 'omniwe')
 }
 
 // A POS search shouldn't include PostgreSQL and iOS shouldn't match "kiosk".
 const acronyms = new Set(['pos', 'crm', 'ios', 'cms', 'ocr', 'api', 'erp', 'ai', 'java'])
 export function matchesProject(p: Project, search: string) {
+  const query = normalizeQuery(search)
+  // The web and native frameworks share a word, including in compound searches.
+  if (/\breact\b/.test(query) && !p.tech.includes(query.includes('react native') ? 'React Native' : 'React'))
+    return false
   const terms = [
     p.id,
     p.title.en,
@@ -1118,7 +1016,8 @@ export function matchesProject(p: Project, search: string) {
   ]
     .join(' ')
     .toLowerCase()
-  return normalizeQuery(search)
+  return query
+    .replace(/\s+(?:and|同|&)\s+/g, ' ')
     .split(/\s+/)
     .every((token) =>
       acronyms.has(token) ? terms.split(/[^a-z0-9]+/).includes(token) : terms.includes(token),

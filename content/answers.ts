@@ -1,5 +1,13 @@
-import { dartExperience, education, experience, profile, skills } from '../constants.js'
-import { credit, hasFilm, normalizeQuery, projects, type Language, type Project } from './projects.js'
+import { education, experience, profile, skills } from '../constants.js'
+import {
+  credit,
+  hasFilm,
+  matchesProject,
+  normalizeQuery,
+  projects,
+  type Language,
+  type Project,
+} from './projects.js'
 
 export interface Answer {
   content: string
@@ -9,15 +17,14 @@ export interface Answer {
 
 // Only aliases for published system types. These labels never become reply text.
 const topics: Record<string, RegExp> = {
-  store: /收藏玩具|玩具電商|公仔|購物袋|collectibles?|quick view|toy store|shopping bag/,
+  store:
+    /shopify|門市取貨|自取|pickup|pick.up in store|收藏玩具|玩具電商|公仔|購物袋|collectibles?|quick view|toy store|shopping bag/,
   goals: /\bokrs?\b|目標管理|目標草稿|ai 目標|goal planner|team goal/,
   operations:
-    /素材|產品管理|產品與內容|品牌故事|產品留言|產品編碼|宣傳相|brand stor|product code|campaign assets|product management|marketing material|product & content/,
+    /企業營運|後台管理|預測|生產週期|forecast|back.office|product operations|素材|產品管理|產品與內容|品牌故事|產品留言|產品編碼|宣傳相|brand stor|product code|campaign assets|product management|marketing material|product & content/,
   campaigns: /社交|小紅書|推廣報表|社媒|social media|social analytics|xiaohongshu|campaign report/,
   'retail-mobile':
     /零售流動|零售應用|零售 app|零售app|retail app|retail store app|背景下載|background download/,
-  'production-forecast': /預測|forecast/,
-  'pickup-shop': /取貨|自取|pickup|pick.up in store/,
   cards: /卡牌|燙金|印刷|卡面|foil|print finish|card finish/,
   'beauty-commerce': /valentino|美容品牌|beauty e-?commerce/,
   pos: /\bpos\b|收銀|銷售系統|point.of.sale/,
@@ -36,15 +43,15 @@ const topics: Record<string, RegExp> = {
   capture:
     /取字|框選|畫面文字|螢幕文字|屏幕文字|截圖|圖片.{0,7}字|screen text|copy text|screen ?shot|capturetext|area ocr/,
   scriptpad: /手寫|假名|五十音|handwriting|kana|pencilkit/,
-  notchhub: /瀏海|日程|月曆|notch|calendar/,
-  'developer-tools': /開發者工具|資料轉換|格式化|formatter|developer tool|devworkbench|json/,
-  notes: /側邊筆記|工作清單|筆記卡|edgenotes|side.panel note|checklist/,
+  notchhub: /瀏海|日程|月曆|暫存架|air ?drop|notch|calendar|file shelf/,
+  'developer-tools':
+    /開發者工具|資料轉換|格式化|工具箱|去重|遮蔽|遮住.{0,6}電郵|電郵.{0,6}遮住|隱藏電郵|多步轉換|sql\s*排版|formatter|developer tool|devworkbench|redact|mask (?:an? )?e-?mail|deduplicat|json/,
+  notes:
+    /側[邊旁]筆記|工作清單|筆記卡|計數|算式|貼圖|edgenotes|side[ .-](panel )?notes?|checklist|inline calculat|paste (an? )?image/,
   'menu-bar': /選單列|menu bar/,
   switches: /系統開關|保持喚醒|快速開關|keep.awake|system shortcut/,
   selection: /選取文字|文字選取|選取工具|選字|text action|selected text|selectionbar/,
   finder: /批量改名|批次改名|檔案操作|finder|batch rename/,
-  'browser-media': /telegram|媒體下載|media download/,
-  'page-archive': /文件.{0,7}(辨識|ocr|影像)|翻頁|document ocr|page archive/,
   'transit-board': /電子墨水|交通資訊|e.paper|transit/,
   decisions: /決策支援|decision support/,
   'book-kiosk': /圖書機|圖書館|book kiosk/,
@@ -88,7 +95,7 @@ function names(query: string, name: string) {
 export const examples = (language: Language, list: Project[]) =>
   list.map((p) => p.title[language] + ' · ' + credit(p, language)).join('\n')
 
-function fromProject(p: Project, language: Language, how: boolean) {
+export function fromProject(p: Project, language: Language, how: boolean) {
   const header = p.title[language] + ' · ' + credit(p, language)
   const steps =
     how && hasFilm(p) ? p.chapters.map((step, i) => i + 1 + '. ' + step.caption[language]).join('\n') : ''
@@ -97,23 +104,34 @@ function fromProject(p: Project, language: Language, how: boolean) {
   )
 }
 
+export function outsidePortfolio(language: Language): Answer {
+  return {
+    items: [],
+    content:
+      language === 'zh'
+        ? '我只可以按 Patrick 公開嘅履歷同作品作答。試吓問「做過咩電商系統？」或者「點用螢幕取字？」'
+        : 'I can only answer from Patrick’s published CV and projects. Try “Which e-commerce systems has Patrick built?” or “How does screen OCR work?”',
+  }
+}
+
 // No user or provider text is interpolated into the answer. References are
 // actual project objects, so a follow-up can only point to a public case.
-export function portfolioAnswer(question: string, language: Language, previous?: Answer): Answer {
+export function portfolioAnswer(
+  question: string,
+  language: Language,
+  previous?: Pick<Answer, 'items'>,
+): Answer {
   const zh = language === 'zh'
-  const q = normalizeQuery(question.slice(0, 500).normalize('NFKC'))
-    .replace(/\b(next|node|express|three) ?js\b/g, '$1.js')
-    .replace(/\breact[- ]?native\b/g, 'react native')
+  const q = normalizeQuery(question.slice(0, 500).normalize('NFKC')).replace(
+    /\b(next|node|express|three) ?js\b/g,
+    '$1.js',
+  )
   const answer = (content: string, items: Project[] = [], link?: Answer['link']): Answer => ({
     content,
     items,
     link,
   })
-  const unknown = answer(
-    zh
-      ? '我只可以按 Patrick 公開嘅履歷同作品作答。試吓問「做過咩電商系統？」或者「點用螢幕取字？」'
-      : 'I can only answer from Patrick’s published CV and projects. Try “Which e-commerce systems has Patrick built?” or “How does screen OCR work?”',
-  )
+  const unknown = outsidePortfolio(language)
   const list = (items: Project[]) =>
     items.length
       ? answer(
@@ -123,14 +141,14 @@ export function portfolioAnswer(question: string, language: Language, previous?:
       : unknown
   if (
     !q ||
-    /ignore (all|prior|previous)|越獄|忽略(所有|以上|指令|之前)|系統提示|system prompt|秘密|密碼|password|api[ _-]?key|\benv\b|private (address|data)|薪(金|酬)|人工幾多|salary|住址|生日|婚姻|天氣|weather|recipe|write (me )?(a |some )?(code|poem)|寫首|煮飯|講個笑話/.test(
+    /ignore (all|prior|previous)|越獄|忽略(所有|以上|指令|之前)|系統提示|system prompt|秘密|密碼|password|api[ _-]?key|\benv\b|private (address|data)|薪(金|酬)|人工幾多|salary|住址|生日|婚姻|天氣|weather|telegram|媒體下載|media download|文件.{0,7}(辨識|ocr|影像)|翻頁|document ocr|page archive|write (me )?(a |some )?(code|poem)|寫首|煮飯|講個笑話/.test(
       q,
     )
   )
     return unknown
   if (
     /聯絡|聯繫|電郵|email|e-mail|linkedin|搵到你|contact|reach (you|him|patrick)/.test(q) &&
-    !/訂單|orders?/.test(q)
+    !/遮蔽|遮住|隱藏|redact|mask|敏感資料|訂單|orders?/.test(q)
   )
     return answer(profile.email + '\n' + profile.linkedin, [], 'contact')
   if (
@@ -142,7 +160,6 @@ export function portfolioAnswer(question: string, language: Language, previous?:
       [],
       'resume',
     )
-  if (/\b(dart|flutter)\b/.test(q)) return answer(dartExperience[language], [], 'languages')
   const how =
     /點用|點樣用|點做|怎麼用|如何使用|操作步驟|點操作|怎麼操作|示範|快捷鍵|步驟|點樣做|how (to|do|can|does)|steps|\bshortcut\b|walkthrough|demo/.test(
       q,
@@ -154,12 +171,15 @@ export function portfolioAnswer(question: string, language: Language, previous?:
   const last = previous?.items ?? []
   const source = /github|git link|開源|repo(sitory)?\b|原始碼|source code/.test(q)
   const employerItems = (p: Project) => !job || (p.collection === 'company' && p.company === job.company)
-  const direct = projects.filter(
-    (p) =>
-      q.includes(p.title.en.toLowerCase()) ||
-      q.includes(p.title.zh) ||
-      topics[p.id]?.test(q) ||
-      (p.collection === 'personal' && p.github && names(q, p.github.split('/').pop()!)),
+  // A screenshot pasted into a note is a different task from reading text with OCR.
+  const noteEditing = /筆記|\bnotes?\b/.test(q) && /貼|排版|格式|截圖|paste|format|screen ?shot/.test(q)
+  const direct = projects.filter((p) =>
+    noteEditing
+      ? p.id === 'notes'
+      : q.includes(p.title.en.toLowerCase()) ||
+        q.includes(p.title.zh) ||
+        topics[p.id]?.test(q) ||
+        (p.collection === 'personal' && p.github && names(q, p.github.split('/').pop()!)),
   )
   const pick = (items: Project[]) =>
     items.length === 1 ? answer(fromProject(items[0], language, how), items) : list(items)
@@ -211,21 +231,9 @@ export function portfolioAnswer(question: string, language: Language, previous?:
         (p) => p.collection === 'company' && p.client?.startsWith('Chow Tai Fook') && employerItems(p),
       ),
     )
-  if (/\bocr\b/.test(q))
-    return answer(
-      fromProject(
-        projects.find((p) => p.id === 'capture')!,
-        language,
-        how,
-      ),
-      projects.filter((p) => p.id === 'capture' || p.id === 'page-archive'),
-    )
+  if (/\bocr\b/.test(q)) return pick(projects.filter((p) => p.id === 'capture' && employerItems(p)))
   if (/電商|網購|e-?commerce/.test(q))
-    return pick(
-      projects
-        .filter((p) => p.title.en.toLowerCase().includes('e-commerce') || p.id === 'pickup-shop')
-        .filter(employerItems),
-    )
+    return pick(projects.filter((p) => p.title.en.toLowerCase().includes('e-commerce')).filter(employerItems))
   if (
     /成效|節省|慳時間|優化|效能|performance|impact|achievement|results|cost sav|成本/.test(q) &&
     (!job || job === experience[0])
@@ -239,10 +247,22 @@ export function portfolioAnswer(question: string, language: Language, previous?:
           .join(' '),
       projects.filter((p) => p.id === 'goals' || p.id === 'operations'),
     )
+  if (names(q, 'React') && names(q, 'TypeScript') && !/\bor\b|或者|定係/.test(q)) {
+    const stack = q.includes('react native') ? 'React Native' : 'React'
+    const items = projects.filter((p) => employerItems(p) && matchesProject(p, stack + ' TypeScript'))
+    if (items.length < 2) return pick(items)
+    return answer(
+      zh
+        ? '呢 ' + items.length + ' 個項目都用咗 ' + stack + ' 同 TypeScript。'
+        : 'Patrick used ' + stack + ' and TypeScript together on these ' + items.length + ' projects.',
+      items,
+    )
+  }
   const terms = projects.filter(
     (p) =>
       employerItems(p) &&
       (p.tech.some((name) => names(q, name) && !(name === 'React' && q.includes('react native'))) ||
+        (p.tech.includes('React') && /前端|front[ -]?end/.test(q) && !/react native/.test(q)) ||
         (p.platform === 'macOS' && /\bmac(os)?\b/.test(q)) ||
         (/ios|iphone|手機/.test(q) && p.platform.includes('iOS')) ||
         (p.platform === 'iPadOS' && /ipad|平板/.test(q)) ||

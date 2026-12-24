@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Perch } from './Journey'
-import { Modal } from './Modal'
 import { projects, matchesProject, type Language, type Project } from '../content/projects'
 import { stickerArt, stickers, type Sticker } from '../content/stickers'
-import { dartExperience } from '../constants'
 import '../styles/languages.css'
 
-const pins = ['Java', 'Dart'] as const
+const pins = ['Java', 'TypeScript'] as const
 const others = stickers
-  .filter((name) => name !== 'Java' && name !== 'Dart')
+  .filter((name) => name !== 'Java' && name !== 'TypeScript')
   .map((name) => ({
     name,
     count: projects.filter((p) => matchesProject(p, name)).length,
@@ -67,7 +65,8 @@ export function PassingPins() {
   )
 }
 
-const pinSrc = (name: (typeof pins)[number]) => '/media/pin-' + name.toLowerCase() + '.webp'
+const pinSrc = (name: (typeof pins)[number]) =>
+  name === 'Java' ? '/media/pin-java.webp' : '/media/pin-typescript.svg'
 
 interface Props {
   language: Language
@@ -124,7 +123,7 @@ export function Languages({ language, browse, select }: Props) {
         <div className="pin-contents">
           <div className="pin-heading">
             <p className="kicker">{zh ? '幕間　開發工具' : 'Interlude　/　Developer tools'}</p>
-            <h2 id="language-title">{zh ? '程式語言' : 'Languages'}</h2>
+            <h2 id="language-title">{zh ? '語言與框架' : 'My stack'}</h2>
           </div>
           <div className="show-pins">
             {pins.map((name) => (
@@ -140,15 +139,15 @@ export function Languages({ language, browse, select }: Props) {
                 <span className="pin-title">
                   {name} <ArrowUpRight size={20} strokeWidth={1.4} />
                 </span>
-                <span>{name === 'Java' ? 'Omniwe　·　Adobe AEM' : 'Flutter　·　iOS & Android'}</span>
+                <span>{name === 'Java' ? 'Omniwe　·　Adobe AEM' : 'React　·　Next.js'}</span>
                 <small>
                   {name === 'Java'
                     ? zh
                       ? '即時股價同 3D 內容元件'
                       : 'Live prices and interactive 3D'
                     : zh
-                      ? '本機搜尋同收藏功能'
-                      : 'Local search and saved items'}
+                      ? '企業後台同互動預覽'
+                      : 'Operations and live previews'}
                 </small>
               </button>
             ))}
@@ -156,7 +155,7 @@ export function Languages({ language, browse, select }: Props) {
           <div
             className="code-ribbon"
             role="group"
-            aria-label={zh ? '按程式語言睇作品' : 'Explore projects by language'}
+            aria-label={zh ? '按語言或框架睇作品' : 'Explore projects by technology'}
           >
             {others.map(({ name, count }, i) => (
               <button
@@ -175,18 +174,5 @@ export function Languages({ language, browse, select }: Props) {
         </div>
       </div>
     </section>
-  )
-}
-
-export function DartExperience({ language, onClose }: { language: Language; onClose: () => void }) {
-  const title = language === 'zh' ? 'Dart 開發經驗' : 'Building with Dart'
-  return (
-    <Modal className="project-detail dart-detail" title={title} language={language} onClose={onClose}>
-      <img width={115} height={115} alt="" src={pinSrc('Dart')} />
-      <div className="kicker case-credit">Flutter　/　iOS & Android</div>
-      <h2>{title}</h2>
-      <p className="case-intro">{dartExperience[language]}</p>
-      <div className="case-tech">Dart　/　Flutter　/　SharedPreferences</div>
-    </Modal>
   )
 }

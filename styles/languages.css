@@ -27,7 +27,7 @@
 .java {
   --side-sign: -1;
 }
-.dart {
+.typescript {
   --side-sign: 1;
 }
 .passing-pin {
@@ -51,10 +51,10 @@
   transform: perspective(700px) rotateY(calc((var(--departure) - 0.61) * var(--side-sign) * 114deg))
     rotate(calc((var(--departure) - 0.61) * var(--side-sign) * 46deg));
 }
-.passing-pin.dart {
+.passing-pin.typescript {
   top: 71%;
 }
-.passing-pin.dart img {
+.passing-pin.typescript img {
   width: clamp(70px, min(12vw, 19svh), 235px);
 }
 .languages {
@@ -210,8 +210,10 @@
   transition: background-position 1.04s;
   mix-blend-mode: screen;
 }
-.dart .enamel:after {
-  clip-path: polygon(49% 0, 94% 24%, 94% 75%, 52% 100%, 6% 77%, 5% 26%);
+.typescript .enamel:after {
+  border-radius: 21%;
+  rotate: -6deg;
+  inset: 10%;
 }
 .brooch:is(:hover, :focus-visible) .enamel {
   transform: perspective(700px) translateY(-12px) rotateY(calc(var(--side-sign) * -12deg)) scale(1.07);
@@ -264,9 +266,6 @@
 .code-ribbon button:is(:hover, :focus-visible) img {
   transform: translateY(-8px) scale(1.17) rotate(-8deg);
 }
-.dart-detail img {
-  margin: 0 0 21px -7px;
-}
 @media (max-width: 1149px) {
   .show-pins {
     padding: 0 3%;
@@ -316,7 +315,8 @@
     left: calc(50% + var(--side-sign) * 35%);
     font-size: 26px;
   }
-  .passing-pin.dart {
+  .passing-pin.typescript {
+    font-size: min(5.4vw, 26px);
     top: 76%;
   }
   .passing-pins .gold-threads {
@@ -354,7 +354,7 @@
     text-wrap: balance;
   }
   .pin-title {
-    font-size: 44px;
+    font-size: min(7.65vw, 44px);
   }
   .pin-title svg {
     width: 15px;

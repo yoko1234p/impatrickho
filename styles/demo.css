@@ -10,7 +10,7 @@
 }
 .demo h2,
 :lang(zh-HK) .demo h2 {
-  font: 460 clamp(37px, 5vw, 53px)/1.05 var(--serif);
+  font: 460 clamp(37px, 5vw, 53px) / 1.05 var(--serif);
   letter-spacing: -0.035em;
   padding: 0 12px 0 0;
 }
@@ -348,7 +348,7 @@
   margin-top: 5%;
 }
 .sample-card b {
-  font: 500 min(3.2svh, 27px)/1.2 var(--serif);
+  font: 500 min(3.2svh, 27px) / 1.2 var(--serif);
   margin-bottom: 6%;
 }
 .sample-card i {
@@ -475,4 +475,130 @@
   align-items: center;
   justify-content: center;
   text-align: center;
+}
+
+.shelf-scene {
+  min-height: 256px;
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  background: #142037 url(/media/harbour.webp) center / cover;
+  color: white;
+  padding-inline: 5%;
+}
+.shelf-targets {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  height: 120px;
+  padding: 14px;
+  gap: 12px;
+  border-radius: 0 0 22px 22px;
+  background: #08090b;
+}
+.shelf-targets button,
+.shelf-scene .brief-file,
+.shelf-shared {
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  border-radius: 13px;
+  padding-inline: 5px;
+}
+.shelf-targets button {
+  border: 1px dashed currentColor;
+  background: #ffffff0d;
+}
+.shelf-targets button:not(:disabled) {
+  color: #83c6ff;
+  background: #258eff21;
+}
+.shelf-scene .brief-file {
+  position: absolute;
+  width: 40%;
+  height: 89px;
+  right: 8%;
+  top: 147px;
+  background: #141618d9;
+  transition: top 0.4s var(--ease);
+  cursor: grab;
+}
+.shelf-scene .brief-file.shelf {
+  top: 15px;
+}
+.shelf-scene [role='status'] {
+  text-align: center;
+  margin-block: 17px;
+  font-size: 13px;
+  text-shadow: 0 2px 4px #000;
+}
+.shelf-shared {
+  background: #141618ed;
+  display: flex;
+  align-items: center;
+  padding-block: 13px;
+}
+.workbench-demo pre,
+.sample-note {
+  padding: 16px;
+  border-radius: 12px;
+  background: #202126;
+  color: #fff;
+  font:
+    500 14px/1.65 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.workbench-demo [role='status'] pre {
+  color: #b8f9cd;
+  margin-top: 9px;
+}
+.notes-demo .segment button {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sample-note {
+  display: grid;
+  gap: 16px;
+}
+.sample-note .check-line {
+  font: 16px/1.5 var(--sans);
+}
+.sample-note img {
+  width: 100%;
+  height: 144px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.sample-note output {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sample-note output b {
+  color: #98e992;
+}
+.cue-lines {
+  display: grid;
+  gap: 3px;
+}
+.cue-lines button {
+  background: #eae5dc;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  font-size: 13px;
+  padding: 6px 10px;
+  min-height: 37px;
+  overflow-wrap: anywhere;
+}
+.cue-lines button[aria-pressed='true'] {
+  color: var(--ivory);
+  background: #63061c;
+}
+.cue-lines button span {
+  min-width: 40px;
+  font-variant-numeric: tabular-nums;
 }

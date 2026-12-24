@@ -273,7 +273,7 @@
   rotate: -45deg;
 }
 .wait-film {
-  inset: auto auto 12% 50%;
+  inset: auto auto 50% 50%;
   translate: -50% 0;
   font-size: 12px;
   background: var(--paper);
@@ -470,25 +470,42 @@
   background: var(--wine);
 }
 
-/* The caption stays below the device, including when it is turned. */
+/* Match the model's width/height fit. Keep text level when the device turns. */
 .caption-rail {
+  --baseline: min(32cqh, 21cqw);
   position: absolute;
-  bottom: calc(10% + 49px);
+  pointer-events: none;
+  z-index: 1;
+  top: calc(50% + var(--baseline));
   left: 50%;
-  translate: -50% 0;
-  width: min(820px, 87vw);
+  translate: -50% -50%;
+  width: min(81%, 114cqh, 740px);
   text-align: center;
   display: grid;
   place-items: center;
-  color: var(--ivory);
-  text-shadow: 0 2px 4px #18040996;
-  font: 540 clamp(15px, 1.15vw, 19px)/1.45 var(--sans);
+  color: #fffdf6;
+  font: 560 clamp(15px, 1.12vw, 19px)/1.42 var(--sans);
   text-wrap: balance;
 }
 .caption-rail span {
-  border-radius: 10px;
-  padding: 6px 14px;
-  background: rgb(20 5 7 / 0.81);
+  border-radius: 8px;
+  padding: 5px 13px;
+  background: rgb(12 9 13 / 0.89);
+  text-shadow: 0 1px 2px #10040a;
+  box-shadow: 0 2px 6px #0d020a36, inset 0 1px #fffae824;
+}
+.tablet .caption-rail {
+  --baseline: min(36cqh, 29cqw);
+}
+.phone .caption-rail {
+  --baseline: min(36cqh, 52cqw);
+  width: min(69%, 64cqh);
+}
+.device-stage:not(:has(.rotator.live)) .caption-rail {
+  --baseline: min(32cqh, 20cqw);
+}
+.phone .device-stage:not(:has(.rotator.live)) .caption-rail {
+  --baseline: 33cqh;
 }
 .cc-toggle span {
   padding: 1px 3px;
@@ -604,9 +621,8 @@
     bottom: -13px;
   }
   .caption-rail {
-    width: 95vw;
+    width: min(86%, 118cqh);
     font-size: 14px;
-    bottom: calc(11% + 51px);
   }
   .track {
     bottom: 11%;
@@ -724,9 +740,8 @@
     top: 106%;
   }
   .caption-rail {
-    font-size: clamp(12px, 3.31vw, 14px);
-    min-height: 49px;
-    bottom: calc(11% + 50px);
+    font-size: clamp(12px, 3.4vw, 14px);
+    width: min(87%, 133cqh);
   }
   .caption-rail span {
     padding: 4px 5px;
@@ -812,8 +827,7 @@
 /* Reserve both gutters so a floating control never hides a player button. */
 @media (max-width: 656px) {
   .track,
-  .chapters,
-  .caption-rail {
+  .chapters {
     width: calc(100% - 126px);
   }
   .chapters button {
@@ -858,9 +872,6 @@
   .work-steps {
     top: 65.5%;
   }
-  .caption-rail {
-    bottom: calc(11% + 47px);
-  }
   .track > span {
     display: none;
   }
@@ -900,16 +911,13 @@
   }
   .device-stage {
     top: 20%;
-    bottom: calc(11% + 98px);
+    bottom: calc(11% + 60px);
   }
   .work-steps {
     top: 45%;
   }
   .track {
     bottom: 11%;
-  }
-  .caption-rail {
-    bottom: calc(11% + 50px);
   }
   .gallery-foot {
     bottom: 1%;
@@ -1065,7 +1073,7 @@
   .studio-view .device-stage {
     width: 100%;
     top: 3%;
-    bottom: 90px;
+    bottom: 53px;
   }
   .studio-view .reset-view {
     top: 0;
@@ -1074,9 +1082,7 @@
     translate: 0;
   }
   .studio-view .caption-rail {
-    width: 100%;
-    bottom: 44px;
-    min-height: 43px;
+    width: 93%;
     font-size: clamp(12px, 1.61vw, 15px);
   }
   .studio-view .caption-rail span {

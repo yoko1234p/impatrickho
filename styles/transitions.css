@@ -68,7 +68,7 @@ html[data-motion='on'] {
   .brooch.java {
     --lift: 0.84;
   }
-  .brooch.dart {
+  .brooch.typescript {
     --lift: 1.29;
   }
   .brooch {

@@ -3,6 +3,7 @@ export const launch = 'Winter gift series'
 export const gift = {
   title: 'Velvet bow',
   sold: 240,
+  leadDays: 28,
   code: 'SNOW-023',
   note: {
     en: 'May you always find a little magic in the everyday.',

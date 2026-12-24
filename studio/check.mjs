@@ -89,7 +89,8 @@ const click = (page, selector) => page.locator(selector).first().click()
 async function hero(page) {
   const media = []
   page.on('request', (request) => {
-    if (/\.mp[34](\?|$)|\/(pin-(java|dart)|lining)\.webp/.test(request.url())) media.push(request.url())
+    if (/\.mp[34](\?|$)|\/((pin-java|lining)\.webp|pin-typescript\.svg)/.test(request.url()))
+      media.push(request.url())
   })
   await page.goto('/')
   await page.waitForSelector('.hero h1')
@@ -168,7 +169,14 @@ async function media(page) {
   await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
   await click(page, '.chapters button:last-child')
   await page.waitForFunction(() => document.querySelector('.device-stage video').currentTime >= 8)
-  await page.locator('.caption-rail').getByText('Export an SRT file', { exact: false }).waitFor()
+  await page
+    .locator('.device-stage .caption-rail')
+    .getByText('export an SRT file', { exact: false })
+    .waitFor()
+  const captionBox = await page.locator('.caption-rail span').boundingBox()
+  const stageBox = await page.locator('.device-stage').boundingBox()
+  assert.ok(captionBox.y > stageBox.y + stageBox.height / 2)
+  assert.ok(captionBox.y + captionBox.height < stageBox.y + stageBox.height)
   await click(page, '.cc-toggle')
   assert.equal(await page.locator('.caption-rail').count(), 0)
   await click(page, '.cc-toggle')
@@ -182,7 +190,7 @@ async function media(page) {
       showing.length === 1 &&
       showing[0].language === 'en' &&
       showing[0].cues?.length === 3 &&
-      showing[0].activeCues?.[0]?.text.includes('Export an SRT file')
+      showing[0].activeCues?.[0]?.text.includes('export an SRT file')
     )
   })
   await close(page)
@@ -256,7 +264,7 @@ async function mobileFlow(page) {
   await page.keyboard.press('Enter')
   await page.waitForURL('**/#work/notchhub')
   assert.equal(await page.locator('dialog[open]').count(), 0, 'Enter reopened the previous dialog')
-  await page.waitForSelector('.exhibit-title h3:text("Notch dashboard")')
+  await page.waitForSelector('.exhibit-title h3:text("Notch workspace")')
   assert.equal(
     await page.locator('.work-actions .github-link').getAttribute('href'),
     'https://github.com/yoko1234p/NotchHub',
@@ -395,9 +403,9 @@ async function stickerDrag(page) {
   await face.locator('.place-0').waitFor()
   await drag('Python', 0.65, 0.45)
   await face.locator('.place-1').waitFor()
-  await drag('Dart', 0.49, 0.85)
+  await drag('React', 0.49, 0.85)
   assert.equal(await sheet.locator('[aria-pressed=true]').count(), 3)
-  assert.equal(await sheet.locator('[aria-label=Dart]').getAttribute('aria-pressed'), 'false')
+  assert.equal(await sheet.locator('[aria-label=React]').getAttribute('aria-pressed'), 'false')
   await drag('Swift', 0.65, 0.44)
   assert.equal(await face.locator('.place-2').count(), 0)
   assert.equal(await sheet.locator('[aria-label=Python]').getAttribute('aria-pressed'), 'false')
@@ -517,7 +525,7 @@ async function stickerJourney(page) {
   await click(page, '.hero .frames-hit')
   assert.match(await art.locator('.portrait-still').getAttribute('src'), /portrait.webp$/)
   await click(page, '.book-toggle')
-  await click(page, '.sticker-set [aria-label=Dart]')
+  await click(page, '.sticker-set [aria-label=React]')
   assert.equal(await art.locator('.face-label').count(), 3)
   await click(page, '.peel')
   assert.equal(await art.locator('.face-label').count(), 0)
@@ -613,8 +621,9 @@ async function indexTour(page) {
 
 async function chat(page) {
   const requests = []
+  await page.route('**/api/chat', (route) => route.fulfill({ json: { available: true, mode: 'portfolio' } }))
   page.on('request', (req) => {
-    if (req.method() !== 'GET' || req.url().includes('/api/chat')) requests.push(req.url())
+    if (req.method() !== 'GET') requests.push(req.url())
   })
   await page.goto('/?lang=zh')
   const input = page.locator('.assistant input')
@@ -630,7 +639,9 @@ async function chat(page) {
   await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
   assert.ok(await page.locator('.topics button:nth-child(2)').evaluate((el) => el === document.activeElement))
   await page.keyboard.press('Enter')
-  await reply.filter({ hasText: 'OSGi' }).waitFor()
+  await reply.locator('.chat-thinking').waitFor()
+  await reply.locator('.reply-text[aria-hidden=true]').waitFor()
+  await reply.locator('.reply-text[aria-hidden=false]').filter({ hasText: 'OSGi' }).waitFor()
   await input.fill('聽日天氣點？')
   await input.press('Enter')
   await reply.filter({ hasText: '公開嘅履歷' }).waitFor()
@@ -659,11 +670,80 @@ async function chat(page) {
   await page.locator('.assistant[data-expanded=false]').waitFor()
 }
 
+async function providerChat(page) {
+  // Delay initial capability discovery until a visitor has begun a private draft.
+  const requests = []
+  let announce, finish
+  const detection = new Promise((resolve) => {
+    announce = resolve
+  })
+  const slow = new Promise((resolve) => {
+    finish = resolve
+  })
+  await page.route('**/api/chat', async (route) => {
+    if (route.request().method() === 'GET') {
+      await detection
+      return route.fulfill({ json: { available: true, mode: 'deepseek' } })
+    }
+    const data = route.request().postDataJSON()
+    requests.push(data)
+    if (data.messages[0].content === 'TypeScript') await slow
+    return route.fulfill({
+      json: { mode: 'deepseek', content: 'untrusted answer', selection: { choice: 1, focus: 'steps' } },
+    })
+  })
+  await page.goto('/?lang=zh#experience')
+  const input = page.locator('.assistant input')
+  const provider = page.locator('#chat-provider')
+  const reply = page.locator('.answer').last()
+  await input.click()
+  await input.fill('Java 做過咩？')
+  const ready = page.waitForResponse('**/api/chat')
+  announce()
+  await ready
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  assert.match(await provider.textContent(), /本機/)
+  await input.press('Enter')
+  await page.locator('.bot-byline button').waitFor()
+  await input.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await reply.locator('.answer-links').waitFor()
+  assert.ok(await input.evaluate((node) => node === document.activeElement))
+  assert.equal(requests.length, 0)
+  await provider.filter({ hasText: 'DeepSeek' }).waitFor()
+  await input.fill('AirDrop 點用？')
+  await input.press('Enter')
+  await page.locator('.bot-byline small').filter({ hasText: 'DeepSeek' }).waitFor()
+  await reply.locator('.reply-text[aria-hidden=false]').waitFor()
+  assert.match(await reply.innerText(), /1\. .*瀏海/)
+  assert.doesNotMatch(await reply.innerText(), /untrusted answer/)
+  assert.deepEqual(requests[0].messages, [{ role: 'user', content: 'AirDrop 點用？' }])
+  assert.deepEqual(requests[0].context, ['enterprise-cms', 'book-kiosk'])
+  const request = page.waitForRequest((r) => r.url().endsWith('/api/chat') && r.method() === 'POST')
+  await input.fill('TypeScript')
+  await input.press('Enter')
+  await request
+  await page.locator('.bot-turn[aria-busy=true]').waitFor()
+  await click(page, '.chat-bar button:first-of-type')
+  finish()
+  await page.waitForSelector('.welcome')
+  assert.equal(await page.locator('.answer').count(), 0)
+  await input.fill('明日天氣？')
+  await input.press('Enter')
+  await reply.filter({ hasText: '只可以按 Patrick' }).waitFor()
+  assert.equal(requests.length, 2)
+  await noOverflow(page)
+}
+
 async function shortScreen(page) {
   const introAssets = []
   page.on('request', (request) => {
     const pathname = new URL(request.url()).pathname
-    if (/(pin-java|pin-dart|portrait|veranda|terrace)\.webp|patrick\.glb|\/harbour-.*\.js/.test(pathname))
+    if (
+      /(pin-java|portrait|veranda|terrace)\.webp|pin-typescript\.svg|patrick\.glb|\/harbour-.*\.js/.test(
+        pathname,
+      )
+    )
       introAssets.push(pathname)
   })
   await page.goto('/?lang=zh#work/booking')
@@ -882,11 +962,11 @@ async function transitions(page) {
   await click(page, '.brooch.java')
   await page.locator('.project-detail').filter({ hasText: 'OSGi' }).waitFor()
   await close(page)
-  await click(page, '.brooch.dart')
-  await page.locator('.dart-detail').filter({ hasText: 'Flutter' }).waitFor()
+  await click(page, '.brooch.typescript')
+  assert.equal(await page.locator('.catalog .directory-search input').inputValue(), 'TypeScript')
   await close(page)
-  await page.goto('/?lang=zh#skill/Dart')
-  await page.locator('.dart-detail').filter({ hasText: 'Flutter' }).waitFor()
+  await page.goto('/?lang=zh#skill/React')
+  assert.equal(await page.locator('.catalog .directory-search input').inputValue(), 'React')
   await close(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
@@ -1061,6 +1141,15 @@ async function compactIntro(page) {
 async function ledger(page) {
   await page.goto('/?lang=en#experience')
   const book = page.locator('#experience')
+  await page.locator('.book-cover .front-board img').waitFor()
+  const emblem = page.locator('.career-heading .signet')
+  await page.evaluate(() => document.fonts.ready)
+  const firstPosition = await emblem.boundingBox()
+  await page.locator('.book-stage[data-binding="read"]').waitFor()
+  const lastPosition = await emblem.boundingBox()
+  assert.ok(
+    Math.abs(firstPosition.x - lastPosition.x) < 1 && Math.abs(firstPosition.width - lastPosition.width) < 1,
+  )
   await page.locator('.career details[open] .job-notes').waitFor()
   await page.evaluate(() => document.fonts.ready)
   await page.waitForFunction(() => document.querySelector('.career .signet')?.naturalWidth > 0)
@@ -1092,6 +1181,17 @@ async function ledger(page) {
   await page.locator('.topbar .lang').click()
   await page.locator('.career-heading h2').filter({ hasText: '工作經驗' }).waitFor()
   await noOverflow(page)
+  await page.goto('/?lang=zh#experience')
+  const cover = book.locator('.book-cover')
+  await cover.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const beforeSkip = await emblem.boundingBox()
+  await cover.press('Enter')
+  await book.locator('[data-binding=read]').waitFor()
+  assert.ok(await book.locator('#experience-title').evaluate((el) => el === document.activeElement))
+  const afterSkip = await emblem.boundingBox()
+  for (const key of ['x', 'y', 'width', 'height'])
+    assert.ok(Math.abs(beforeSkip[key] - afterSkip[key]) < 1, 'Mobile signet moved on ' + key)
 }
 async function curtain(page) {
   const documentRequest = new URL('/', base).href
@@ -1274,12 +1374,29 @@ async function examples(page) {
     await axe(page, 'demo ' + project.id)
     switch (project.id) {
       case 'notchhub':
-        await action('.segment button:first-child')
+        await action('.brief-file')
+        await action('.shelf-targets button:first-child')
+        assert.match(await read('.shelf-shared'), /Brief.pdf/)
+        await action('.workspace .segment button:last-child')
+        await action('.example:not(.workspace) .segment button:first-child')
         await action('.focus-box button:last-child')
         await page.waitForSelector('.focus-box b:text("04:59")')
         await action('.focus-box button:last-child')
         await action('.focus-box button:first-child')
         assert.equal(await read('[role=timer]'), '05:00')
+        break
+      case 'developer-tools':
+        assert.match(await read('[role=status] pre'), /QA  \[REDACTED\]/)
+        await action('.segment button:last-child')
+        assert.match(await read('.result'), /4 → 3/)
+        await action('.check-line:nth-of-type(2)')
+        assert.match(await read('[role=status] pre'), /art@example\.test/)
+        break
+      case 'notes':
+        await action('.segment button:last-child')
+        await dialog.locator('.sample-note img').waitFor()
+        await dialog.locator('input[type=range]').press('End')
+        assert.match(await read('.sample-note output'), /490.00/)
         break
       case 'goals':
         await dialog.locator('select').selectOption('1')
@@ -1341,13 +1458,14 @@ async function examples(page) {
         break
       case 'substudio':
         await action('button.commit')
-        await dialog.locator('input[maxlength]').fill('A test cue')
+        await dialog.locator('.editor input[maxlength]').fill('A test cue')
         await dialog.locator('input[type=range]').last().press('End')
         assert.match(await read('.caption-frame'), /A test cue/)
         await dialog.locator('input[type=range]').first().press('Home')
         assert.equal(await read('.caption-frame'), '')
         const srt = await dialog.locator('a.commit').getAttribute('href')
-        assert.match(decodeURIComponent(srt), /00:00:03,000 --> 00:00:06,000\nA test cue/)
+        assert.match(decodeURIComponent(srt), /00:00:02,500 --> 00:00:03,000\nA test cue/)
+        assert.match(decodeURIComponent(srt), /4\n00:00:09,500 --> 00:00:12,000/)
         break
       case 'cards':
         await action('.segment button:last-child')
@@ -1384,6 +1502,7 @@ try {
   await scenario('reading the career book', desktop, true, ledger)
   await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)
   await scenario('bounded chat and project jump', mobile, true, chat)
+  await scenario('provider notice, replies and cancellation', mobile, true, providerChat)
   await scenario('landscape player and bilingual captions', { width: 667, height: 375 }, true, shortScreen)
   await scenario('portrait and motion preferences', desktop, true, curtain)
   await scenario('sticker drag, focus and landscape', desktop, false, stickerDrag)

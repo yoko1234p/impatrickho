@@ -1,15 +1,19 @@
 import React from 'react'
 import { Img } from 'remotion'
-import { at, appear, center, ease, line, Pointer, Progress, shadow, sky, time, type } from './graphics'
+import { at, appear, ease, line, Pointer, Progress, shadow, sky, time, type } from './graphics'
 import { Capture, Keys } from './capture'
-import month from '../images/screens/month.webp'
+import shelf from '../images/screens/shelf.webp'
+import file from '../images/screens/file.webp'
+import airdrop from '../images/screens/airdrop.webp'
+import tools from '../images/screens/tools.webp'
+import query from '../images/screens/query.webp'
+import recipe from '../images/screens/recipe.webp'
+import input from '../images/screens/input.webp'
+import output from '../images/screens/output.webp'
+import calculations from '../images/screens/inline-calculations.webp'
 import week from '../images/screens/week.webp'
-import lesson from '../images/screens/lesson.webp'
-import json from '../images/screens/json.webp'
-import formats from '../images/screens/formats.webp'
 import notes from '../images/screens/notes.webp'
 import edit from '../images/screens/edit.webp'
-import folders from '../images/screens/folders.webp'
 import manager from '../images/screens/manager.webp'
 import strip from '../images/screens/strip.webp'
 import compact from '../images/screens/compact.webp'
@@ -17,10 +21,6 @@ import switches from '../images/screens/switches.webp'
 import actions from '../images/screens/actions.webp'
 import toolbar from '../images/screens/toolbar.webp'
 import finder from '../images/screens/finder.webp'
-import queue from '../images/screens/queue.webp'
-import archiveSetup from '../images/screens/archive-setup.webp'
-import archiveProcess from '../images/screens/archive-process.webp'
-import archiveDone from '../images/screens/archive-done.webp'
 
 const full = { position: 'absolute', inset: 0 }
 // Guided examples sit outside the captured interface.
@@ -43,202 +43,237 @@ function Frame({ src, width, x, y, style }) {
   return <Img src={src} style={{ ...at(x, y), display: 'block', width, ...style }} />
 }
 
-function Calendar({ t }) {
-  const open = ease(t, 0.75, 0.45)
-  const close = ease(t, 7.43, 0.42)
-  const learning = t >= 7.93
-  const slide = learning ? ease(t, 7.93, 0.44) : open - close
-  const slot = ease(t, 4.85, 0.43) - ease(t, 7, 0.33)
+function NotchWorkspace({ t }) {
+  const peek = ease(t, 0.53, 0.55) - ease(t, 3.15, 0.48)
+  const slide = ease(t, 4.77, 0.46) - ease(t, 11.45, 0.54)
+  const lift = ease(t, 4.41, 0.55)
+  const deposit = ease(t, 5.12, 0.88)
+  const take = ease(t, 7.32, 0.38)
+  const drag = ease(t, 7.93, 1.22)
+  const drop = ease(t, 9.42, 0.28)
+  const fileX = 950 - 141 * lift - 294 * deposit - take * 5 - 242 * drag
+  const fileY = 563 - 452 * lift + 91 * deposit - 4 * take + 17 * drag
   return (
     <>
-      <div
-        style={{ ...at(0, 0), width: 1280, height: 43, background: '#0b122144', backdropFilter: 'blur(8px)' }}
-      />
+      <div style={{ ...at(0, 0), width: 1280, height: 43, background: '#0b122144' }} />
       <div
         style={{ ...at(525, 0), background: 'black', borderRadius: '0 0 15px 15px', width: 230, height: 43 }}
       />
+      {peek > 0 && (
+        <div
+          style={{
+            ...at(120, 0),
+            width: 1040,
+            borderRadius: '0 0 53px 53px',
+            overflow: 'hidden',
+            height: 749,
+            background: '#0a0a0a',
+            boxShadow: shadow,
+            clipPath: 'inset(0 ' + 39 * (1 - peek) + '% ' + 94 * (1 - peek) + '% round 0 0 33px 33px)',
+          }}
+        >
+          <Frame src={week} width={1006} x={17} y={34} />
+        </div>
+      )}
+      {slide > 0 && (
+        <div
+          style={{
+            ...at(120, 0),
+            width: 1040,
+            height: 440,
+            background: 'black',
+            boxShadow: shadow,
+            borderRadius: '0 0 48px 48px',
+            overflow: 'hidden',
+            clipPath: 'inset(0 ' + 39 * (1 - slide) + '% ' + 90 * (1 - slide) + '% round 0 0 46px 46px)',
+          }}
+        >
+          <Frame src={t < 6 ? shelf : drag < 0.7 ? file : airdrop} width={1040} x={0} y={32} />
+        </div>
+      )}
       <div
         style={{
-          ...at(120, 0),
-          width: 1040,
-          borderRadius: '0 0 53px 53px',
+          ...at(fileX - 42, fileY - 38),
+          textAlign: 'center',
+          width: 102,
+          opacity: ease(t, 3.46, 0.5) - ease(t, 6, 0.18) + (take - drop) * 0.72,
+          transform: 'scale(' + (1 - drop * 0.78) + ')',
+        }}
+      >
+        <svg width="78" height="88" viewBox="0 0 78 88" style={{ filter: 'drop-shadow(0 5px 10px #0005)' }}>
+          <path fill="#fff" d="M9 7q0-6 6-6h33l21 22v57q0 6-6 6H15q-6 0-6-6z" />
+          <path fill="#c0cad5" d="M48 1v22h21" />
+          <rect y="40" width="58" height="29" rx="5" fill="#d13e43" />
+          <text x="9" y="61" fill="white" fontSize="19" fontWeight="700">
+            PDF
+          </text>
+        </svg>
+        <strong style={{ color: 'white', fontSize: 21, textShadow: '0 2px 5px #000' }}>Brief.pdf</strong>
+      </div>
+      {t < 3.8 ? (
+        <Pointer
+          t={t}
+          taps={[
+            [0.54, 589, 24],
+            [2.28, 391, 274],
+          ]}
+        />
+      ) : (
+        <div style={{ ...at(fileX + 32, fileY + 23), opacity: ease(t, 3.68, 0.43) - ease(t, 9.78, 0.44) }}>
+          <svg width="34" height="43" viewBox="0 0 32 40">
+            <path d="M2 2L29 23H18L25 36L19 39L12 25L3 34Z" fill="#080d19" stroke="white" strokeWidth="2" />
+          </svg>
+        </div>
+      )}
+      <div
+        style={{
+          ...at(338, 498),
+          ...demo,
+          ...line,
+          width: 532,
+          ...appear(t, 9.63, 0.4),
+          opacity: ease(t, 9.63, 0.4) - ease(t, 11.48, 0.4),
+        }}
+      >
+        <b>Brief.pdf</b>
+        <span style={{ color: '#86baff' }}>→　AirDrop</span>
+      </div>
+    </>
+  )
+}
+
+function Workbench({ t }) {
+  const search = ease(t, 0.78, 0.7) - ease(t, 2.76, 0.7)
+  const build = ease(t, 3.43, 0.45) - ease(t, 7.41, 0.46)
+  const run = ease(t, 7.53, 0.58)
+  const result = ease(t, 8.91, 0.17)
+  const zoom = ease(t, 9.15, 0.87)
+  return (
+    <>
+      <div
+        style={{
+          ...at(40, 42),
           overflow: 'hidden',
-          height: learning ? 670 : 749,
-          background: '#0a0a0a',
-          clipPath: 'inset(0 ' + 39 * (1 - slide) + '% ' + 94 * (1 - slide) + '% round 0 0 33px 33px)',
+          width: 1200,
+          height: 724,
+          background: '#252630',
+          borderRadius: 22,
           boxShadow: shadow,
         }}
       >
-        <Frame src={learning ? lesson : t < 3.93 ? month : week} width={1006} x={17} y={34} />
-        {slot > 0 && (
+        <Frame src={t < 1.33 ? tools : query} width={1200 + search * 815} x={-26 * search} y={-28 * search} />
+        <div style={{ ...at(0, 0), width: '100%', height: '100%', background: '#0009', opacity: build }} />
+        {build > 0 && (
           <div
             style={{
-              ...at(328, 348),
-              width: 134,
-              height: 51,
-              border: '3px dashed #8ad2ff',
-              background: '#4894e233',
-              borderRadius: 9,
-              opacity: slot,
-            }}
-          />
-        )}
-        {learning && (
-          <div
-            style={{
-              ...at(374, 487),
-              color: '#a4c8ff',
-              background: '#090909',
-              textAlign: 'center',
-              width: 308,
-              height: 53,
-              fontSize: 32,
-              ...appear(t, 10.1),
+              ...at(96, 35 + 65 * (1 - build)),
+              width: 1008,
+              height: 648,
+              overflow: 'hidden',
+              borderRadius: 18,
+              opacity: build,
             }}
           >
-            みせ　 ·　 shop
+            <Frame src={recipe} width={1083} x={-67} y={0} />
+          </div>
+        )}
+        {run > 0 && (
+          <div
+            style={{
+              ...at(0, 0),
+              width: 1200,
+              height: 724,
+              opacity: run,
+              transform:
+                'translate(' + -617 * zoom + 'px,' + -64 * zoom + 'px) scale(' + (1 + zoom * 0.53) + ')',
+              transformOrigin: '0 0',
+            }}
+          >
+            <Frame src={input} width={1200} x={0} y={0} />
+            <Frame src={output} width={1200} x={0} y={0} style={{ opacity: result }} />
           </div>
         )}
       </div>
       <Pointer
         t={t}
         taps={[
-          [0.71, 656, 19],
-          [3.92, 623, 63],
-          [7.48, 677, 17],
-          [9.92, 610, 395],
+          [0.86, 156, 115],
+          [2.29, 150, 294],
+          [3.49, 1086, 68],
+          [4.54, 583, 224],
+          [5.84, 555, 340],
+          [7.4, 595, 519],
+          [8.86, 1198, 117],
         ]}
       />
-    </>
-  )
-}
-
-function JsonTools({ t }) {
-  const start = ease(t, 2.69, 0.44)
-  const closeup = ease(t, 3.42, 1.14)
-  const move = ease(t, 6.51, 1.06)
-  const pasted = t > 6.12
-  const output = t > 6.52
-  return (
-    <>
-      <Frame src={formats} width={1090} x={95} y={31} style={{ opacity: 1 - start }} />
-      {start > 0 && (
-        <div
-          style={{
-            ...full,
-            opacity: start,
-            transformOrigin: '0 0',
-            transform:
-              'translate(' +
-              (-529 * closeup - 565 * move) +
-              'px,' +
-              -237 * closeup +
-              'px) scale(' +
-              (1 + closeup * 1.07) +
-              ')',
-          }}
-        >
-          <Frame src={json} width={1160} x={60} y={-4} />
-          {!pasted && <div style={{ ...at(400, 192), width: 315, height: 39, background: '#1e1e1e' }} />}
-          {!output && <div style={{ ...at(787, 192), width: 289, height: 72, background: '#1e1e1e' }} />}
-          {output && (
-            <div
-              style={{
-                ...at(758, 183),
-                width: 349,
-                height: 97,
-                borderRadius: 8,
-                border: '2px solid #50adda',
-                opacity: ease(t, 6.59) * 0.8 * (1 - ease(t, 10.16)),
-              }}
-            />
-          )}
-          <Pointer
-            t={t}
-            taps={[
-              [4.94, 514, 233],
-              [10.12, 1108, 170],
-            ]}
-          />
-        </div>
-      )}
-      <Pointer t={t} taps={[[2.65, 238, 209]]} />
-      <Keys t={t} keys={['⌘', 'V']} from={5.87} until={6.66} />
-      {t > 10.12 && (
-        <div style={{ ...at(542, 568), ...demo, ...appear(t, 10.16), fontSize: 29 }}>✓　Copied</div>
-      )}
+      <div style={{ ...at(277, 554), ...demo, ...line, width: 650, ...appear(t, 9.92, 0.42) }}>
+        <span>3 lines</span>
+        <span>→</span>
+        <b>2 unique</b>
+        <span>→</span>
+        <b style={{ color: '#70dfb3' }}>2 masked</b>
+      </div>
     </>
   )
 }
 
 function SideNotes({ t }) {
-  const show = ease(t, 1.05, 0.62) - ease(t, 10.99, 0.53)
-  const editing = t >= 7.24 && t < 10
-  const src = t < 3.94 ? folders : editing ? edit : notes
+  const slide = ease(t, 0.45, 0.62) - ease(t, 11.43, 0.57)
+  const calculate = ease(t, 3.89, 0.51)
+  const pin = ease(t, 4.42, 0.94) - ease(t, 7.58, 0.63)
+  const paste = ease(t, 8.85, 0.51)
+  const text = ['4 cm in inches', '10% off $99.99', '16 px in em']
   return (
     <>
-      <div
-        style={{
-          ...at(79, 108),
-          width: 922,
-          height: 529,
-          boxSizing: 'border-box',
-          padding: 63,
-          background: '#faf8f3',
-          boxShadow: shadow,
-          borderRadius: 23,
-          color: '#1b2e40',
-        }}
-      >
-        <div style={{ ...caption, color: '#9a7457' }}>Thursday　 /　 Launch</div>
-        <div style={{ fontSize: 58, fontFamily: 'Georgia', margin: '38px 0' }}>Morning review</div>
-        {['Get coffee', 'Test the release', 'Write the launch notes'].map((line, i) => (
-          <div
-            key={line}
-            style={{
-              margin: '22px 0',
-              fontSize: 31,
-              color: (t > 10 && i === 0) || i === 1 ? '#1f8067' : '#4c6072',
-            }}
-          >
-            {(t > 10 && i === 0) || i === 1 ? '✓' : '○'}　{line}
-          </div>
-        ))}
-      </div>
-      <div style={{ ...at(1269, 242), height: 210, width: 8, background: '#f8f8f8bb', borderRadius: 6 }} />
-      <div style={{ ...at(755 + 510 * (1 - show), 0), width: 520, height: 800 }}>
-        <Frame src={src} width={566} x={-29} y={0} />
-        {editing && (
-          <div
-            style={{
-              ...at(60, 313),
-              width: 264,
-              height: 113,
-              paddingTop: 0,
-              fontSize: 24,
-              lineHeight: '37px',
-              color: 'white',
-              background: '#202126',
-              whiteSpace: 'pre',
-            }}
-          >
-            工作清單
-            <br />- [{t >= 8.71 ? 'x' : ' '}] 買咖啡
-            <br />- [x] 完成測試
+      <div style={{ ...at(1280 - 655 * slide, -63 - pin * 301), width: 700 }}>
+        <Frame src={t < 2.84 ? edit : notes} width={700} x={0} y={0} />
+        {calculate > 0 && (
+          <div style={{ ...at(0, 0), background: '#15181b', width: 700, height: 1240, opacity: calculate }}>
+            <Frame src={calculations} width={700} x={0} y={0} />
+            <div
+              style={{ ...at(104, 418), width: 491, height: 168, background: '#23242a', opacity: 1 - paste }}
+            />
+            {[5.3, 6.03, 6.68, 7.05].map((when, i) => (
+              <div
+                key={i}
+                style={{
+                  ...at(105, 611 + i * 30),
+                  width: 489,
+                  height: 30,
+                  background: '#23242a',
+                  opacity: 1 - ease(t, when, 0.33),
+                }}
+              />
+            ))}
           </div>
         )}
+      </div>
+      <div style={{ ...at(76, 201), width: 394, ...demo, ...appear(t, 1.03) }}>
+        <div style={caption}>{t < 4 ? 'Format' : t < 8 ? 'Calculate' : 'Paste image'}</div>
+        <div style={{ fontSize: 33, fontWeight: 580, lineHeight: 1.5, marginTop: 19 }}>
+          {t < 4 ? 'Checklist' : t < 8 ? text[t < 6 ? 0 : t < 6.85 ? 1 : 2] : 'From clipboard'}
+        </div>
+        <div style={{ position: 'relative', height: 117 }}>
+          {t < 4 && <Keys t={t} from={1.77} until={3.56} keys={['⌘', 'T']} top={22} />}
+          {t >= 4 && t < 8 && (
+            <div
+              style={{ ...at(0, 23), fontSize: 52, fontWeight: 620, color: '#8bdc85', ...appear(t, 5.33) }}
+            >
+              {t < 6 ? '1.57 inch' : t < 6.85 ? '$89.99' : '1.14 em'}
+            </div>
+          )}
+          {t >= 8 && <Keys t={t} from={8.44} until={11.4} keys={['⌘', 'V']} top={22} />}
+        </div>
       </div>
       <Pointer
         t={t}
         taps={[
-          [1.06, 1267, 369],
-          [3.9, 867, 181],
-          [7.21, 976, 458],
-          [8.66, 857, 361],
-          [9.94, 1186, 234],
-          [10.94, 613, 374],
+          [0.5, 1250, 277],
+          [1.8, 890, 282],
+          [2.84, 1199, 225],
         ]}
       />
+      {t >= 8 && <Pointer t={t} taps={[[8.79, 758, 346]]} />}
     </>
   )
 }
@@ -533,139 +568,28 @@ function FileNames({ t }) {
   )
 }
 
-function Downloads({ t }) {
-  const show = ease(t, 3.26, 0.81)
-  const history = ease(t, 7.93, 0.53)
-  const progress = ease(t, 8.15, 3.62)
-  const scale = 2.09 - 0.9 * show
-  const x = 215 + show * 875
-  const y = 537 - show * 154
-  return (
-    <>
-      <div style={{ ...full, background: '#0d161c' }}>
-        <div
-          style={{
-            ...full,
-            transformOrigin: '0 0',
-            transform:
-              'translate(' + (640 - x * scale) + 'px,' + (400 - y * scale) + 'px) scale(' + scale + ')',
-          }}
-        >
-          <Frame src={queue} width={1280} x={0} y={0} />
-          {[5.04, 6.31].map(
-            (atTime, i) =>
-              t > atTime && (
-                <div
-                  key={i}
-                  style={{
-                    ...at(929, 359 + 134 * i),
-                    background: '#61ddb9',
-                    borderRadius: 3,
-                    width: 22,
-                    height: 22,
-                    fontSize: 16,
-                    ...center,
-                    ...appear(t, atTime, 0.2),
-                  }}
-                >
-                  ✓
-                </div>
-              ),
-          )}
-          <Pointer
-            t={t}
-            taps={[
-              [1.62, 96, 644],
-              [5.04, 942, 372],
-              [6.31, 939, 505],
-              [7.87, 1088, 596],
-            ]}
-          />
-        </div>
-      </div>
-      {history > 0 && (
-        <div style={{ ...at(241, 164), ...demo, width: 721, ...appear(t, 7.91) }}>
-          <div style={caption}>Local queue　/　{progress === 1 ? 'Complete' : 'Downloading'}</div>
-          {['01　Harbour walk', '02　Street lights'].map((item, i) => {
-            const p = i === 0 ? 1 : progress
-            return (
-              <div key={item} style={{ margin: '52px 0' }}>
-                <div style={{ ...line, fontSize: 29, marginBottom: 21 }}>
-                  <span>{item}</span>
-                  <span>{p === 1 ? '✓' : Math.floor(p * 100) + '%'}</span>
-                </div>
-                <Progress p={p} color="#66d9bc" />
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </>
-  )
-}
-function Archive({ t }) {
-  const p = ease(t, 6.39, 3.29)
-  return (
-    <>
-      <Frame
-        src={t < 4.45 ? archiveSetup : p < 1 ? archiveProcess : archiveDone}
-        width={535}
-        x={136}
-        y={55}
-        style={{ borderRadius: 16 }}
-      />
-      <div style={{ ...at(742, 192), ...demo, width: 323 }}>
-        <div style={caption}>Page capture</div>
-        <div style={{ fontSize: 59, margin: '33px 0', fontVariantNumeric: 'tabular-nums' }}>
-          {Math.round(p * 24)}　/　{t < 4.45 ? 12 : 24}
-        </div>
-        <Progress p={p} color="#9ac4ff" />
-        <div style={{ lineHeight: 1.65, marginTop: 39 }}>
-          <div>→　Right arrow</div>
-          <div style={{ ...appear(t, 4.58) }}>✓　Stop on repeat</div>
-          <b style={{ color: '#66d9bc', ...appear(t, 9.68) }}>✓　Ready for local OCR</b>
-        </div>
-      </div>
-      <Pointer
-        t={t}
-        taps={[
-          [1.44, 568, 289],
-          [4.43, 251, 445],
-          [5.31, 179, 500],
-          [6.38, 361, 625],
-          [10.33, 275, 692],
-        ]}
-      />
-    </>
-  )
-}
-
 const guidedViews = {
-  notchhub: Calendar,
+  notchhub: NotchWorkspace,
   capture: Capture,
-  'developer-tools': JsonTools,
+  'developer-tools': Workbench,
   notes: SideNotes,
   switches: Power,
   selection: Selection,
   finder: FileNames,
   'menu-bar': MenuBar,
-  'browser-media': Downloads,
-  'page-archive': Archive,
 }
 
 export function Screens({ project, t }) {
   const App = guidedViews[project.id]
   return (
     <div style={{ ...full, overflow: 'hidden', background: '#0d151e' }}>
-      {App !== Downloads && (
-        <Frame
-          src={sky}
-          width={1280}
-          x={0}
-          y={0}
-          style={{ height: 800, objectFit: 'cover', filter: 'brightness(.82)' }}
-        />
-      )}
+      <Frame
+        src={sky}
+        width={1280}
+        x={0}
+        y={0}
+        style={{ height: 800, objectFit: 'cover', filter: 'brightness(.82)' }}
+      />
       <App t={t} />
     </div>
   )

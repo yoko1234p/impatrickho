@@ -1,8 +1,18 @@
 import type { BorderBeamProps } from 'border-beam'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, ArrowUpRight, ChevronDown, Play, BookOpen, RotateCcw, MessageCircle } from 'lucide-react'
+import {
+  ArrowUp,
+  ArrowUpRight,
+  ChevronDown,
+  Play,
+  BookOpen,
+  RotateCcw,
+  MessageCircle,
+  Bot,
+} from 'lucide-react'
 import { profile } from '../constants'
 import { SourceLink } from './ProjectIndex'
+import { applyChoice, canSelect } from '../content/chatChoices'
 import { portfolioAnswer, type Answer } from '../content/answers'
 import { credit, hasFilm, type Language, type Project } from '../content/projects'
 import '../styles/assistant.css'
@@ -16,6 +26,7 @@ interface Turn {
   question: string
   language: Language
   answer: Answer
+  mode: 'local' | 'pending' | 'deepseek'
 }
 
 interface Props {
@@ -84,6 +95,103 @@ function References({
   )
 }
 
+// Type only the visible reply. Assistive technology gets one complete answer.
+function Reply({
+  turn,
+  animate,
+  select,
+  onChange,
+  input,
+}: Pick<Props, 'select' | 'onChange'> & {
+  turn: Turn
+  animate: boolean
+  input: React.RefObject<HTMLInputElement>
+}) {
+  const { language, answer, mode } = turn
+  const zh = language === 'zh'
+  const pending = mode === 'pending'
+  const [shown, setShown] = useState(animate ? '' : answer.content)
+  const complete = !pending && (!animate || shown === answer.content)
+  useEffect(() => {
+    if (pending || complete) return
+    const chars = Array.from(answer.content)
+    const delay = mode === 'local' ? 285 : 60
+    const duration = Math.min(3400, chars.length * (zh ? 24 : 13))
+    const start = performance.now() + delay
+    const timer = window.setInterval(() => {
+      const fraction = Math.min(1, Math.max(0, (performance.now() - start) / duration))
+      setShown(chars.slice(0, Math.floor(chars.length * fraction)).join(''))
+      if (fraction === 1) window.clearInterval(timer)
+    }, 32)
+    return () => window.clearInterval(timer)
+  }, [answer.content, complete, mode, pending, zh])
+  useEffect(() => {
+    if (!animate && !pending) setShown(answer.content)
+  }, [animate, answer.content, pending])
+  const skipFocused = useRef(false)
+  useLayoutEffect(() => {
+    if (complete && skipFocused.current && animate) {
+      skipFocused.current = false
+      input.current?.focus({ preventScroll: true })
+    }
+  }, [complete, animate, input])
+  const typing = !complete && !pending && shown
+  return (
+    <div className="bot-turn" aria-busy={!complete}>
+      <div className="bot-byline">
+        <span>
+          <Bot size={17} strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        {zh ? 'Patrick 嘅助手' : 'Patrick’s assistant'}
+        <small>
+          {mode === 'deepseek'
+            ? 'DeepSeek'
+            : pending
+              ? zh
+                ? '查閱中'
+                : 'Looking up'
+              : zh
+                ? '本機'
+                : 'Local'}
+        </small>
+        {typing && (
+          <button
+            type="button"
+            onFocus={() => {
+              skipFocused.current = true
+            }}
+            onBlur={(event) => {
+              if (event.relatedTarget) skipFocused.current = false
+            }}
+            onClick={() => setShown(answer.content)}
+          >
+            {zh ? '顯示全文' : 'Show now'}
+          </button>
+        )}
+      </div>
+      <div className="answer" data-writing={!!typing}>
+        {complete || typing ? (
+          <div className="reply-text" aria-hidden={!complete}>
+            {(complete ? answer.content : shown)
+              .split('\n')
+              .filter(Boolean)
+              .map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+          </div>
+        ) : (
+          <span className="chat-thinking" role="status" aria-label={zh ? '整理緊資料' : 'Preparing reply'}>
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+        {complete && <References language={language} {...{ answer, select, onChange }} />}
+      </div>
+    </div>
+  )
+}
+
 export function Assistant({ language, motion, open, hidden, onChange, select }: Props) {
   const zh = language === 'zh'
   const [query, setQuery] = useState('')
@@ -100,28 +208,106 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
     ? '我可以按公開履歷同作品資料，介紹 Patrick 做過嘅嘢。'
     : 'I can answer questions about Patrick’s public CV and projects.'
   const suggestions = zh
-    ? ['最近做咗咩？', 'Java 做過咩？', '點用螢幕取字？', '本機 AI 字幕點用？']
-    : ['Recent work', 'Java experience', 'How does screen OCR work?', 'Local AI subtitles']
-  const ask = (question: string) => {
+    ? ['最近做咗咩？', 'Java 做過咩？', 'React 同 TS', '本機 AI 字幕點用？']
+    : ['Recent work', 'Java experience', 'React and TS', 'Local AI subtitles']
+  const pending = useRef<AbortController | null>(null)
+  const [remote, setRemote] = useState<boolean>()
+  const [localDraft, setLocalDraft] = useState(false)
+  const useDeepSeek = remote && !localDraft
+  const waiting = history[history.length - 1]?.mode === 'pending'
+  useEffect(() => {
+    if (!open || remote !== undefined) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 3500)
+    let active = true
+    fetch('/api/chat', { signal: controller.signal, cache: 'no-store' })
+      .then((res) =>
+        res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null,
+      )
+      .then((data) => {
+        if (active) setRemote(data?.mode === 'deepseek')
+      })
+      .catch(() => {
+        if (active) setRemote(false)
+      })
+      .finally(() => clearTimeout(timer))
+    return () => {
+      active = false
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [open, remote])
+  useEffect(
+    () => () => {
+      pending.current?.abort()
+      pending.current = null
+    },
+    [],
+  )
+  function cancelPending() {
+    const request = pending.current
+    if (!request) return
+    pending.current = null
+    request.abort()
+    setHistory((rows) => rows.map((row) => (row.mode === 'pending' ? { ...row, mode: 'local' } : row)))
+  }
+  useEffect(() => {
+    if (!open) cancelPending()
+  }, [open])
+
+  const ask = async (question: string) => {
     const value = question.trim()
-    if (!value) return
+    if (!value || pending.current) return
     const id = ++turn.current
     const replyLanguage = /[\u3400-\u9fff]/.test(value) ? 'zh' : language
+    const previous = history[history.length - 1]?.answer
+    const answer = portfolioAnswer(value, replyLanguage, previous)
+    // Until the visitor has seen the provider notice, keep the exchange local.
+    const useProvider = useDeepSeek && canSelect(value, answer)
     setHistory((prev) => [
       ...prev.slice(-11),
-      {
-        id,
-        question: value,
-        language: replyLanguage,
-        answer: portfolioAnswer(value, replyLanguage, prev[prev.length - 1]?.answer),
-      },
+      { id, question: value, language: replyLanguage, answer, mode: useProvider ? 'pending' : 'local' },
     ])
     setQuery('')
+    setLocalDraft(false)
     onChange(true)
-    // Give a short landscape viewport back to the answer after sending.
     const viewport = window.visualViewport
     if (viewport && viewport.height < 380 && innerHeight - viewport.height > 100) input.current?.blur()
     else input.current?.focus({ preventScroll: true })
+    if (!useProvider) return
+
+    const controller = new AbortController()
+    pending.current = controller
+    const timer = setTimeout(() => controller.abort(), 8000)
+    let result: Answer | undefined
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: replyLanguage,
+          messages: [{ role: 'user', content: value }],
+          context: previous?.items.map((p) => p.id),
+        }),
+        signal: controller.signal,
+      })
+      if (response.ok) {
+        const data = await response.json()
+        if (data?.mode === 'deepseek') result = applyChoice(answer, replyLanguage, data.selection)
+      }
+    } catch {
+      // Offline, interrupted and rate-limited requests can all use the local answer.
+    } finally {
+      clearTimeout(timer)
+      if (pending.current === controller) {
+        pending.current = null
+        setHistory((rows) =>
+          rows.map((row) =>
+            row.id === id ? { ...row, answer: result ?? answer, mode: result ? 'deepseek' : 'local' } : row,
+          ),
+        )
+      }
+    }
   }
   function close(restore = false) {
     input.current?.blur()
@@ -155,15 +341,26 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
   useLayoutEffect(() => {
     if (!history.length || !open || !log.current) return
     const scroll = log.current
+    const row = scroll.lastElementChild
+    if (!(row instanceof HTMLElement)) return
+    let following = true
+    const follow = () => {
+      following =
+        scroll.scrollTop >= Math.min(row.offsetTop - 16, scroll.scrollHeight - scroll.clientHeight - 8)
+    }
     const update = () => {
-      const row = scroll.lastElementChild
-      if (row instanceof HTMLElement) scroll.scrollTop = row.offsetTop - 8
+      if (following) scroll.scrollTop = row.offsetTop - 8
     }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(scroll)
-    return () => observer.disconnect()
-  }, [history, open])
+    observer.observe(row)
+    scroll.addEventListener('scroll', follow, { passive: true })
+    return () => {
+      scroll.removeEventListener('scroll', follow)
+      observer.disconnect()
+    }
+  }, [history[history.length - 1]?.id, open])
   // Keep the composer immediately above the software keyboard, including iOS.
   useEffect(() => {
     const viewport = window.visualViewport
@@ -204,13 +401,23 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
                 </span>
                 <div>
                   <strong>{label}</strong>
-                  <small>{zh ? '履歷及作品限定 · 本機回答' : 'CV & projects only · On this device'}</small>
+                  <small id="chat-provider" role="status">
+                    {useDeepSeek
+                      ? zh
+                        ? '履歷及作品 · 問題會交畀 DeepSeek'
+                        : 'CV & work · Questions go to DeepSeek'
+                      : zh
+                        ? '履歷及作品限定 · 本機回答'
+                        : 'CV & projects only · On this device'}
+                  </small>
                 </div>
                 {history.length > 0 && (
                   <button
                     type="button"
                     aria-label={zh ? '清除對話' : 'Clear conversation'}
                     onClick={() => {
+                      cancelPending()
+                      setLocalDraft(false)
                       setHistory([])
                       setQuery('')
                       input.current?.focus({ preventScroll: true })
@@ -261,18 +468,16 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
                     </div>
                   </div>
                 ) : (
-                  history.map(({ id, question, answer, language: replyLanguage }) => (
-                    <article key={id} lang={replyLanguage === 'zh' ? 'zh-HK' : 'en'}>
-                      <p className="user">{question}</p>
-                      <div className="answer">
-                        {answer.content
-                          .split('\n')
-                          .filter(Boolean)
-                          .map((line, i) => (
-                            <p key={i}>{line}</p>
-                          ))}
-                        <References language={replyLanguage} {...{ answer, select, onChange }} />
-                      </div>
+                  history.map((row, index) => (
+                    <article key={row.id} lang={row.language === 'zh' ? 'zh-HK' : 'en'}>
+                      <p className="user">{row.question}</p>
+                      <Reply
+                        turn={row}
+                        input={input}
+                        animate={motion && open && index === history.length - 1}
+                        select={select}
+                        onChange={onChange}
+                      />
                     </article>
                   ))
                 )}
@@ -321,6 +526,7 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
             value={query}
             maxLength={500}
             aria-label={prompt}
+            aria-describedby={open ? 'chat-provider' : undefined}
             placeholder={open ? (zh ? '輸入問題…' : 'Type a question…') : invitation}
             aria-controls="patrick-chat"
             aria-keyshortcuts="ArrowDown"
@@ -333,7 +539,12 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
                 choice.focus()
               }
             }}
-            onChange={(e) => setQuery(e.currentTarget.value)}
+            onChange={(e) => {
+              const draft = e.currentTarget.value
+              // A draft begun before the provider notice must remain on this device.
+              if (!draft || !remote) setLocalDraft(!!draft)
+              setQuery(draft)
+            }}
             onFocus={(e) => {
               if (e.relatedTarget instanceof HTMLElement && !root.current?.contains(e.relatedTarget))
                 lastFocus.current = e.relatedTarget
@@ -347,7 +558,7 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
           <button
             type="submit"
             aria-label={open ? (zh ? '傳送問題' : 'Send question') : label}
-            disabled={open && !query.trim()}
+            disabled={open && (waiting || !query.trim())}
           >
             <ArrowUp size={21} strokeWidth={2.1} />
           </button>
