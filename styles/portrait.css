@@ -6,17 +6,6 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.wink-light {
-  pointer-events: none;
-  position: absolute;
-  left: 35%;
-  top: 32%;
-  width: 9%;
-  aspect-ratio: 1;
-  opacity: 0;
-  filter: drop-shadow(0 0 8px #f3c576);
-}
-.wink-light:after,
 .play-seal:after {
   content: '';
   position: absolute;
@@ -24,29 +13,9 @@
   background: #fff4cf;
   clip-path: polygon(50% 0, 56% 42%, 88% 50%, 56% 56%, 50% 100%, 44% 56%, 12% 50%, 44% 42%);
 }
-[data-greeting] .wink-light {
-  animation: shine 0.72s 0.08s var(--ease);
-}
-@keyframes shine {
-  0% {
-    opacity: 0;
-    scale: 0;
-    rotate: -30deg;
-  }
-  42% {
-    opacity: 1;
-    scale: 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 0.35;
-    rotate: 30deg;
-    translate: -40% -36%;
-  }
-}
-/* The canvas never intercepts a scroll. Only the three small hit areas can
-   be interacted with, also by keyboard without a WebGL raycaster. */
+/* Keep tap targets separate from the canvas and keyboard accessible. */
 .portrait-still,
+.portrait-pose,
 .portrait > canvas {
   position: absolute;
   inset: 0;
@@ -55,9 +24,11 @@
   pointer-events: none;
 }
 .portrait > canvas,
-.portrait.live .portrait-still {
+.portrait-pose,
+.portrait:is(.live, .posed) .portrait-still {
   opacity: 0;
 }
+.portrait.posed .portrait-pose,
 .portrait.live > canvas {
   opacity: 1;
 }
@@ -78,42 +49,64 @@
   box-shadow: 0 0 26px #fce6b9aa;
 }
 .frames-hit {
+  z-index: 1;
   left: 30%;
-  top: 27.8%;
+  top: 29.6%;
   width: 39%;
-  height: 14.6%;
+  height: 9.8%;
+}
+/* Follow both round lenses. Below the bridge, a tap on the nose belongs
+   to the face even when the browser rounds touches to whole pixels. */
+.frames-hit::before,
+.frames-hit::after {
+  content: '';
+  position: absolute;
+  top: -6%;
+  height: 138%;
+  width: 45%;
+  border-radius: 50%;
+}
+.frames-hit::before {
+  left: 2%;
+}
+.frames-hit::after {
+  right: 3%;
 }
 .cheek-hit {
-  width: 15.5%;
-  height: 11.7%;
-  top: 42.1%;
-  cursor: grab;
+  width: 20%;
+  height: 16.5%;
+  top: 40.5%;
+  cursor: pointer;
 }
-.cheek-hit:active {
+.portrait.live .cheek-hit:active {
   cursor: grabbing;
 }
+/* Continue each cheek to the centre line and up to the hairline, behind
+   the glasses. The keyboard focus rings stay on the cheeks themselves. */
+.cheek-hit::before {
+  content: '';
+  position: absolute;
+  inset: -163% 0 15%;
+  border-radius: 100% 0 0 12%;
+}
+.cheek-hit.right::before {
+  border-radius: 0 100% 12% 0;
+}
 .cheek-hit.left {
-  left: 29.2%;
+  left: 29.8%;
 }
 .cheek-hit.right {
-  left: 53.8%;
+  left: 49.8%;
 }
-.cameo .frames-hit {
-  left: 38%;
-  top: 28%;
+:is(.cameo, .cv-frame) .frames-hit {
+  left: 40%;
   width: 36%;
 }
-.cameo .cheek-hit.left {
+:is(.cameo, .cv-frame) .cheek-hit.left {
   left: 36%;
 }
-.cameo .cheek-hit.right {
-  left: 58%;
-}
-.portrait[data-greeting='right'] .wink-light {
+:is(.cameo, .cv-frame) .cheek-hit.right {
   left: 56%;
-}
-.cameo .wink-light {
-  margin-left: 7%;
 }
 .face-label {
   position: absolute;
@@ -148,6 +141,21 @@
   left: 58.4%;
   top: 21.9%;
 }
+.portrait.posed .place-0 {
+  left: 30.9%;
+  top: 45.8%;
+  width: 6.1%;
+}
+.portrait.posed .place-1 {
+  left: 50.6%;
+  top: 44.8%;
+  width: 4.5%;
+}
+.portrait.posed .place-2 {
+  left: 39.5%;
+  top: 27.5%;
+  width: 6.3%;
+}
 .face-hint {
   position: absolute;
   display: flex;
@@ -168,7 +176,26 @@
   opacity: calc(0.9 - var(--departure, 0) * 3);
   transition:
     color 0.25s,
+    opacity 0.2s,
     translate 0.4s var(--ease);
+}
+.hero .portrait:is([data-greeting='photo'], .posed) .face-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Leave room for the raised hand without moving the hit targets. */
+.portrait ~ :is(.intro-copy, .autograph, .signed) {
+  transition:
+    scale 0.32s var(--ease),
+    translate 0.32s var(--ease);
+}
+.portrait:is([data-greeting='photo'], .posed) ~ .intro-copy {
+  scale: 0.73;
+  translate: max(-10.5vw, -8.8svh) 8%;
+}
+.portrait:is([data-greeting='photo'], .posed) ~ :is(.autograph, .signed) {
+  scale: 0.79;
+  translate: -10% 0;
 }
 .face-hint svg {
   color: var(--gold);
@@ -434,10 +461,6 @@
     left: calc(50% + 11px);
     right: auto;
   }
-  .hero .portrait:not(.live) .frames-hit .face-hint {
-    left: 50%;
-    translate: -50% -50%;
-  }
   .face-hint:after,
   .face-hint:before {
     display: none;
@@ -587,8 +610,7 @@
     width: 18px;
   }
   .hero .portrait button .face-hint,
-  .hero .portrait .frames-hit .face-hint,
-  .hero .portrait:not(.live) .frames-hit .face-hint {
+  .hero .portrait .frames-hit .face-hint {
     display: flex;
     position: absolute;
     left: auto;

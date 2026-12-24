@@ -55,22 +55,23 @@ try {
       await take(local('../../public/media/' + view + suffix + '.webp'), { view, glassesOff })
     }
   }
+  for (const glassesOff of [0, 1]) {
+    const suffix = glassesOff ? '-bare' : ''
+    await take(local('../../public/media/pose' + suffix + '.webp'), { photoTime: 0.72, glassesOff })
+  }
   if (!process.argv.includes('--stills')) {
     await mkdir(local('../images/native'), { recursive: true })
     for (let i = 0; i < 90; i++) {
       const t = i / 89
       const u = 1 - Math.pow(1 - Math.min(1, t * 1.88), 3)
-      const blink = Math.pow(Math.max(0, 1 - Math.abs(t - 0.24) * 18), 0.55)
-      const wink = Math.max(0, Math.min(1, (t - 0.566) * 21, (0.726 - t) * 14))
+      // The first 2.5 seconds of the reel show one complete gesture and reset.
+      const photoTime = i / 30 - 0.48
       await take(
         join(dir, i + '.png'),
         {
-          blink,
-          wink,
-          eyeX: 0.75 - 0.76 * u,
+          photoTime,
+          eyeX: 0.47 - 0.48 * u,
           eyeY: 0.06 * Math.sin(2 * Math.PI * t),
-          lift: 0.92 * Math.sin(Math.PI * t),
-          smile: 0.09 + 0.796 * Math.pow(Math.sin(Math.PI * t), 2),
           zoom: 0.882 + 0.118 * u,
           shift: 0.016 * u,
         },

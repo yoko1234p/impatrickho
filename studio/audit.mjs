@@ -57,11 +57,26 @@ for (const name of files) {
     assert.equal(asset.asset.copyright, profile.name)
     assert.ok(asset.extensionsRequired.includes('EXT_meshopt_compression'))
     const names = new Map(asset.nodes.filter((node) => node.name).map((node) => [node.name, node]))
-    for (const part of ['Head', 'Body', 'Roots', 'Waves', 'Silk', 'Lacquer', 'Champagne', 'OpticalGlass'])
+    for (const part of [
+      'Head',
+      'Body',
+      'Roots',
+      'Waves',
+      'Silk',
+      'Lacquer',
+      'Champagne',
+      'OpticalGlass',
+      'Wrist',
+      'Palm',
+      'Forearm',
+      'Sleeve',
+    ])
       assert.ok(names.has(part), 'Missing portrait component ' + part)
     // Lids, liner and the white of each eye must close in sync.
-    for (const [part, shape] of [
+    for (const [part, shape, index = 0] of [
       ['Skin', 'Smile'],
+      ['Skin', 'Grin', 1],
+      ['Teeth', 'Grin'],
       ['BrowL', 'Lift'],
       ['BrowR', 'Lift'],
       ...['EyesL', 'EyesR', 'LinerL', 'LinerR', 'LidsL', 'LidsR'].map((name) => [name, 'Blink']),
@@ -69,7 +84,9 @@ for (const name of files) {
       const meshes = names.get(part)?.children?.map((i) => asset.meshes[asset.nodes[i].mesh])
       assert.ok(
         meshes?.some(
-          (m) => m?.extras?.targetNames?.[0] === shape && m.primitives.every((p) => p.targets?.length),
+          (m) =>
+            m?.extras?.targetNames?.[index] === shape &&
+            m.primitives.every((p) => p.targets?.[index]?.POSITION != null),
         ),
         'Missing ' + shape + ' expression on ' + part,
       )
@@ -105,7 +122,17 @@ for (const name of files) {
 const unique = new Set(projects.map((p) => p.id))
 assert.equal(unique.size, projects.length, 'Project IDs must be unique')
 assert.ok(files.includes('media/patrick.glb'))
-for (const still of ['portrait', 'portrait-bare', 'profile', 'profile-bare', 'dawn', 'ferry', 'study']) {
+for (const still of [
+  'portrait',
+  'portrait-bare',
+  'profile',
+  'profile-bare',
+  'pose',
+  'pose-bare',
+  'dawn',
+  'ferry',
+  'study',
+]) {
   assert.ok(files.includes('media/' + still + '.webp'), 'Missing still ' + still)
 }
 for (const company of employers)

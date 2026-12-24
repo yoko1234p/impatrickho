@@ -29,9 +29,24 @@ export function Portrait({
   const update = useRef<() => void>()
   const look = useRef(appearance)
   const player = useRef<Player>()
-  const drag = useRef<{ id: number; x: number; y: number; width: number }>()
+  const drag = useRef<{ id: number; x: number; y: number; width: number; pulling: boolean }>()
   const [live, setLive] = useState(false)
+  const [snapshot, setSnapshot] = useState<'loading' | 'shown' | null>(null)
   const zh = language === 'zh'
+  // Keep the same joke available as a single still when motion or WebGL
+  // is off. Don't start the hold until the requested image has loaded.
+  useEffect(() => {
+    if (!snapshot) return
+    if (live || paused) {
+      if (live && !paused && snapshot === 'loading') player.current?.poseForPhoto()
+      setSnapshot(null)
+      return
+    }
+    if (snapshot === 'shown') {
+      const timer = window.setTimeout(() => setSnapshot(null), 1450)
+      return () => clearTimeout(timer)
+    }
+  }, [snapshot, live, paused])
   useEffect(() => {
     pausedRef.current = paused
     update.current?.()
@@ -105,10 +120,21 @@ export function Portrait({
     }
   }, [motion, profile])
 
-  function release(id: number, cancel = false) {
-    if (drag.current?.id !== id) return
+  function takePhoto() {
+    if (live) player.current?.poseForPhoto()
+    else if (!snapshot && !paused) setSnapshot('loading')
+  }
+  function release(id: number, cancelled = false) {
+    const origin = drag.current
+    if (origin?.id !== id) return
     drag.current = undefined
-    player.current?.release(cancel)
+    if (origin.pulling) player.current?.release()
+    else if (!cancelled) takePhoto()
+  }
+  const cheekHint = zh ? '撳吓塊面' : 'Tap my cheek'
+  function cheekLabel(side: -1 | 1) {
+    if (zh) return `${cheekHint}擺甫士（${side === 1 ? '右' : '左'}邊）${live ? '，拖住可以搣面' : ''}`
+    return `${cheekHint} for a pose (${side === 1 ? 'right' : 'left'})${live ? ' or drag to pinch' : ''}`
   }
   const glasses = appearance.glassesOff
     ? zh
@@ -120,16 +146,28 @@ export function Portrait({
   // Keep the eagerly loaded fallback when WebGL handles a glasses change.
   const still = (profile ? 'profile' : 'portrait') + (!live && appearance.glassesOff ? '-bare' : '')
   return (
-    <div ref={stage} className={'portrait' + (live ? ' live' : '')}>
+    <div ref={stage} className={'portrait' + (live ? ' live' : snapshot === 'shown' ? ' posed' : '')}>
       <img
         className="portrait-still"
         src={'/media/' + still + '.webp'}
         width="1200"
         height="1400"
         loading={profile ? 'lazy' : 'eager'}
-        alt={live ? '' : zh ? 'Patrick Ho 嘅 3D 卡通肖像' : '3D portrait of Patrick Ho'}
+        alt={
+          live || snapshot === 'shown' ? '' : zh ? 'Patrick Ho 嘅 3D 卡通肖像' : '3D portrait of Patrick Ho'
+        }
         draggable={false}
       />
+      {!live && snapshot && (
+        <img
+          className="portrait-pose"
+          alt={zh ? 'Patrick 笑住舉起 V 字手勢' : 'Patrick grinning and flashing a peace sign'}
+          draggable={false}
+          src={appearance.glassesOff ? '/media/pose-bare.webp' : '/media/pose.webp'}
+          onLoad={() => setSnapshot('shown')}
+          onError={() => setSnapshot(null)}
+        />
+      )}
       <canvas aria-hidden="true" ref={surface} />
       {!live &&
         appearance.labels.map(
@@ -145,7 +183,6 @@ export function Portrait({
             ),
         )}
       {!profile && <Perch place="lapel" />}
-      <span className="wink-light" aria-hidden="true" />
       <button className="frames-hit" type="button" aria-label={glasses} onClick={toggleGlasses}>
         {!profile && (
           <span aria-hidden="true" className="face-hint">
@@ -154,57 +191,48 @@ export function Portrait({
           </span>
         )}
       </button>
-      {live &&
-        ([-1, 1] as const).map((side) => (
-          <button
-            className={'cheek-hit ' + (side === 1 ? 'right' : 'left')}
-            type="button"
-            key={side}
-            aria-label={
-              side === 1
-                ? zh
-                  ? '搣吓右邊面頰'
-                  : 'Pinch the right cheek'
-                : zh
-                  ? '搣吓左邊面頰'
-                  : 'Pinch the left cheek'
+      {([-1, 1] as const).map((side) => (
+        <button
+          className={'cheek-hit ' + (side === 1 ? 'right' : 'left')}
+          type="button"
+          key={side}
+          aria-label={cheekLabel(side)}
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0 || drag.current) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+            drag.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              width: stage.current!.clientWidth,
+              pulling: false,
             }
-            onPointerDown={(event) => {
-              if (!event.isPrimary || event.button !== 0 || drag.current) return
-              event.currentTarget.setPointerCapture(event.pointerId)
-              drag.current = {
-                id: event.pointerId,
-                x: event.clientX,
-                y: event.clientY,
-                width: stage.current!.clientWidth,
-              }
-              player.current?.tug(side, 0, 0, true)
-            }}
-            onPointerMove={(event) => {
-              const origin = drag.current
-              if (!origin || origin.id !== event.pointerId) return
-              player.current?.tug(
-                side,
-                ((event.clientX - origin.x) * 5) / origin.width,
-                ((origin.y - event.clientY) * 5) / origin.width,
-                true,
-              )
-            }}
-            onPointerUp={(event) => release(event.pointerId)}
-            onPointerCancel={(event) => release(event.pointerId, true)}
-            onLostPointerCapture={(event) => release(event.pointerId, true)}
-            onClick={(event) => {
-              if (event.detail === 0) player.current?.tug(side)
-            }}
-          >
-            {!profile && side === -1 && (
-              <span className="face-hint" aria-hidden="true">
-                <Hand size={17} />
-                {zh ? '搣吓塊面' : 'Pinch a cheek'}
-              </span>
-            )}
-          </button>
-        ))}
+          }}
+          onPointerMove={(event) => {
+            const origin = drag.current
+            if (!origin || origin.id !== event.pointerId) return
+            const dx = event.clientX - origin.x
+            const dy = origin.y - event.clientY
+            // Ignore the few pixels of drift that come with a fingertip tap.
+            if (!origin.pulling && Math.hypot(dx, dy) < 7) return
+            origin.pulling = true
+            player.current?.tug(side, (dx * 5) / origin.width, (dy * 5) / origin.width)
+          }}
+          onPointerUp={(event) => release(event.pointerId)}
+          onPointerCancel={(event) => release(event.pointerId, true)}
+          onLostPointerCapture={(event) => release(event.pointerId, true)}
+          onClick={(event) => {
+            if (event.detail === 0) takePhoto()
+          }}
+        >
+          {!profile && side === -1 && (
+            <span className="face-hint" aria-hidden="true">
+              <Hand size={17} />
+              {cheekHint}
+            </span>
+          )}
+        </button>
+      ))}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import type { Appearance } from '../../content/stickers'
+import { photoDuration } from './photo'
 import { framing, portrait } from './portrait'
 
 const clamp = (x: number) => Math.max(-1, Math.min(1, x))
@@ -44,14 +45,14 @@ export async function perform(
     eyeX = 0,
     eyeY = 0
   let elapsed = 0,
-    nextBlink = 1.83,
-    wink = -10,
+    nextBlink = 4.25,
+    photoStart = -Infinity,
     lastFrame = 0,
     frame = 0
   let running = false,
     painted = false
   let side: 1 | -1 = -1,
-    holdUntil = -1,
+    holding = false,
     pull = 0,
     rise = 0
   let eyewear = Number(appearance.glassesOff),
@@ -67,15 +68,20 @@ export async function perform(
     appearance = next
   }
 
-  function tug(which: -1 | 1, dx = 0, dy = 0, hold = false) {
-    if (!running) return
-    if (holdUntil < elapsed || which !== side) {
-      wink = elapsed
+  function poseForPhoto() {
+    // Let one take finish even if a visitor double taps or holds Enter.
+    if (!running || holding || elapsed - photoStart < photoDuration) return
+    photoStart = elapsed
+    nextBlink = elapsed + photoDuration + 1.65
+    control.dataset.greeting = 'photo'
+  }
+  function tug(which: -1 | 1, dx: number, dy: number) {
+    if (!running || elapsed - photoStart < photoDuration) return
+    if (!holding) {
+      holding = true
       side = which
-      nextBlink = elapsed + 2.26
       control.dataset.greeting = side === 1 ? 'right' : 'left'
     }
-    holdUntil = hold ? Infinity : elapsed + 0.18
     // Outward travel is longer than inward travel. Bound both axes to keep
     // the inner cheek clear of the nostril, spectacle rim and mouth.
     const outward = dx * which
@@ -83,9 +89,15 @@ export async function perform(
       which * (outward < 0 ? 0.14 + 0.23 * Math.tanh(4 * outward) : 0.14 + 0.125 * Math.tanh(4 * outward))
     rise = 0.041 + 0.112 * Math.tanh(6 * dy)
   }
-  function release(cancelled = false) {
-    if (holdUntil !== Infinity) return
-    holdUntil = cancelled ? -1 : Math.max(wink + 0.185, elapsed)
+  function release() {
+    if (!holding) return
+    holding = false
+    delete control.dataset.greeting
+  }
+  function reset() {
+    holding = false
+    photoStart = -Infinity
+    delete control.dataset.greeting
   }
 
   window.addEventListener(
@@ -105,7 +117,7 @@ export async function perform(
     },
     { signal },
   )
-  window.addEventListener('blur', () => release(true), { signal })
+  window.addEventListener('blur', reset, { signal })
   const resize = new ResizeObserver(() => actor.resize())
   resize.observe(canvas)
   function draw(stamp: number) {
@@ -120,27 +132,26 @@ export async function perform(
     eyeY += (aimY - eyeY) * speed
     if (elapsed > nextBlink + 0.29) nextBlink = elapsed + 2.35 + Math.random() * 2.94
     const blink = pulse(elapsed - nextBlink, 0.079, 0.024, 0.154)
-    const holding = elapsed < holdUntil
+    const photoTime = elapsed - photoStart
+    if (photoStart !== -Infinity && photoTime >= photoDuration) {
+      photoStart = -Infinity
+      delete control.dataset.greeting
+    }
     const tugX = x(holding ? pull : 0, dt),
       tugY = y(holding ? rise : 0, dt)
     const squeeze = Math.min(1, Math.hypot(tugX, tugY) * 4.2)
-    const grin = Math.max(pulse(elapsed - wink, 0.217, 0.21, 0.54), squeeze)
-    const close = Math.max(pulse(elapsed - wink - 0.073, 0.09, 0.1, 0.182), 0.69 * squeeze)
     const breath = 0.5 + 0.5 * Math.sin(elapsed * 1.54)
-    if (elapsed - wink > 1.05 && control.dataset.greeting) delete control.dataset.greeting
     const easeGlasses = ease((elapsed - changeTime) / 0.68)
     eyewear = from + (Number(appearance.glassesOff) - from) * easeGlasses
     const glance = Math.sin(Math.PI * easeGlasses)
-    // Head and body stay in the same pose for every pointer/scroll position.
     actor.draw({
       ...pose,
       eyeX: 0.85 * eyeX + 0.24 * glance - (profile ? 0.3 : 0),
       eyeY: 0.74 * eyeY - 0.58 * glance,
-      blink,
-      wink: side === -1 ? close : 0,
-      winkRight: side === 1 ? close : 0,
-      lift: pose.lift + 0.09 * breath + 0.41 * grin + 0.24 * glance,
-      smile: pose.smile + 0.09 * breath + (profile ? 0.23 : 0.58) * grin + 0.09 * glance,
+      blink: Math.max(blink, 0.21 * squeeze),
+      photoTime,
+      lift: pose.lift + 0.09 * breath + 0.41 * squeeze + 0.24 * glance,
+      smile: pose.smile + 0.09 * breath + (profile ? 0.23 : 0.58) * squeeze + 0.09 * glance,
       breath,
       glassesOff: eyewear,
       side,
@@ -159,7 +170,7 @@ export async function perform(
       lastFrame = performance.now()
       frame = requestAnimationFrame(draw)
     } else {
-      release(true)
+      reset()
       aimX = aimY = 0
       cancelAnimationFrame(frame)
     }
@@ -173,5 +184,5 @@ export async function perform(
     },
     { once: true },
   )
-  return { play, wear, tug, release }
+  return { play, wear, poseForPhoto, tug, release }
 }

@@ -175,7 +175,7 @@ export function Reel({ views }) {
           <Img src={mark} style={{ ...at(83, 61), width: 77 }} />
           <div
             style={{
-              ...at(0, 573),
+              ...at(0, 622),
               width: '100%',
               textAlign: 'center',
               textShadow: '0px 4px 18px #09020588',
@@ -184,7 +184,7 @@ export function Reel({ views }) {
             <div
               style={{
                 fontFamily: 'Pinyon',
-                fontSize: 166,
+                fontSize: 154,
                 lineHeight: 1.23,
                 clipPath: 'inset(0 ' + (1 - ease(t, 0, 0.96)) * 76 + '% 0 0)',
               }}

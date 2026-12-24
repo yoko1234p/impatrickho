@@ -174,7 +174,8 @@ async function screen(id) {
 try {
   const home = (page = await visit('/?lang=zh', '.hero h1'))
   await shot(1.55)
-  await tap('.cheek-hit.right', await point('.hero .portrait', 0.729, 0.426))
+  await tap('.cheek-hit.right')
+  await shot(1.29)
   await tap('.frames-hit')
   await shot(0.42)
   await tap('.book-toggle')

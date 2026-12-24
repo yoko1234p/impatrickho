@@ -237,20 +237,6 @@
     height: 102%;
     left: 48.5%;
   }
-  .cv-frame .frames-hit {
-    left: 38%;
-    top: 28%;
-    width: 36%;
-  }
-  .cv-frame .cheek-hit.left {
-    left: 36%;
-  }
-  .cv-frame .cheek-hit.right {
-    left: 58%;
-  }
-  .cv-frame .wink-light {
-    margin-left: 7%;
-  }
   .cv-frame .autograph {
     text-align: center;
     color: #fff1cd;

@@ -12,8 +12,8 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 ```
 
 - Open `http://127.0.0.1:5176/` for English or `http://127.0.0.1:5176/?lang=zh` for Traditional Chinese. Sound starts off. The pause button and the system’s reduced motion preference suppress automatic motion.
-- Tap or pull either cheek to wink and tap the glasses to take them off or put them back on. The head stays in its pose as the visitor scrolls. On a focused control, press Enter or Space. Only product devices rotate. Drag them, use the arrow keys or press Home to reset their angle.
-- **Code stickers** accepts up to three language badges. Tap one to place or peel it, or drag it onto the forehead or a cheek. The link in the sheet finds matching work. **Meet Patrick** at the desk shows the same glasses and stickers. With reduced motion or without WebGL, visitors can still change glasses, place stickers and use the video timeline and chapters.
+- Tap either cheek to make Patrick lean back, grin and flash a peace sign, then sit straight again. Drag a cheek for a pinch, or tap the glasses to take them off or put them back on. The portrait only poses on cue and stays still as the visitor scrolls. Use Enter or Space on a focused control. Only product devices rotate. Drag them, use the arrow keys or press Home to reset their angle.
+- **Code stickers** accepts up to three language badges. Tap one to place or peel it, or drag it onto the forehead or a cheek. The link in the sheet finds matching work. **Meet Patrick** at the desk shows the same glasses and stickers. With reduced motion or without WebGL, a tap briefly shows a still of the same pose. Visitors can change glasses, place stickers and use the video timeline and chapters.
 - The swallow lands on the lapel, over the stage, on the index ribbon, at the desk, beside the career heading and on the seal. Click the seal to open the contact card.
 - Open **All projects** to search in both languages. The index starts on All with eight projects per page. Readers can expand the full list or filter by employer, independent work and academic work. The featured order in `content/projects.ts` prioritises recent commerce and operations work. Entries without shareable footage open a written case study. Ten personal projects link to public GitHub repositories.
 - Use `/?lang=zh#work/pos` for a written case study or `/#work/notchhub` for a product film. The original `#work/donut` link still opens the planning system. **Try demo** starts an independent example with sample data. Closing it clears the session.
@@ -40,7 +40,7 @@ The 21 product films each have three four-second chapters. Four company workflow
 
 A private walkthrough in `studio/.private/Portfolio-tour.mp4` shows the Chinese interface, cheek and glasses controls, sticker search, three devices, the Omniwe POS case study, the résumé and the contact card. It was captured frame by frame in Chrome with a pointer highlight and the site soundtrack. It is separate from the public product showreel.
 
-The editable portrait and its facial expressions were modelled in Blender from Patrick’s photo and a stylised concept. The web version uses a compressed GLB and custom shaders. The stage artwork and instrumental music were generated for this portfolio. The original selfie, source résumé, reference contacts, credentials and company source code do not belong in the site.
+The editable portrait and its facial expressions were modelled in Blender from Patrick’s photo and a stylised concept. The timing of the hand, grin and seated movement in `components/scene/photo.ts` follows his filmed gesture. The source video stays private. The web version uses a compressed GLB and custom shaders. The stage artwork and instrumental music were generated for this portfolio. The original selfie, source résumé, reference contacts, credentials and company source code do not belong in the site.
 
 **Keep a private backup of the production inputs.** Git ignores `studio/.private/` (Blender file, uncompressed GLB and music master), `studio/avatar/*.py`, `studio/avatar/concept.png` and `studio/images/` (clean screen captures, artwork and portrait clip). A fresh clone can build the website with the exported media. Recreating the films or model requires the corresponding private inputs. Never publish that backup.
 
@@ -57,7 +57,7 @@ npm run cv
 ```
 
 - `npm run model` rebuilds the private master and publishes a simplified meshopt GLB. It uses Blender 5.3 and gltfpack. Set `BLENDER` to the executable if it is outside PATH. To repack an edited master, export it to `.private/Patrick-Ho.glb` and run `npm run model -- --pack-only`.
-- `npm run capture` renders four WebP fallbacks (front and three-quarter portraits with and without glasses) and the showreel introduction via Chrome. Append `-- --stills` to skip the clip.
+- `npm run capture` renders six WebP fallbacks (front, three-quarter and peace-sign portraits with and without glasses) and the showreel introduction via Chrome. Append `-- --stills` to skip the clip.
 - `npm run studio` previews the Remotion compositions. `npm run films` exports all 22 H.264 MP4s and matching WebP posters to `public/media/films/`. It requires FFmpeg with AAC and cwebp. Set `CHROME_PATH` to a compatible Chrome executable or let Remotion manage its browser. Rebuild the reel after changing a featured screen or title.
 - `npm run cv` uses Chrome to generate English and Chinese A4 PDFs and `public/media/social.jpg`. The PDFs link to the public domain even when generated locally. Rebuild the website after updating public media.
 

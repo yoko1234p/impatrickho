@@ -4,6 +4,7 @@ uniform float closure;
 #ifdef FACE
 varying vec3 facePos;
 varying float pressure;
+uniform float grin;
 uniform bool hasDecals;
 uniform sampler2D decal;
 #endif
@@ -130,7 +131,10 @@ void main() {
     float width=.006+.003*(1.-t);
     float shade=1.-smoothstep(width-aa,width+aa+.006,d);
     float depth=smoothstep(.39,.83,facePos.z)*(1.-smoothstep(.925,1.075,abs(lip.x)));
+    // The same lip rings wrap around the teeth when the jaw opens.
+    float inside = (1.-smoothstep(.002,.011,d)) * (1.-smoothstep(.82,1.,t));
     result=mix(result,vec3(.068,.012,.011),shade*depth*.806);
+    result=mix(result,vec3(.054,.007,.011),inside * depth * smoothstep(0.,.32,grin));
     result=mix(result,result*vec3(1.22,.53,.5),pressure);
     if(hasDecals) {
       vec4 badge=texture2D(decal,facePos.xy*.5+.5);
