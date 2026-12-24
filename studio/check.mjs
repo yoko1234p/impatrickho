@@ -897,6 +897,85 @@ async function transitions(page) {
   await noOverflow(page)
 }
 
+async function slowPassage(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  const { width, height } = page.viewportSize()
+  const step = (fraction) =>
+    page.evaluate(async (top) => {
+      scrollTo({ top, behavior: 'instant' })
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    }, height * fraction)
+  await step(0.64)
+  // Visibility and opacity both used to pass while the mask was cutting a
+  // hole through the glass. Sample a marker painted behind it, below the title.
+  const glass = page.locator('.harbour-passage')
+  await glass.waitFor({ state: 'attached' })
+  await glass.evaluate((element) => {
+    const marker = document.createElement('div')
+    marker.style.cssText = 'position:absolute;inset:60% 40% 15%;background:lime;pointer-events:none'
+    element.before(marker)
+  })
+  async function exposed() {
+    const png = await page.screenshot({
+      clip: { x: Math.floor(width / 2), y: Math.floor(height * 0.75), width: 4, height: 4 },
+    })
+    return page.evaluate(async (data) => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + data
+      await image.decode()
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.drawImage(image, 0, 0)
+      const [r, g, b] = ctx.getImageData(1, 1, 1, 1).data
+      return g > Math.max(r, b) + 80
+    }, png.toString('base64'))
+  }
+  assert.ok(await exposed(), 'The portrait layer must start in view')
+  const frames = page.locator('.hero .frames-hit')
+  const hit = await frames.boundingBox()
+  const label = await frames.getAttribute('aria-label')
+  const point = [hit.x + hit.width / 2, hit.y + hit.height / 2]
+  await step(0.94)
+  if (engine === 'chrome') await page.touchscreen.tap(...point)
+  else await page.mouse.click(...point)
+  assert.equal(await frames.getAttribute('aria-label'), label, 'A tap through the title removed the glasses')
+  assert.equal(
+    await page.locator('.hero .portrait button').evaluateAll((buttons) =>
+      buttons.some((button) => {
+        button.focus({ preventScroll: true })
+        return document.activeElement === button
+      }),
+    ),
+    false,
+    'A hidden portrait control received keyboard focus',
+  )
+  // Creep up to the handoff, pass the title boundary and drift back over it.
+  for (const y of [0.91, 0.94, 0.97, 0.994, 1.02, 0.984, 0.952, 0.92]) {
+    await step(y)
+    const title = await page
+      .locator('.harbour-inscription')
+      .evaluate((n) => Number(getComputedStyle(n).opacity))
+    assert.ok(title > 0, 'The first chapter should be appearing')
+    assert.equal(await exposed(), false, 'Portrait leaked through the title at ' + y + ' viewports')
+  }
+  await step(0.64)
+  assert.ok(await exposed(), 'Scrolling back should restore the portrait')
+  await frames.press('Space')
+  assert.notEqual(await frames.getAttribute('aria-label'), label, 'Glasses remained disabled on return')
+
+  // A collapsed mobile address bar leaves the 100svh portrait shorter than
+  // the visible viewport. The glass must not resize when the work stage docks.
+  await page.locator('.hero-viewport').evaluate((node) => {
+    node.style.height = node.offsetHeight - 50 + 'px'
+  })
+  await step(0.96)
+  const before = await glass.boundingBox()
+  await step(1.02)
+  const after = await glass.boundingBox()
+  assert.equal(before.height, height, 'The glass did not cover the expanded viewport')
+  assert.equal(after.height, before.height, 'Glass changed height during handoff')
+}
+
 async function compactIntro(page) {
   // A failed shader can leave an opaque black context over a perfectly good still.
   await page.addInitScript(() => {
@@ -1266,6 +1345,7 @@ try {
   browser = await browsers[engine].launch(options)
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
+  await scenario('slow portrait to glass transition', mobile, true, slowPassage)
   await scenario('studio playback and retry', mobile, true, studioVisit)
   await scenario('reading the career book', desktop, true, ledger)
   await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)

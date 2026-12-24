@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 
 type Scene = 'opening' | 'crossing' | 'glass' | 'past'
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
+// The title starts on opaque glass, before automatic scrolling is allowed.
+const coveredAt = 0.64
 
 // After a downward scroll settles on the title, complete the move to the
 // actual #work anchor. A new gesture always takes priority over this glide.
@@ -99,6 +101,8 @@ export function usePassage(motion: boolean, paused: boolean) {
     const view = stage.current!
     const hero = view.closest('section')!
     const work = document.getElementById('work')!
+    const portrait = view.querySelector<HTMLElement>('.portrait')!
+    view.style.setProperty('--covered-at', String(coveredAt))
     let start = 0,
       length = 1,
       end = 0,
@@ -131,7 +135,9 @@ export function usePassage(motion: boolean, paused: boolean) {
       }
       const departure = clamp(p * 1.32)
       view.style.setProperty('--departure', String(departure))
-      view.style.setProperty('--crossing', String(clamp((p - 0.415) / 0.285)))
+      const crossing = clamp((p - 0.415) / 0.285)
+      view.style.setProperty('--crossing', String(crossing))
+      portrait.toggleAttribute('inert', crossing >= coveredAt)
       view.toggleAttribute('data-departed', departure >= 0.34)
 
       // Only lift the painted stage. The section and its fragment target stay
@@ -176,7 +182,9 @@ export function usePassage(motion: boolean, paused: boolean) {
       observer.disconnect()
       window.removeEventListener('scroll', update)
       cancelAnimationFrame(raf)
-      for (const prop of ['--crossing', '--departure', '--part']) view.style.removeProperty(prop)
+      portrait.removeAttribute('inert')
+      for (const prop of ['--covered-at', '--crossing', '--departure', '--part'])
+        view.style.removeProperty(prop)
       for (const attr of ['data-covered', 'data-departed', 'data-past', 'data-parting'])
         view.removeAttribute(attr)
       work.removeAttribute('data-docking')

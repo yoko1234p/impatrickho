@@ -1,14 +1,14 @@
 .harbour-passage {
-  --inscription: clamp(0, (var(--crossing) - 0.64) * 2.78, 1);
-  position: absolute;
+  /* Finish covering the portrait before drawing the first letter. An
+     oversized moving mask can slide its trailing edge back into view. */
+  --dissolve: clamp(0, var(--crossing) / var(--covered-at), 1);
+  --inscription: clamp(0, (var(--crossing) - var(--covered-at)) / (1 - var(--covered-at)), 1);
+  /* Keep one viewport-sized surface as mobile browser controls retract. */
+  position: fixed;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% 54%, #183248, #070d17 72%);
-  mask-image: linear-gradient(to bottom, transparent 0% 38%, black 55%);
-  mask-position: 50% min(100%, var(--crossing) * 154% - 4%);
-  mask-size: 100% 240%;
-  mask-repeat: no-repeat;
-  opacity: clamp(0, var(--crossing) * 1.9, 1);
+  opacity: calc(var(--dissolve) * var(--dissolve) * (3 - 2 * var(--dissolve)));
   overflow: clip;
 }
 .harbour-passage canvas {
@@ -120,15 +120,12 @@ main:has(> .hero) {
 }
 [data-covered]:not([data-past]) .harbour-passage {
   --gap: calc(var(--part) * 76% - 18%);
-  position: fixed;
   pointer-events: auto;
-  mask-size: 100% 100%;
-  mask-position: center;
-  /* Two overlapping halves stay opaque while the title clears. */
+}
+/* Only mask the outgoing glass, after the portrait has left the scene. */
+[data-parting] .harbour-passage {
   --edge: black calc(50% - var(--gap) - 5%), transparent calc(50% - var(--gap));
   mask-image: linear-gradient(to right, var(--edge)), linear-gradient(to left, var(--edge));
-}
-[data-parting] .harbour-passage {
   /* Pointer hit testing ignores CSS masks. Keep the opening itself usable. */
   clip-path: polygon(
     0 0,
