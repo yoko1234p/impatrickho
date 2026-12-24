@@ -192,7 +192,7 @@ export function useMusic(paused: boolean) {
     const audio = new Audio()
     audio.preload = 'none'
     audio.loop = true
-    audio.volume = 0.36
+    // The file and the showreel share a quiet mix, even with native mobile playback.
     audio.src = '/media/nocturne.mp3'
     setTrack(audio)
     return () => {
@@ -205,6 +205,8 @@ export function useMusic(paused: boolean) {
     let active = true
     const sync = () => {
       if (playing && !paused && !document.hidden) {
+        // A failed download leaves the element in an error state until it reloads.
+        if (track.error) track.load()
         void track.play().catch((e) => {
           if (active && e.name !== 'AbortError') {
             setFailed(true)

@@ -118,7 +118,16 @@ async function hero(page) {
     await page.locator('.reel-button').evaluate((n) => n === document.activeElement),
     'Focus did not return to opener',
   )
+  const music = '**/media/nocturne.mp3'
+  const interrupt = (route) => route.abort()
+  await page.route(music, interrupt)
   await click(page, '.sound')
+  await page.locator('.sound').filter({ hasText: 'Retry audio' }).waitFor()
+  assert.equal(await page.locator('.sound').getAttribute('aria-pressed'), 'false')
+  await page.unroute(music, interrupt)
+  const retried = page.waitForResponse(music)
+  await click(page, '.sound')
+  assert.ok((await retried).ok(), 'Retry should reload the music after an interrupted request')
   await page.waitForFunction(() => document.querySelector('.sound').getAttribute('aria-pressed') === 'true')
   await page.locator('#about').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
   await click(page, '.mute')

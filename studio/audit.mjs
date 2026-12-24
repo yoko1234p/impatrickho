@@ -206,6 +206,34 @@ for (const p of projects) {
   if (!p.footage) assert.ok(!files.includes('media/films/' + p.id + '.webp'))
 }
 for (const id of ['pos', 'crm']) assert.equal(projects.find((p) => p.id === id)?.company, 'Omniwe')
+
+// Both players use the mix in the file, including in native full-screen mode.
+// Measure the opening 30 seconds that the showreel shares with the homepage.
+function musicLevel(file) {
+  const readings = run(
+    'ffmpeg',
+    '-v',
+    'error',
+    '-i',
+    join(build, 'media', file),
+    '-map',
+    '0:a:0',
+    '-t',
+    '30',
+    '-af',
+    'ebur128=metadata=1,ametadata=print:key=lavfi.r128.I:file=-',
+    '-f',
+    'null',
+    '-',
+  )
+  const level = Number(readings.match(/lavfi\.r128\.I=(-?[\d.]+)\s*$/)?.[1])
+  assert.ok(level >= -35 && level <= -27, file + ' background level out of range: ' + level + ' LUFS')
+  return level
+}
+const music = musicLevel('nocturne.mp3')
+const reelMusic = musicLevel('films/reel.mp4')
+assert.ok(Math.abs(music - reelMusic) < 1, 'Opening the showreel changes the music level')
+
 function inspectFilm(path, poster = path.replace(/\.mp4$/, '.webp')) {
   const data = readFileSync(path)
   assert.ok(
