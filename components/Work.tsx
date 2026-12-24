@@ -1,5 +1,5 @@
 import { Perch } from './Journey'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Grid2X2, Maximize2, Pause, Play, RefreshCw } from 'lucide-react'
 import {
   chapterSeconds,
@@ -20,11 +20,28 @@ interface Props extends Selection {
   details: () => void
   motion: boolean
   paused: boolean
+  behindGlass: boolean
   catalog: () => void
   tryDemo: () => void
 }
 
-export function Work({ language, project, select, motion, paused, catalog, tryDemo, details }: Props) {
+function finishEntrance({ currentTarget }: SyntheticEvent<HTMLElement>) {
+  // Safari doesn't necessarily focus a clicked control. Both activation
+  // and keyboard focus need to put the entire player in reach.
+  if (currentTarget.hasAttribute('data-docking')) currentTarget.scrollIntoView({ behavior: 'instant' })
+}
+
+export function Work({
+  language,
+  project,
+  select,
+  motion,
+  paused,
+  behindGlass,
+  catalog,
+  tryDemo,
+  details,
+}: Props) {
   const zh = language === 'zh'
   const index = films.indexOf(project)
   const frame = useRef<HTMLDivElement>(null)
@@ -42,7 +59,9 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
   const title = project.title[language]
   const file = '/media/films/' + project.id
   const active = visible && !paused && expanded === null
-  const play = manual ?? motion
+  // Build and light the device behind the glass. Keep the film on frame
+  // one until the visitor can see its first cue.
+  const play = !behindGlass && (manual ?? motion)
   const command = playing ? (zh ? '暫停示範' : 'Pause demo') : zh ? '播放示範' : 'Play demo'
   const current = Math.min(project.chapters.length - 1, Math.floor(elapsed / chapterSeconds))
 
@@ -118,7 +137,13 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
 
   const choose = (offset: number) => select(films[(index + offset + films.length) % films.length])
   return (
-    <section className="work" id="work" aria-labelledby="work-heading">
+    <section
+      className="work"
+      id="work"
+      aria-labelledby="work-heading"
+      onFocusCapture={finishEntrance}
+      onClickCapture={finishEntrance}
+    >
       <div className="showroom">
         <div className={'exhibit-bg' + (near ? ' near' : '')} aria-hidden="true" />
         <div className="gallery-nav">

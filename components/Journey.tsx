@@ -32,13 +32,15 @@ function measure() {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-perch]'), (el) => {
     const place = el.dataset.perch as Place
     const box = el.getBoundingClientRect()
-    const section = el.closest('section[id],footer[id]')!.getBoundingClientRect()
+    const chapter = el.closest<HTMLElement>('section[id],footer[id]')!
+    const section = chapter.getBoundingClientRect()
+    const lift = parseFloat(chapter.style.getPropertyValue('--stage-lift')) || 0
     const first = place === 'lapel'
     const offset = first ? -el.closest('.hero-viewport')!.getBoundingClientRect().top : scroll
     return {
       place,
       at: first ? 0 : Math.max(0, Math.min(max, section.top + scroll - menu)),
-      top: box.top + box.height * 0.5 + offset,
+      top: box.top + box.height * 0.5 + offset - lift,
       x: box.left + box.width * 0.5,
       size: box.width,
     }
@@ -61,7 +63,7 @@ function locate(stops: Stop[], s: number): Position {
   })
   const h = innerHeight,
     w = innerWidth
-  const start = a.at + Math.min(a.place === 'lapel' ? 10 : h * 0.121, (b.at - a.at) * 0.16)
+  const start = a.at + Math.min(h * 0.2, (b.at - a.at) * 0.23)
   const end = b.at - Math.min(h * 0.091, (b.at - a.at) * 0.12)
   if (s <= start || b === a) return dock(a)
   if (s >= end) return dock(b)

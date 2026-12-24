@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUpRight, Menu, Pause, Play, Volume2 } from 'lucide-react'
 import { PassingPins } from './Languages'
 import { Silk } from './Silk'
 import { Harbour } from './Harbour'
+import type { usePassage } from './usePassage'
 import { Portrait, type PortraitProps } from './Portrait'
 import { StickerBook, type StickerBookProps } from './StickerBook'
 import { Modal } from './Modal'
@@ -52,15 +53,15 @@ export function Navigation({
         sections.forEach((section, i) => {
           if (i === 0) return
           const { top, bottom } = bounds[i]
-          const arrive = ramp((top / h - 0.17) / 0.81)
-          const leave = ramp((0.88 - bottom / h) / 0.9)
+          const arrive = ramp((top / h - 0.14) / 0.58)
+          const leave = ramp((0.66 - bottom / h) / 0.69)
           if (section.style.getPropertyValue('--arrival') !== arrive)
             section.style.setProperty('--arrival', arrive)
           if (section.style.getPropertyValue('--exit') !== leave) section.style.setProperty('--exit', leave)
         })
       }
       setActive(end ? 'contact' : (sections[activeIndex]?.id ?? 'intro'))
-      setScrolled(window.scrollY > 48)
+      setScrolled(window.scrollY > (motion ? innerHeight * 0.18 : 48))
     }
     const request = () => {
       if (!raf) raf = requestAnimationFrame(update)
@@ -281,12 +282,12 @@ export function Hero({
   toggleGlasses,
   onChange,
   browse,
-}: Options & PortraitProps & Pick<StickerBookProps, 'onChange' | 'browse'>) {
+  passage,
+}: Options &
+  PortraitProps &
+  Pick<StickerBookProps, 'onChange' | 'browse'> & { passage: ReturnType<typeof usePassage> }) {
   const zh = language === 'zh'
-  const stage = useRef<HTMLDivElement>(null)
-  const progress = useRef(0)
-  const [unfolded, unfold] = useState(false)
-  const [scene, setScene] = useState<'opening' | 'crossing' | 'glass' | 'past'>('opening')
+  const { stage, progress, unfolded, scene } = passage
   const covered = scene === 'glass' || scene === 'past'
   const inLight = scene === 'crossing' || scene === 'glass'
   const [showBackdrop, setShowBackdrop] = useState(() => !location.hash || location.hash === '#intro')
@@ -308,71 +309,6 @@ export function Hero({
     return () => observer.disconnect()
   }, [showBackdrop])
   const motionTitle = motion ? (zh ? '暫停動畫' : 'Pause motion') : zh ? '開啟動畫' : 'Enable motion'
-  useEffect(() => {
-    if (!motion) {
-      setScene('opening')
-      unfold(false)
-      return
-    }
-    const view = stage.current!
-    const hero = view.closest('section')!
-    let length = 1,
-      end = 0,
-      raf = 0,
-      last = -1,
-      mounted = false
-    let previous: typeof scene | undefined
-    const draw = () => {
-      raf = 0
-      const y = Math.max(0, scrollY)
-      const p = y / length
-      if (p === last) return
-      last = p
-      const next = y >= end ? 'past' : p >= 0.62 ? 'glass' : p > 0.4 ? 'crossing' : 'opening'
-      if (next === 'past' && previous === 'past') return
-      progress.current = p
-      if (next !== 'past' && p > 0.05 && !mounted) {
-        unfold(true)
-        mounted = true
-      }
-      if (next !== previous) {
-        previous = next
-        setScene(next)
-        view.toggleAttribute('data-covered', next === 'glass' || next === 'past')
-      }
-      const departure = Math.min(1, p * 1.32)
-      view.style.setProperty('--departure', String(departure))
-      view.style.setProperty('--crossing', String(Math.min(1, Math.max(0, (p - 0.415) / 0.295))))
-      view.toggleAttribute('data-departed', departure >= 0.34)
-    }
-    const update = () => {
-      if (!raf) raf = requestAnimationFrame(draw)
-    }
-    const resize = () => {
-      const height = hero.offsetHeight
-      length = Math.max(1, height - view.offsetHeight)
-      // At #work only the fixed navigation overlaps the introduction.
-      // Do not create its effects or run the shader behind that header.
-      const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
-      end = height - header - 1
-      last = -1
-      update()
-    }
-    const observer = new ResizeObserver(resize)
-    observer.observe(hero)
-    observer.observe(view)
-    window.addEventListener('scroll', update, { passive: true })
-    resize()
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', update)
-      cancelAnimationFrame(raf)
-      view.style.removeProperty('--crossing')
-      view.style.removeProperty('--departure')
-      view.removeAttribute('data-departed')
-      view.removeAttribute('data-covered')
-    }
-  }, [motion])
   return (
     <section id="intro" className="hero" aria-label={zh ? '簡介' : 'Introduction'}>
       <div className="hero-viewport" ref={stage}>

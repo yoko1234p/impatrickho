@@ -56,7 +56,7 @@ async function visit(path, ready, opening) {
   await tab.clock.install({ time: start })
   await tab.clock.pauseAt(new Date(+start + 10000))
   // Reproduce a cold connection in the recording. The loader still waits
-  // for the actual image decode and the site itself has no staging delay.
+  // for the actual image decode and the opening signet.
   if (opening)
     await tab.route('**/media/portrait.webp', async (route) => {
       await opening
@@ -83,13 +83,17 @@ async function visit(path, ready, opening) {
       for (const a of document.getAnimations()) {
         if (a.timeline !== document.timeline) continue
         if (!starts.has(a)) {
+          // Leave the signature and later chapter reveals parked until visible.
+          if (a.playState === 'paused') continue
           a.pause()
           starts.set(a, t)
         }
         a.currentTime = t - starts.get(a)
       }
-      const v = document.querySelector('.device-stage video')
-      if (!v || v.readyState < 2 || v.paused) return
+      const v = Array.from(document.querySelectorAll('.device-stage video, .desk-scene video')).find(
+        (video) => video.readyState >= 2 && !video.paused,
+      )
+      if (!v) return
       if (clip !== v) {
         clip = v
         begin = t
@@ -197,10 +201,10 @@ try {
     release = resolve
   })
   const home = (page = await visit('/?lang=zh', '.hero h1', opening))
-  await shot(0.85)
+  await shot(1.23)
   release()
   await home.waitForFunction(() => document.querySelector('#entry.unveiled'), null, { polling: 50 })
-  await shot(0.78)
+  await shot(0.96)
   note('撳一撳面頰，同 Patrick 打個招呼。')
   await shot(1.55)
   await tap('.cheek-hit.right')
@@ -223,11 +227,12 @@ try {
   await page.locator('.answer-links').waitFor()
   await shot(1.85)
   await tap('.assistant .minimise')
-  await scroll('#work', 1.37, 0.23)
-  await scroll('#work', 1.32, 0.46)
+  await scroll('#work', 1.47, 0.28)
+  await scroll('#work', 1.48, 0.49)
   await untilLive('.harbour-passage canvas[data-lit]')
-  await shot(1.85)
-  await scroll('#work', 1.87)
+  // Let the same automatic glide the visitor sees finish the move.
+  await shot(2.39)
+  await untilLive('.hero-viewport[data-past]')
   await screen('store')
   note('喺商品清單打開快速預覽，睇清楚細節就可以直接加入購物袋。', 6)
   await shot(10.68)
@@ -267,11 +272,11 @@ try {
   await shot(1.18)
   await tap('.project-detail .close')
   await scroll('#about', 1.9)
-  await shot(0.5)
-  note('去到書枱，眼鏡同貼紙都會保留。')
-  await tap('.study-switch')
-  await untilLive('.cameo .portrait.live')
-  await shot(0.98)
+  await untilLive('.desk-scene video[data-ready]')
+  note('夜深返到書枱，Patrick 正喺度測試螢幕取字工具。', 3.8)
+  await shot(3.95)
+  note('按 Control + Shift + 2 框住文字，返到原本個視窗就貼得。', 4)
+  await shot(4.12)
   await scroll('#experience', 1.8)
   await shot(1.28)
   note('向下揭頁，睇返喺每間公司負責嘅系統。', 4.8)

@@ -98,14 +98,14 @@
 .cheek-hit.right {
   left: 49.8%;
 }
-:is(.cameo, .cv-frame) .frames-hit {
+.cv-frame .frames-hit {
   left: 40%;
   width: 36%;
 }
-:is(.cameo, .cv-frame) .cheek-hit.left {
+.cv-frame .cheek-hit.left {
   left: 36%;
 }
-:is(.cameo, .cv-frame) .cheek-hit.right {
+.cv-frame .cheek-hit.right {
   left: 56%;
 }
 .face-label {
@@ -126,20 +126,6 @@
 .face-label.place-2 {
   left: 49.2%;
   top: 21.3%;
-}
-.cameo .face-label.place-0 {
-  left: 44%;
-  width: 8.2%;
-  top: 45%;
-}
-.cameo .face-label.place-1 {
-  left: 67%;
-  width: 5.4%;
-  top: 46%;
-}
-.cameo .face-label.place-2 {
-  left: 58.4%;
-  top: 21.9%;
 }
 .portrait.posed .place-0 {
   left: 30.9%;
@@ -184,7 +170,7 @@
   pointer-events: none;
 }
 /* Leave room for the raised hand without moving the hit targets. */
-.portrait ~ :is(.intro-copy, .autograph, .signed) {
+.portrait ~ :is(.intro-copy, .autograph) {
   transition:
     scale 0.32s var(--ease),
     translate 0.32s var(--ease);
@@ -193,7 +179,7 @@
   scale: 0.73;
   translate: max(-10.5vw, -8.8svh) 8%;
 }
-.portrait:is([data-greeting='photo'], .posed) ~ :is(.autograph, .signed) {
+.portrait:is([data-greeting='photo'], .posed) ~ .autograph {
   scale: 0.79;
   translate: -10% 0;
 }

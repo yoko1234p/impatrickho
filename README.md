@@ -12,11 +12,12 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 ```
 
 - Open `http://127.0.0.1:5176/` for English or `http://127.0.0.1:5176/?lang=zh` for Traditional Chinese. Sound starts off. The pause button and the system’s reduced motion preference suppress automatic motion.
-- The opening curtain tracks four milestones. They are the decoded harbour background, the decoded portrait, the mounted portfolio and the signature font. Failed assets settle their step too. Interaction dismisses the curtain, and a 3.5-second ceiling after mount covers stalled responses. Shared links and reduced motion skip it. The 3D portrait can arrive later.
-- Scroll past the Java and Dart pins to bring up the fluted glass. Select the down arrow to enter the theatre. A still image covers missing WebGL, shader failure and context loss. Direct film links skip this sequence.
+- A small entry script starts the curtain before React downloads. The progress bar tracks the harbour, portrait, mounted page and signature font. Each asset settles on success or failure. The monogram gets 1.12 seconds to draw on a warm cache. Pointer or keyboard input and scrolling skip the opening. After mount, stalled assets have 3.5 seconds to settle. A failed page import or a 14-second stall offers a reload and a PDF link. Direct chapter links and reduced motion skip the curtain.
+- The portrait holds for the first fifth of a screen. Continue down past the Java and Dart pins to the fluted glass. After a short pause on the title, the glass parts over the theatre and the first film starts. The arrow goes straight to the stage. A new gesture interrupts the glide and scrolling back up leaves the reader in control. A still covers missing WebGL, shader failure and context loss.
 - **Ask Patrick** stays at the bottom as the visitor scrolls. Try “What has Patrick built in Java?”, “the second one” or “點用螢幕取字？”. A project opens its film or case study. GitHub icons lead to public repositories. Escape minimises the conversation and the reset button clears it.
 - Tap either cheek to make Patrick lean back, grin and flash a peace sign, then sit straight again. Drag a cheek for a pinch, or tap the glasses to take them off or put them back on. The portrait only poses on cue and stays still as the visitor scrolls. Use Enter or Space on a focused control. Only product devices rotate. Drag them, use the arrow keys or press Home to reset their angle.
-- **Code stickers** accepts up to three language badges. Tap one to place or peel it, or drag it onto the forehead or a cheek. The link in the sheet finds matching work. **Meet Patrick** at the desk shows the same glasses and stickers. With reduced motion or without WebGL, a tap briefly shows a still of the same pose. Visitors can change glasses, place stickers and use the video timeline and chapters.
+- **Code stickers** accepts up to three language badges. Tap one to place or peel it, or drag it onto the forehead or a cheek. The link in the sheet finds matching work. With reduced motion or without WebGL, a tap briefly shows a still of the same pose. Visitors can change glasses, place stickers and use the video timeline and chapters.
+- **After hours** follows Patrick at his desk. The eight-second loop loads near the section, pauses offscreen or behind a dialog and offers manual play if autoplay is blocked. Reduced motion starts with a still. The nearby link opens the full text capture demo.
 - The swallow lands on the lapel, over the stage, among the language pins, on the index ribbon, at the desk, beside the career heading and on the seal. Click the seal to open the contact card.
 - The camera follows each film’s three steps. Dragging or using an arrow key takes over until the next selection. Home and the reset button bring the device back to a front view. Pausing motion leaves the video controls available.
 - In **Experience**, open an employer to see the role, highlights and related systems. The cover date follows the red bookmark. The compact layout keeps the dates on the pages.
@@ -34,11 +35,12 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 | Reel captions, SRT and WebVTT | `content/captions.ts` |
 | Published answers and bilingual aliases | `content/answers.ts` |
 | Sample products and post metrics shared by the films and interactive examples | `content/launch.ts` |
-| Loading sequence, chapter transitions and language pins | `components/entrance.ts`, `components/Hero.tsx`, `styles/transitions.css`, `components/Languages.tsx` |
+| Loading sequence, chapter transitions and language pins | `components/entrance.ts`, `components/usePassage.ts`, `components/Hero.tsx`, `styles/transitions.css`, `components/Languages.tsx` |
 | Fluted glass, product camera cues and the career book | `components/Harbour.tsx`, `components/scene/harbour.ts`, `components/scene/shots.ts`, `components/Career.tsx` |
 | Portrait, gaze, gestures, lighting, silk and device geometry | `components/scene/` |
 | Language badges and face placement | `content/stickers.ts`, `components/StickerBook.tsx`, `components/scene/decals.ts` |
 | Swallow flight and landing positions | `components/Journey.tsx`, `components/scene/swallow.ts`, `styles/journey.css` |
+| Studio loop, playback controls and text capture link | `components/Profile.tsx`, `styles/profile.css` |
 | Interactive examples | `components/demos/` and `components/Demo.tsx` |
 | Screen compositions and showreel | `studio/films/` |
 | Public fonts, QR, stills, films and downloadable résumés | `public/` |
@@ -53,11 +55,13 @@ The subtitle recording used the app’s interface and a sample clip processed by
 
 ## Local production files
 
-The private walkthrough in `studio/.private/Portfolio-tour.mp4` covers the portrait, gestures, sticker filters, portfolio Q&A, product devices, language pins, Omniwe POS, résumé and contact card. It uses the Chinese interface, a pointer highlight, a Chinese subtitle track and the existing soundtrack.
+The private walkthrough in `studio/.private/Portfolio-tour.mp4` covers the portrait, gestures, sticker filters, portfolio Q&A, product devices, language pins, Omniwe POS, the evening studio, résumé and contact card. It uses the Chinese interface, a pointer highlight, a Chinese subtitle track and the existing soundtrack.
 
 The two private `Patrick-Ho-Works-*.mp4` interview copies each play all 18 product films in full with chapter markers. The steps and captions are part of the picture, clear of the original UI. These silent copies work offline without a subtitle menu.
 
 The editable portrait and its facial expressions were modelled in Blender from Patrick’s photo and a stylised concept. The timing of the hand, grin and seated movement in `components/scene/photo.ts` follows his filmed gesture. The source video stays private. The web version uses a compressed GLB and custom shaders. The stage artwork and instrumental music were generated for this portfolio. The original selfie, source résumé, reference contacts, credentials and company source code do not belong in the site.
+
+The private studio scene is `studio/.private/Patrick-Ho-Atelier.blend`. Its camera, seated figure, fingers, code and monitor preview loop over frames 1–192 at 24 fps. The monitor links to `public/media/films/capture.mp4` by relative path. Keep that file in place when moving the Blender project. `studio/.private/Patrick-Ho-Atelier.py` builds the scene from the original portrait. The private interview copy is `studio/.private/Patrick-Ho-Atelier.mp4`. Only the two silent H.264 encodes and the WebP poster in `public/media/` ship with the site. The browser chooses one video when the scene approaches the viewport.
 
 Blender renders the gold PH signet from the same monogram as the website. Keep the editable file `studio/.private/Patrick-Ho-Signet.blend` and the 75-frame transparent ProRes clip `studio/images/native/signet.mov` with the other production inputs. The site reuses the small still `public/media/signet.avif` on the curtain, cover and visiting card. The reel includes the animated signet.
 
@@ -103,12 +107,12 @@ ENGINE=firefox npm run check
 
 With the same production preview open, `npm run tour -- --proof` in `studio/` renders a six-frame-per-second preview in `.cache/`. Run `npm run tour` to render the private 1600 × 1000 video at 30 fps using Chrome, WebGL2, FFmpeg and the existing soundtrack. Only a completed encode replaces the private copy.
 
-The audit checks public file types, potentially sensitive content, the portrait structure and credit, PDF links, film dimensions, durations, metadata, posters and the text and timing of each subtitle track. The browser suite covers the opening, project deep links, local Q&A, native caption playback, the portrait, sticker placement, keyboard access, motion preferences, search, employer links, film controls, failure recovery, mobile layouts, policy routes, the built résumé layout and PDF downloads. Chrome also runs touch gestures, the ten interactive examples and selected axe checks. Failure screenshots stay under the ignored `studio/.cache/`.
+The audit checks public file types, potentially sensitive content, the portrait structure and credit, PDF links, film dimensions, durations, metadata, posters and the text and timing of each subtitle track. The browser suite covers the opening, interrupted and automatic transitions, studio playback and retry, project deep links, local Q&A, native caption playback, the portrait, sticker placement, keyboard access, motion preferences, search, employer links, film controls, failure recovery, mobile layouts, policy routes, the built résumé layout and PDF downloads. Chrome also runs touch gestures, the ten interactive examples and selected axe checks. Failure screenshots stay under the ignored `studio/.cache/`.
 
 ## Hosting and privacy
 
 Publish only the `dist/` build on static hosting. Configure SPA rewrites for the routes above. On Vercel, `vercel.json` supplies these rewrites and response headers, including same-origin media restrictions. Other hosts need equivalent headers. The WebAssembly policy permits meshopt decoding. Keep `studio/` out of deployments.
 
-The public films include visible attribution and owner metadata. Public files can still be downloaded and playback can be recorded. Keep confidential material outside the public site or behind server-side authorisation. A public source repository also exposes the portfolio code committed to it.
+The product demos include visible attribution and owner metadata. Public files can still be downloaded and playback can be recorded. Keep confidential material outside the public site or behind server-side authorisation. A public source repository also exposes the portfolio code committed to it.
 
 The assistant answers on the visitor’s device. The browser keeps up to twelve exchanges in memory. It makes no network request for an answer. Both the widget and the compatible `/api/chat` route use the same public CV and project lookup. The route validates the conversation, ignores assistant-supplied facts and caps bursts per instance. No AI service credentials are needed. The optional border animation is loaded when the chat opens. The form works without it.

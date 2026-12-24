@@ -35,7 +35,7 @@ export function Career({ language, motion, select, showGroup }: CareerProps) {
       leaves.forEach((leaf, i) => {
         const y = positions[i]
         if (y < 0.46) active = i
-        const fold = Math.max(0, Math.min(1, (y - 0.63) / 0.365)).toFixed(4)
+        const fold = Math.max(0, Math.min(1, (y - 0.46) / 0.32)).toFixed(4)
         if (leaf.style.getPropertyValue('--fold') !== fold) leaf.style.setProperty('--fold', fold)
       })
       setReading(active)

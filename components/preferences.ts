@@ -51,14 +51,15 @@ export function useMotion() {
     if (!intro) return
     const delta = intro.offsetHeight - height
     if (!delta) return
+    // While the glass parts the showroom is already pinned to the header.
+    // Use the actual fragment destination when removing that translation.
+    const pinned = !motion && document.querySelector('#work[data-docking]')
+    if (pinned) {
+      pinned.scrollIntoView({ behavior: 'instant' })
+      return
+    }
     const reading = height - y <= innerHeight * 0.55
-    const atGlass = intro.querySelector('[data-covered]') !== null
-    const work =
-      intro.offsetHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
-    // Keep a partly scrolled portrait in view. If the current glass title
-    // disappears, its natural destination is the start of the work section.
-    const top = reading ? y + delta : !motion && atGlass ? work : 0
-    window.scrollTo({ top, behavior: 'instant' })
+    window.scrollTo({ top: reading ? y + delta : 0, behavior: 'instant' })
   }, [motion])
   return { motion, toggleMotion: () => setMotion((value) => !value) }
 }

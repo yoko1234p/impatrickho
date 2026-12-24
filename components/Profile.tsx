@@ -1,45 +1,145 @@
-import { useEffect, useState } from 'react'
-import { ArrowUp, ArrowUpRight, Check, Command, Copy, IdCard, MessageCircle, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUp, ArrowUpRight, Check, Command, Copy, IdCard, MessageCircle, Pause, Play } from 'lucide-react'
 import { education, profile } from '../constants'
-import type { Language } from '../content/projects'
+import { films, type Language } from '../content/projects'
+import type { Selection } from './ProjectIndex'
 import { Perch } from './Journey'
-import { Portrait, type PortraitProps } from './Portrait'
 import '../styles/profile.css'
 
-export function Biography({ language, paused, motion, appearance, toggleGlasses }: PortraitProps) {
+const studioAutoplayThreshold = 0.28
+
+type StudioProps = { language: Language; paused: boolean; motion: boolean }
+
+function Atelier({ language, motion, paused }: StudioProps) {
+  const shot = useRef<HTMLDivElement>(null)
+  const film = useRef<HTMLVideoElement>(null)
+  const [source, setSource] = useState<string>()
+  const [visible, setVisible] = useState(0)
+  const [frameReady, setFrameReady] = useState(false)
+  const [manual, setManual] = useState<boolean>()
+  const play = visible > 0 && (manual ?? (motion && visible >= studioAutoplayThreshold))
   const zh = language === 'zh'
-  const [showFace, setShowFace] = useState(false)
+
+  useEffect(() => {
+    // A manual play is local to this shot. Changing the site-wide motion
+    // preference takes precedence again.
+    setManual(undefined)
+    if (!motion) setFrameReady(false)
+  }, [motion])
+
+  useEffect(() => {
+    const frame = shot.current!
+    let ratio = 0
+    const sync = () => setVisible(document.hidden ? 0 : ratio)
+    const approach = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        // Pick an encode once on approach so rotation doesn't restart the shot.
+        setSource(entry.boundingClientRect.width <= 540 ? '/media/study-mobile.mp4' : '/media/study.mp4')
+        approach.disconnect()
+      },
+      { rootMargin: '320px 0px' },
+    )
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        ratio = entry.isIntersecting ? entry.intersectionRatio : 0
+        sync()
+      },
+      { threshold: [0, 0.001, studioAutoplayThreshold] },
+    )
+    approach.observe(frame)
+    watch.observe(frame)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      approach.disconnect()
+      watch.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [])
+
+  useEffect(() => {
+    const video = film.current
+    if (!video || !play || paused) return
+    let cancelled = false
+    void video.play().catch(() => {
+      if (!cancelled) setManual(false)
+    })
+    return () => {
+      cancelled = true
+      video.pause()
+    }
+  }, [source, paused, play])
+
+  return (
+    <div className="about-image">
+      <div className="desk-scene" ref={shot}>
+        <div className="desk-picture">
+          <img
+            loading="lazy"
+            src="/media/study.webp"
+            width={1392}
+            height={1160}
+            alt={
+              zh
+                ? '夜晚，Patrick 喺維港旁嘅書房打字，測試螢幕取字工具。'
+                : 'Patrick typing and testing a text capture tool at his desk overlooking Victoria Harbour.'
+            }
+          />
+          {source && (motion || manual !== undefined) && (
+            <video
+              ref={film}
+              muted
+              loop
+              playsInline
+              disablePictureInPicture
+              preload="auto"
+              aria-hidden="true"
+              src={source}
+              data-ready={frameReady || undefined}
+              onPlaying={() => setFrameReady(true)}
+              onError={() => {
+                setFrameReady(false)
+                setManual(false)
+              }}
+            />
+          )}
+        </div>
+        {source && (
+          <button
+            type="button"
+            className="desk-play"
+            data-stopped={!play || undefined}
+            aria-label={
+              play
+                ? zh
+                  ? '暫停工作室動畫'
+                  : 'Pause studio animation'
+                : zh
+                  ? '播放工作室動畫'
+                  : 'Play studio animation'
+            }
+            onClick={() => {
+              if (film.current?.error) film.current.load()
+              setManual(!play)
+            }}
+          >
+            {!play ? <Play size={15} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+          </button>
+        )}
+        <Perch place="desk" />
+      </div>
+    </div>
+  )
+}
+
+const capture = films.find((film) => film.id === 'capture')!
+
+export function Biography({ select, ...props }: StudioProps & Selection) {
+  const { language } = props
+  const zh = language === 'zh'
   return (
     <section className="biography" id="about" aria-labelledby="about-title">
-      <div className="about-image" data-view={showFace ? 'portrait' : 'studio'}>
-        <img className="study" loading="lazy" src="/media/study.webp" alt="" />
-        <div className="lamp" aria-hidden="true" />
-        <Perch place="desk" />
-        {showFace && (
-          <div className="cameo">
-            <div className="inlay" aria-hidden="true">
-              <img loading="lazy" src="/media/harbour.webp" alt="" />
-            </div>
-            <Portrait
-              language={language}
-              motion={motion}
-              paused={paused}
-              appearance={appearance}
-              toggleGlasses={toggleGlasses}
-              profile
-            />
-            <div aria-hidden="true" className="signed">
-              {profile.name}
-            </div>
-          </div>
-        )}
-        <button type="button" onClick={() => setShowFace(!showFace)} className="study-switch">
-          <span aria-hidden="true">
-            <Plus size={17} />
-          </span>
-          {showFace ? (zh ? '返回工作室' : 'Back to the desk') : zh ? '見吓我' : 'Meet Patrick'}
-        </button>
-      </div>
+      <Atelier {...props} />
       <div className="about-text" data-reveal="">
         <div className="act">{zh ? '第三幕　夜深以後' : 'III　After hours'}</div>
         <h2 className="section-heading" id="about-title">
@@ -51,6 +151,18 @@ export function Biography({ language, paused, motion, appearance, toggleGlasses 
             ? '有時我只係想抄低一張相入面嘅幾個字。以前要逐隻打，而家按快捷鍵、框住嗰行字，返到原本個視窗就貼得。放工後我鍾意寫呢類慳到幾步嘅 Mac 小工具。'
             : 'I used to retype lines of text from screenshots. Now I press a shortcut, drag over the words and paste them into the document I was already working on. Those little interruptions are often where my after-hours Mac projects start.'}
         </p>
+        <a
+          className="underlink capture-link"
+          href={'#work/' + capture.id}
+          onClick={(event) => {
+            if (event.button || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+            // A visitor who has scrolled down from this film already has its hash.
+            event.preventDefault()
+            select(capture)
+          }}
+        >
+          {zh ? '睇螢幕取字示範' : 'Watch the text capture demo'} <ArrowUpRight size={16} />
+        </a>
         <div className="education">
           <h3 className="kicker">{zh ? '學歷' : 'Education'}</h3>
           {education.map((item) => (

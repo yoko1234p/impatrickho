@@ -5,6 +5,7 @@ import { Hero, Navigation, useMusic } from './components/Hero'
 import { useLanguage, useMotion } from './components/preferences'
 import { Languages, DartExperience } from './components/Languages'
 import { Work } from './components/Work'
+import { usePassage } from './components/usePassage'
 import { Catalog, Directory, ProjectDetail } from './components/ProjectIndex'
 import { blankLabels, stickers, type Appearance } from './content/stickers'
 import { Assistant } from './components/AIChatWidget'
@@ -68,6 +69,7 @@ export default function App() {
   const zh = language === 'zh'
   const paused = !!layer
   const audio = useMusic(paused)
+  const passage = usePassage(options.motion, paused)
   function close() {
     if (layer === 'details' && !hasFilm(detail) && projectFromHash() === detail)
       history.replaceState(null, '', lastHash.current || location.pathname + location.search)
@@ -95,8 +97,19 @@ export default function App() {
       if (isCase) setDetail(selected)
       setLayer(isCase ? 'details' : undefined)
       const section = selected ? (isCase ? 'directory' : 'work') : location.hash.slice(1)
-      if (section && (initial || selected))
-        document.getElementById(section)?.scrollIntoView({ behavior: 'instant' })
+      if (!section || (!initial && !selected)) return
+      const target = document.getElementById(section)
+      if (!target) return
+      target.scrollIntoView({ behavior: 'instant' })
+      // The directory can reflow when the display fonts arrive. Only realign
+      // an initial chapter link while the visitor is still where we left them.
+      if (initial && !selected && document.fonts.status === 'loading') {
+        const position = scrollY
+        void document.fonts.ready.then(() => {
+          if (target.isConnected && location.hash === '#' + section && scrollY === position)
+            target.scrollIntoView({ behavior: 'instant' })
+        })
+      }
     }
     route(true)
     const update = () => route(false)
@@ -117,7 +130,7 @@ export default function App() {
             reveal.unobserve(entry.target)
           }
       },
-      { threshold: 0.08 },
+      { rootMargin: `0px 0px -${Math.min(182, Math.round(innerHeight * 0.22))}px` },
     )
     document.querySelectorAll('[data-reveal]').forEach((el) => reveal.observe(el))
     return () => {
@@ -167,6 +180,7 @@ export default function App() {
       />
       <main>
         <Hero
+          passage={passage}
           language={language}
           audio={audio}
           {...options}
@@ -182,6 +196,7 @@ export default function App() {
           motion={options.motion}
           project={project}
           paused={paused}
+          behindGlass={options.motion && passage.scene === 'glass'}
           select={(next) => select(next, true)}
           catalog={() => catalog()}
           tryDemo={() => setLayer('demo')}
@@ -198,13 +213,7 @@ export default function App() {
           select={select}
           catalog={() => catalog()}
         />
-        <Biography
-          appearance={appearance}
-          toggleGlasses={toggleGlasses}
-          language={language}
-          paused={paused}
-          motion={options.motion}
-        />
+        <Biography language={language} paused={paused} motion={options.motion} select={select} />
         <Career motion={options.motion} language={language} showGroup={showGroup} select={select} />
       </main>
       <Contact

@@ -94,15 +94,10 @@
   font-size: 12px;
 }
 [data-perch='desk'] {
-  left: 29%;
-  top: 41%;
-  width: 22%;
+  left: 89%;
+  top: 33.8%;
+  width: 12.2%;
   z-index: 2;
-}
-[data-view='portrait'] [data-perch='desk'] {
-  left: 18%;
-  top: 24%;
-  width: 19%;
 }
 [data-perch='career'] {
   right: clamp(111px, 11.3vw, 203px);

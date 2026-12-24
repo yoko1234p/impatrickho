@@ -33,7 +33,8 @@
   width: 100%;
   text-align: center;
   translate: 0 calc(-50% + 9svh * (1 - var(--inscription)));
-  opacity: var(--inscription);
+  opacity: calc(var(--inscription) * clamp(0, 1 - var(--part) * 4.2, 1));
+  scale: calc(1 + var(--part) * 0.3);
   display: grid;
   justify-items: center;
   pointer-events: none;
@@ -103,16 +104,66 @@
 .harbour-continue:is(:hover, :focus-visible) svg {
   transform: translateY(3px);
 }
-[data-covered] .harbour-passage {
-  pointer-events: auto;
-  mask-image: none;
+/* Once the portrait is covered, keep the glass in the viewport above
+   the real stage. The aperture opens from the axis of the two curtains. */
+main:has(> .hero) {
+  background: #15070b;
 }
-[data-covered] .harbour-continue {
-  visibility: visible;
+.hero:has([data-covered]:not([data-past])) {
+  background: transparent;
+  z-index: 2;
+  pointer-events: none;
 }
-.hero-viewport[data-covered]
-  > :is(.hero-foot, .portrait, .silk, .vignette, .footlights, .veranda, .passing-pins) {
+.hero-viewport[data-covered] > :not(.harbour-passage, .intro-copy),
+.hero-viewport[data-past] .harbour-passage {
   visibility: hidden;
+}
+[data-covered]:not([data-past]) .harbour-passage {
+  --gap: calc(var(--part) * 76% - 18%);
+  position: fixed;
+  pointer-events: auto;
+  mask-size: 100% 100%;
+  mask-position: center;
+  /* Two overlapping halves stay opaque while the title clears. */
+  --edge: black calc(50% - var(--gap) - 5%), transparent calc(50% - var(--gap));
+  mask-image: linear-gradient(to right, var(--edge)), linear-gradient(to left, var(--edge));
+}
+[data-parting] .harbour-passage {
+  /* Pointer hit testing ignores CSS masks. Keep the opening itself usable. */
+  clip-path: polygon(
+    0 0,
+    calc(50% - max(0%, var(--gap))) 0,
+    calc(50% - max(0%, var(--gap))) 100%,
+    calc(50% + max(0%, var(--gap))) 100%,
+    calc(50% + max(0%, var(--gap))) 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+[data-covered] .harbour-passage::before,
+[data-covered] .harbour-passage::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(50% - var(--gap) - 4.5%);
+  height: 100%;
+  width: 1px;
+  background: linear-gradient(transparent, #ffdcab 53%, #b96828 84%, transparent);
+  box-shadow: 0 0 10px 2px #ffc77c8a;
+  opacity: clamp(0, (var(--part) - 0.2) * 12, 0.78);
+  pointer-events: none;
+}
+[data-covered] .harbour-passage::after {
+  left: calc(50% + var(--gap) + 4.5%);
+}
+[data-covered] .harbour-passage canvas {
+  scale: calc(1 + var(--part) * 0.48);
+}
+[data-covered]:not([data-past], [data-parting]) .harbour-continue {
+  visibility: visible;
+  opacity: clamp(0, 1 - var(--part) * 7, 1);
 }
 @media (max-width: 540px) {
   .harbour-inscription {

@@ -129,6 +129,7 @@ for (const name of files) {
     }
   }
 }
+const loops = ['study', 'study-mobile']
 const unique = new Set(projects.map((p) => p.id))
 assert.equal(unique.size, projects.length, 'Project IDs must be unique')
 assert.ok(files.includes('media/patrick.glb'))
@@ -158,7 +159,7 @@ for (const name of stickers)
     'Empty sticker filter ' + name,
   )
 assert.ok(['pos', 'crm'].every((id) => employerExamples('Omniwe').some((p) => p.id === id)))
-assert.equal(files.filter((name) => name.endsWith('.mp4')).length, films.length + 1)
+assert.equal(files.filter((name) => name.endsWith('.mp4')).length, films.length + 1 + loops.length)
 assert.deepEqual(
   ['company', 'personal', 'study'].map((c) => projects.filter((p) => p.collection === c).length),
   [20, 13, 2],
@@ -200,21 +201,40 @@ for (const p of projects) {
   if (!p.footage) assert.ok(!files.includes('media/films/' + p.id + '.webp'))
 }
 for (const id of ['pos', 'crm']) assert.equal(projects.find((p) => p.id === id)?.company, 'Omniwe')
-for (const id of [...films.map((p) => p.id), 'reel']) {
-  const project = films.find((p) => p.id === id)
-  const path = join(build, 'media', 'films', id + '.mp4')
-  const { streams } = JSON.parse(
+function inspectFilm(path, poster = path.replace(/\.mp4$/, '.webp')) {
+  const data = readFileSync(path)
+  assert.ok(
+    data.indexOf('moov') >= 0 && data.indexOf('moov') < data.indexOf('mdat'),
+    'Missing fast-start metadata on ' + path,
+  )
+  assert.ok(data.includes(profile.name), 'Missing owner metadata in ' + path)
+  assert.ok(statSync(poster).size > 0)
+  return JSON.parse(
     run(
       'ffprobe',
       '-v',
       'error',
       '-show_entries',
-      'stream=codec_name,duration,width,height:stream_tags=language',
+      'stream=codec_name,duration,width,height,nb_frames,pix_fmt:stream_tags=language',
       '-of',
       'json',
       path,
     ),
-  )
+  ).streams
+}
+for (const name of loops) {
+  const studio = inspectFilm(join(build, 'media', name + '.mp4'), join(build, 'media', 'study.webp'))
+  assert.equal(studio.length, 1, 'The studio loop should be silent')
+  assert.equal(studio[0].codec_name, 'h264')
+  assert.equal(studio[0].pix_fmt, 'yuv420p')
+  assert.equal(studio[0].width * 5, studio[0].height * 6)
+  assert.equal(Number(studio[0].duration), 8)
+  assert.equal(Number(studio[0].nb_frames), 192)
+}
+for (const id of [...films.map((p) => p.id), 'reel']) {
+  const project = films.find((p) => p.id === id)
+  const path = join(build, 'media', 'films', id + '.mp4')
+  const streams = inspectFilm(path)
   const [width, height] = project ? frames[project.device] : [1600, 900]
   const scale = project?.device === 'phone' ? 2 : 1
   assert.equal(streams[0].codec_name, 'h264', id)
@@ -234,21 +254,14 @@ for (const id of [...films.map((p) => p.id), 'reel']) {
     const srt = run('ffmpeg', '-v', 'error', '-i', path, '-map', '0:s:' + index, '-f', 'srt', '-')
     assert.equal(srt.trim(), subtitleFile(id, lang, 'srt').trim(), id + ' ' + lang + ' subtitles out of date')
   }
-  const data = readFileSync(path)
-  assert.ok(
-    data.indexOf('moov') >= 0 && data.indexOf('moov') < data.indexOf('mdat'),
-    'Missing fast-start metadata on ' + id,
-  )
-  assert.ok(data.includes(profile.name), 'Missing owner metadata in ' + id)
-  assert.ok(statSync(path.replace(/\.mp4$/, '.webp')).size > 0)
 }
 assert.equal(files.filter((name) => name.endsWith('.pdf')).length, 2)
 console.log(
   'Checked',
   files.length,
   'build files, including both public résumés and',
-  films.length + 1,
-  'films.',
+  films.length + 1 + loops.length,
+  'video files including both studio encodes.',
   projects.length,
   'project records.',
 )

@@ -748,14 +748,31 @@ async function transitions(page) {
     await hold
     return route.continue()
   })
+  let waiting
   try {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(() => document.querySelector('#entry:not([hidden]) progress')?.value === 3)
-    assert.equal(await page.locator('#entry').isVisible(), true)
+    // Sample the curtain and signature in one frame. The recovery timer
+    // can otherwise expire between two browser round trips.
+    waiting = await page.waitForFunction(() => {
+      const bar = document.querySelector('#entry:not([hidden]) progress')
+      if (bar?.value !== 3) return false
+      return {
+        visible: bar.getBoundingClientRect().width > 0 && getComputedStyle(bar).visibility === 'visible',
+        signature: getComputedStyle(document.querySelector('.hero h1 span')).animationPlayState,
+      }
+    })
   } finally {
     release()
   }
+  assert.deepEqual(await waiting.jsonValue(), { visible: true, signature: 'paused' })
   await page.locator('#entry').waitFor({ state: 'hidden' })
+  // Even a warm cache gives the seal time to draw before revealing the signature.
+  const [ready, opened] = await page.evaluate(() =>
+    ['patrick-opening-ready', 'patrick-unveil'].map(
+      (name) => performance.getEntriesByName(name)[0]?.startTime,
+    ),
+  )
+  assert.ok(opened >= ready && opened >= 1100, 'The curtain skipped the monogram or a loading milestone')
   // An impatient visitor can hit pause as the curtain starts to part.
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.locator('.motion-toggle').click()
@@ -763,13 +780,19 @@ async function transitions(page) {
   await page.locator('#entry').waitFor({ state: 'hidden' })
   await page.locator('.motion-toggle').click()
   await page.locator('html[data-motion="on"]').waitFor()
-  await page.evaluate(() => scrollTo({ top: innerHeight * 0.48, behavior: 'instant' }))
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.12, behavior: 'instant' }))
+  await page.waitForFunction(() => document.querySelector('.journey canvas')?.dataset.stop === 'lapel')
+  assert.equal(await page.locator('.passing-pins, .harbour-passage').count(), 0)
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.65, behavior: 'instant' }))
   await page.locator('.passing-pins').waitFor()
   await page.waitForFunction(
     () => Number(getComputedStyle(document.querySelector('.passing-pins')).opacity) > 0.9,
   )
-  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }))
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.12, behavior: 'instant' }))
   const glass = page.locator('.harbour-passage canvas')
+  // Keep control of the title while checking the warmed stage.
+  await page.locator('.hero-viewport[data-covered]').waitFor()
+  await page.keyboard.press('Shift')
   // The shader may already be warm behind the pins. Wait for the scroll
   // handler to reveal the title before checking its final opacity.
   await page.waitForSelector(
@@ -782,7 +805,63 @@ async function transitions(page) {
   assert.equal(await page.locator('.hero .cheek-hit.left').isVisible(), false)
   if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))))
     assert.equal(await glass.getAttribute('data-lit'), '')
-  await page.locator('.harbour-continue').press('Enter')
+  await page.waitForTimeout(1100)
+  assert.ok(
+    Math.abs(await page.evaluate(() => scrollY - innerHeight * 1.12)) < 2,
+    'New input did not stop the glide',
+  )
+  assert.equal(await page.locator('.device-stage video').evaluate((v) => v.currentTime), 0)
+  // A scrollbar or accessibility jump during the glide has no wheel event.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.2, behavior: 'instant' }))
+  await page.waitForFunction(() => {
+    if (scrollY < innerHeight * 1.58) return false
+    scrollTo({ top: innerHeight * 1.08, behavior: 'instant' })
+    return true
+  })
+  await page.waitForTimeout(550)
+  assert.ok(
+    Math.abs(await page.evaluate(() => scrollY - innerHeight * 1.08)) < 2,
+    'The glide overrode an external scroll',
+  )
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.2, behavior: 'instant' }))
+  await page.waitForFunction(() => document.querySelector('.hero-viewport[data-past]'))
+  assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 70) < 2)
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  // Activating a chapter without a focus event should also finish the reveal.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 2.12, behavior: 'instant' }))
+  await page
+    .locator('#work[data-docking] .chapters button')
+    .nth(1)
+    .evaluate((button) => button.click())
+  await page.waitForFunction(() => {
+    const film = document.querySelector('.device-stage video')
+    return (
+      !document.getElementById('work').hasAttribute('data-docking') && !film.paused && film.currentTime >= 4
+    )
+  })
+  // Reducing motion while both scenes overlap must keep the visible stage in place.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.95, behavior: 'instant' }))
+  await page.locator('#work[data-docking]').waitFor()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('html[data-motion=off] #work:not([data-docking])').waitFor()
+  assert.ok(Math.abs((await page.locator('.showroom').boundingBox()).y - 70) < 2)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('html[data-motion=on] .hero-viewport[data-past]').waitFor({ state: 'attached' })
+  assert.ok(Math.abs((await page.locator('.showroom').boundingBox()).y - 70) < 2)
+  // On return the two layers must share the viewport, with no snap back down.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.68, behavior: 'instant' }))
+  await page.locator('#work[data-docking]').waitFor()
+  assert.ok(Math.abs((await page.locator('.harbour-passage').boundingBox()).y) < 2)
+  assert.ok(Math.abs((await page.locator('.showroom').boundingBox()).y - 70) < 3)
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.12, behavior: 'instant' }))
+  const arrow = page.locator('.harbour-continue')
+  await arrow.waitFor()
+  await page.waitForTimeout(1100)
+  assert.ok(
+    Math.abs(await page.evaluate(() => scrollY - innerHeight * 1.12)) < 2,
+    'Upward scroll was overridden',
+  )
+  await arrow.press('Enter')
   await page.waitForURL('**/#work')
   await page.waitForFunction(
     () => Math.abs(document.getElementById('work').getBoundingClientRect().top - 70) < 3,
@@ -938,17 +1017,72 @@ async function curtain(page) {
     'Hero left a gap above the theatre',
   )
   await page.locator('#about').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
-  await click(page, '.study-switch')
-  if (await face.count()) {
-    await page.waitForSelector('.cameo .portrait.live')
-    assert.equal(await page.locator('.cameo .frames-hit').getAttribute('aria-label'), 'Put glasses on')
-  }
+  assert.equal(await page.locator('#about .portrait, .study-switch').count(), 0)
+  const studio = page.locator('#about video')
+  await page.waitForFunction(() => document.querySelector('#about video')?.currentTime > 0.1)
+  assert.equal(await studio.getAttribute('src'), '/media/study.mp4')
+  assert.equal(
+    await studio.evaluate((v) => v.muted && v.hasAttribute('playsinline') && v.loop && !v.paused),
+    true,
+  )
+  // A partly visible shot waits for a deliberate play, even if the pause
+  // button would still be visible near the bottom of the frame.
+  await studio.evaluate((v) => {
+    const box = v.getBoundingClientRect()
+    scrollTo({ top: scrollY + box.top + box.height * 0.76, behavior: 'instant' })
+  })
+  await page.waitForFunction(() => document.querySelector('#about video').paused)
+  await page.getByRole('button', { name: 'Play studio animation' }).evaluate((button) => button.click())
+  await page.waitForFunction(() => !document.querySelector('#about video').paused)
+  await page.locator('#about').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
+  await page.locator('.desk-play').press('Space')
+  await page.waitForFunction(() => document.querySelector('#about video').paused)
+  await page.locator('.desk-play').press('Enter')
+  await page.waitForFunction(() => !document.querySelector('#about video').paused)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForSelector('html[data-motion=off]')
   await page.waitForSelector('.portrait.live', { state: 'detached' })
   if ((await page.locator('.hero .frames-hit').getAttribute('aria-label')) === 'Put glasses on')
-    await page.waitForSelector('.cameo .portrait-still[src$="-bare.webp"]', { state: 'attached' })
+    await page.waitForSelector('.hero .portrait-still[src$="-bare.webp"]', { state: 'attached' })
+  await studio.waitFor({ state: 'detached' })
+  await page.locator('.desk-scene img').waitFor()
+  await page.getByRole('button', { name: 'Play studio animation' }).click()
+  await page.waitForFunction(() => document.querySelector('#about video')?.currentTime > 0.1)
+  assert.equal(await page.locator('html').getAttribute('data-motion'), 'off')
+  await click(page, '.capture-link')
+  await page.waitForURL('**/#work/capture')
+  await page.locator('#work .exhibit-title').filter({ hasText: 'capture' }).waitFor()
+  await page.locator('#work-heading:focus').waitFor()
+  await page.locator('#about').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await page.locator('.capture-link').press('Enter')
+  await page.locator('#work-heading:focus').waitFor()
+  assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 70) < 2)
   assert.equal(await page.locator('.silk').count(), 0)
+  await noOverflow(page)
+}
+
+async function studioVisit(page) {
+  let unavailable = true
+  await page.route('**/media/study-mobile.mp4', (route) => (unavailable ? route.abort() : route.continue()))
+  await page.goto('/?lang=zh#about')
+  const photo = page.locator('.desk-scene img')
+  await page.waitForFunction(() => document.querySelector('.desk-scene img')?.naturalWidth > 0)
+  assert.equal(await page.locator('#entry').isVisible(), false)
+  const retry = page.getByRole('button', { name: '播放工作室動畫' })
+  await retry.waitFor()
+  assert.equal(await photo.isVisible(), true)
+  unavailable = false
+  await retry.click()
+  await page.waitForFunction(() => document.querySelector('.desk-scene video')?.currentTime > 0.15)
+  assert.equal(await page.locator('#about video').getAttribute('src'), '/media/study-mobile.mp4')
+  await page.evaluate(() => document.fonts.ready)
+  const box = await photo.boundingBox()
+  assert.ok(box.x >= -1 && box.x + box.width <= page.viewportSize().width + 1)
+  assert.ok(Math.abs(box.y - 62) < 2, 'The header clipped the studio after loading the fonts')
+  await page.locator('#experience').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }))
+  await page.waitForFunction(() => document.querySelector('.desk-scene video').paused)
+  await page.locator('#about').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }))
+  await page.waitForFunction(() => !document.querySelector('.desk-scene video').paused)
   await noOverflow(page)
 }
 
@@ -1132,6 +1266,7 @@ try {
   browser = await browsers[engine].launch(options)
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
+  await scenario('studio playback and retry', mobile, true, studioVisit)
   await scenario('reading the career book', desktop, true, ledger)
   await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)
   await scenario('bounded chat and project jump', mobile, true, chat)

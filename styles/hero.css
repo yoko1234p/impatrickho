@@ -271,11 +271,12 @@
 [data-motion='on'] .hero:after {
   content: '';
   display: block;
-  height: 116svh;
+  height: 134svh;
 }
 .hero-viewport {
   --departure: 0;
   --crossing: 0;
+  --part: 0;
   position: sticky;
   top: 0;
   overflow: clip;
@@ -347,6 +348,10 @@
   }
 }
 
+/* Let the signature, portrait and skyline play in view, even on a slow connection. */
+body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-copy *, .glass-surface) {
+  animation-play-state: paused;
+}
 .hero .portrait {
   top: 8%;
   height: 96%;

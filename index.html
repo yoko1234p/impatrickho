@@ -23,6 +23,20 @@
         background: #24030a;
         color: #f5dbaf;
       }
+      #connection {
+        text-align: center;
+        padding: 24vh 24px;
+      }
+      #connection button {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        border: 0;
+        padding: 12px;
+        background: transparent;
+        text-decoration: underline;
+      }
+      #connection a,
       noscript a {
         color: inherit;
       }
@@ -79,6 +93,9 @@
         letter-spacing: 0.31em;
         text-transform: uppercase;
       }
+      #entry[data-waiting] .seal-mark {
+        display: none;
+      }
       #entry .seal-mark::before {
         content: '';
         position: absolute;
@@ -115,10 +132,7 @@
         z-index: 1;
         background: url('/media/signet.avif') center/contain no-repeat;
         filter: drop-shadow(0 7px 7px #1e010b8f);
-        animation: strike 0.58s cubic-bezier(0.31, 0, 0.21, 1) both;
-      }
-      #entry.unveiled .initials::before {
-        animation-duration: 0.25s;
+        animation: strike 0.92s cubic-bezier(0.31, 0, 0.21, 1) both;
       }
       @keyframes strike {
         0%,
@@ -136,7 +150,7 @@
       }
       #entry .initials svg {
         stroke-dasharray: 1;
-        animation: trace-gold 0.49s cubic-bezier(0.34, 0.05, 0.24, 1) both;
+        animation: trace-gold 0.75s cubic-bezier(0.34, 0.05, 0.24, 1) both;
         filter: drop-shadow(0 0 3px #ffc27691);
       }
       #entry .initials::after {
@@ -145,7 +159,7 @@
         background: linear-gradient(109deg, #aa6e3a, #ffdfa1 23%, #fff8ea 48%, #db9a50 65%, #fff0c8);
         background-size: 230% 100%;
         animation:
-          gild 0.48s ease-out both,
+          gild 0.79s ease-out both,
           glint 2.7s ease-in-out infinite alternate;
       }
       #entry.unveiled .initials::after {
@@ -212,14 +226,21 @@
       }
       #entry.unveiled {
         visibility: hidden;
-        animation: depart 0.61s both;
+        animation: depart 0.86s both;
       }
       #entry.unveiled .seal-mark {
-        animation: fade-seal 0.21s 0.066s ease-in both;
+        animation: fade-seal 0.31s 0.08s ease-in both;
       }
       #entry.unveiled::before,
       #entry.unveiled::after {
-        animation: part 0.59s cubic-bezier(0.74, 0.01, 0.18, 1) both;
+        animation: part 0.84s cubic-bezier(0.74, 0.01, 0.18, 1) both;
+      }
+      #entry.skipped,
+      #entry.skipped::before,
+      #entry.skipped::after,
+      #entry.skipped .seal-mark {
+        animation-duration: 0.22s;
+        animation-delay: 0s;
       }
       @keyframes thread-turn {
         to {
@@ -272,6 +293,15 @@
         <span>Hong Kong</span>
         <progress max="4" value="0" aria-label="Loading portfolio"></progress>
       </div>
+    </div>
+    <div id="connection" hidden>
+      <h1>Patrick Ho</h1>
+      <p>
+        <button type="button">Retry <span lang="zh-HK">重試</span></button>
+      </p>
+      <p>
+        <a href="/Patrick-Ho-CV.pdf">English CV</a>　<a lang="zh-HK" href="/Patrick-Ho-CV-zh.pdf">中文履歷</a>
+      </p>
     </div>
     <div id="root"></div>
     <noscript

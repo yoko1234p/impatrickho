@@ -1,16 +1,13 @@
-// Start just the opening scene while the portfolio module is in flight.
-// The model upgrades an interactive still, so it never gates access to the CV.
+// The first painted frame starts the monogram. Asset readiness and the time
+// it takes to draw it are independent, including on a warm cache.
 export function startEntrance() {
-  // Shared project and CV links go straight to their own section.
   if (location.hash && location.hash !== '#intro') return
   const curtain = document.getElementById('entry')!
   const progress = curtain.querySelector('progress')!
-  const show = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (show) curtain.hidden = false
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const shortName = new URLSearchParams(location.search).get('lang')
   try {
-    const zh = shortName === 'zh' || (!shortName && localStorage.getItem('ph-language') === 'zh')
-    if (zh) {
+    if (shortName === 'zh' || (!shortName && localStorage.getItem('ph-language') === 'zh')) {
       curtain.lang = 'zh-HK'
       curtain.querySelector('span')!.textContent = '維港夜幕'
       progress.setAttribute('aria-label', '載入作品集')
@@ -19,35 +16,77 @@ export function startEntrance() {
     /* Storage may be unavailable. */
   }
 
-  const background = matchMedia('(max-aspect-ratio: 9/10)').matches ? 'terrace' : 'veranda'
-  let done = false
-  let mounted = false
   const events = new AbortController()
-  const dismiss = () => {
-    if (done) return
-    done = true
+  const { signal } = events
+  let drawn = false
+  let ready = false
+  let mounted = false
+  let skipped = false
+  let limit = 0
+  let hold = 0
+  const open = () => {
+    if (signal.aborted || !mounted || !(skipped || (drawn && ready))) return
     events.abort()
-    if (!show) return
-    performance.mark('patrick-opening-ready')
+    clearTimeout(hold)
+    clearTimeout(limit)
+    if (curtain.hidden || reduce.matches || !curtain.isConnected) {
+      curtain.remove()
+      return
+    }
+    performance.mark('patrick-unveil')
+    if (skipped) curtain.classList.add('skipped')
     curtain.classList.add('unveiled')
-    // Pausing motion during the parting animation must not leave the curtains in front.
     const remove = (event: AnimationEvent) => {
       if (event.animationName === 'depart') curtain.remove()
     }
     curtain.addEventListener('animationend', remove)
     curtain.addEventListener('animationcancel', remove)
   }
-  const tick = () => {
-    if (done) return
-    progress.value++
-    if (progress.value === progress.max) dismiss()
+  const skip = () => {
+    skipped = true
+    open()
   }
-  if (show) {
-    // Visitors can always start exploring, even on a stalled connection.
-    for (const type of ['pointerdown', 'keydown', 'scroll', 'hashchange']) {
-      window.addEventListener(type, dismiss, { once: true, passive: true, signal: events.signal })
+  const tick = () => {
+    if (signal.aborted) return
+    progress.value++
+    if (progress.value === progress.max) {
+      performance.mark('patrick-opening-ready')
+      ready = true
+      open()
     }
   }
+  if (!reduce.matches) {
+    curtain.hidden = false
+    // A link opened in a background tab should still get its first act.
+    const present = () => {
+      clearTimeout(hold)
+      drawn = false
+      curtain.toggleAttribute('data-waiting', document.hidden)
+      if (document.hidden) return
+      requestAnimationFrame(() => {
+        if (signal.aborted || document.hidden) return
+        hold = window.setTimeout(() => {
+          drawn = true
+          open()
+        }, 1120)
+      })
+    }
+    present()
+    document.addEventListener('visibilitychange', present, { signal })
+    for (const type of ['pointerdown', 'keydown', 'hashchange']) {
+      window.addEventListener(type, skip, { once: true, passive: true, signal })
+    }
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (scrollY > 0) skip()
+      },
+      { passive: true, signal },
+    )
+    reduce.addEventListener('change', skip, { signal })
+  }
+
+  const background = matchMedia('(max-aspect-ratio: 9/10)').matches ? 'terrace' : 'veranda'
   for (const name of ['portrait', background]) {
     const image = new Image()
     image.fetchPriority = 'high'
@@ -65,12 +104,13 @@ export function startEntrance() {
   return () => {
     if (mounted) return
     mounted = true
+    if (skipped || reduce.matches) return skip()
+    // A stalled image or font must not prevent visitors reading the site.
+    limit = window.setTimeout(() => {
+      ready = true
+      open()
+    }, 3500)
     tick()
     document.fonts.load('72px Pinyon', 'Patrick Ho').then(tick, tick)
-    // Fail open when a server has accepted the request but stops responding.
-    if (!done && show) {
-      const ceiling = window.setTimeout(dismiss, 3500)
-      events.signal.addEventListener('abort', () => clearTimeout(ceiling), { once: true })
-    }
   }
 }
