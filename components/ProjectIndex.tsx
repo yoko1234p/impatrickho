@@ -17,6 +17,7 @@ import { employers, experience } from '../constants'
 import {
   copy,
   credit,
+  footageLabels,
   hasFilm,
   matchesProject,
   projects,
@@ -39,11 +40,6 @@ const categories = {
   company: copy('Company', '公司'),
   personal: copy('Personal', '個人'),
   study: copy('Academic', '畢業專題'),
-}
-export const footageLabels = {
-  reconstruction: copy('Recreated demo', '重建示範'),
-  recording: copy('App recording', '實際操作錄影'),
-  screens: copy('App screenshots', '真實介面截圖'),
 }
 
 function reference(p: Project, language: Language) {
@@ -204,6 +200,7 @@ function Row({
             {reference(item, language)}
             {!compact && item.collection !== 'study' ? ' · ' + item.tech[0] : ''}
           </small>
+          <span className="project-benefit">{item.overview[language]}</span>
         </span>
         <span className="entry-type">
           {film ? <Play size={12} fill="currentColor" /> : <BookOpen size={15} />}

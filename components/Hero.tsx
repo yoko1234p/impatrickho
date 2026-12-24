@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpRight, Menu, Pause, Play, Volume2 } from 'lucide-react'
+import { PassingPins } from './Languages'
 import { Silk } from './Silk'
 import { Portrait, type PortraitProps } from './Portrait'
 import { StickerBook, type StickerBookProps } from './StickerBook'
@@ -7,6 +8,7 @@ import { Modal } from './Modal'
 import { Language } from '../content/projects'
 import { profile } from '../constants'
 import '../styles/hero.css'
+import '../styles/transitions.css'
 
 interface Options {
   language: Language
@@ -40,8 +42,23 @@ export function Navigation({
       raf = 0
       const focus = innerHeight * 0.45
       const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 3
-      const section = sections.find((section) => section.getBoundingClientRect().bottom > focus)
-      setActive(end ? 'contact' : (section?.id ?? 'intro'))
+      // Measure before writing. The same scroll frame drives navigation and the scene transitions.
+      const bounds = sections.map((section) => section.getBoundingClientRect())
+      const activeIndex = bounds.findIndex((rect) => rect.bottom > focus)
+      if (motion) {
+        const h = innerHeight
+        const ramp = (value: number) => Math.max(0, Math.min(1, value)).toFixed(4)
+        sections.forEach((section, i) => {
+          if (i === 0) return
+          const { top, bottom } = bounds[i]
+          const arrive = ramp((top / h - 0.17) / 0.81)
+          const leave = ramp((0.88 - bottom / h) / 0.9)
+          if (section.style.getPropertyValue('--arrival') !== arrive)
+            section.style.setProperty('--arrival', arrive)
+          if (section.style.getPropertyValue('--exit') !== leave) section.style.setProperty('--exit', leave)
+        })
+      }
+      setActive(end ? 'contact' : (sections[activeIndex]?.id ?? 'intro'))
       setScrolled(window.scrollY > 48)
     }
     const request = () => {
@@ -51,16 +68,19 @@ export function Navigation({
     sections.forEach((s) => resize.observe(s))
     update()
     window.addEventListener('scroll', request, { passive: true })
+    window.addEventListener('resize', request)
     return () => {
       window.removeEventListener('scroll', request)
+      window.removeEventListener('resize', request)
       resize.disconnect()
       cancelAnimationFrame(raf)
     }
-  }, [])
+  }, [motion])
   const label = zh ? '選單' : 'Menu'
   const stops = [
     ['intro', zh ? '開場' : 'Introduction'],
     ['work', zh ? '精選作品' : 'Selected work'],
+    ['languages', zh ? '程式語言' : 'Languages'],
     ['directory', zh ? '作品目錄' : 'Project index'],
     ['about', zh ? '關於我' : 'About'],
     ['experience', zh ? '工作經驗' : 'Experience'],
@@ -263,6 +283,21 @@ export function Hero({
 }: Options & PortraitProps & Pick<StickerBookProps, 'onChange' | 'browse'>) {
   const zh = language === 'zh'
   const stage = useRef<HTMLDivElement>(null)
+  const [leaving, setLeaving] = useState(false)
+  const [showBackdrop, setShowBackdrop] = useState(() => !location.hash || location.hash === '#intro')
+  useEffect(() => {
+    if (showBackdrop) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < 0.12) return
+        setShowBackdrop(true)
+        observer.disconnect()
+      },
+      { threshold: 0.12 },
+    )
+    observer.observe(stage.current!)
+    return () => observer.disconnect()
+  }, [showBackdrop])
   const motionTitle = motion ? (zh ? '暫停動畫' : 'Pause motion') : zh ? '開啟動畫' : 'Enable motion'
   useEffect(() => {
     if (!motion) return
@@ -273,6 +308,8 @@ export function Hero({
       raf = 0
       const t = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.88)))
       if (t !== last) {
+        // Give the two pins a head start before they enter at 21% of the scroll.
+        if ((last <= 0 || last === 1) && t > 0 && t < 1) setLeaving(true)
         last = t
         view.style.setProperty('--departure', String(t))
         view.toggleAttribute('data-departed', t >= 0.34)
@@ -295,7 +332,7 @@ export function Hero({
   return (
     <section id="intro" className="hero" aria-label={zh ? '簡介' : 'Introduction'}>
       <div className="hero-viewport" ref={stage}>
-        <div className="veranda" aria-hidden="true" />
+        {showBackdrop && <div className="veranda" aria-hidden="true" />}
         <div className="footlights" aria-hidden="true">
           {Array.from({ length: 19 }, (_, i) => (
             <i
@@ -325,6 +362,7 @@ export function Hero({
           </h1>
           <Role language={language} />
         </div>
+        {motion && leaving && <PassingPins />}
         <StickerBook labels={appearance.labels} {...{ language, onChange, browse }} />
         <div className="shell hero-foot">
           <button

@@ -10,7 +10,7 @@ export type StickerBookProps = {
   onChange: (labels: Appearance['labels']) => void
   browse: (label: Sticker) => void
 }
-const fan = ['TypeScript', 'Swift', 'JavaScript'] as const
+const fan = ['Java', 'Dart', 'TypeScript'] as const
 
 export function StickerBook({ language, labels, onChange, browse }: StickerBookProps) {
   const zh = language === 'zh'
@@ -184,8 +184,13 @@ export function StickerBook({ language, labels, onChange, browse }: StickerBookP
                   browse(latest)
                 }}
               >
-                {zh ? '睇 ' + latest + ' 作品' : latest + ' ' + (count === 1 ? 'project' : 'projects')} (
-                {count}) <ArrowUpRight size={16} />
+                {count
+                  ? (zh ? '睇 ' + latest + ' 作品' : latest + ' ' + (count === 1 ? 'project' : 'projects')) +
+                    ' (' +
+                    count +
+                    ')'
+                  : latest + (zh ? ' 開發經驗' : ' experience')}{' '}
+                <ArrowUpRight size={16} />
               </button>
             ) : (
               <span>{zh ? '最多三張，撳多次可以撕走。' : 'Pick up to three. Tap again to peel.'}</span>

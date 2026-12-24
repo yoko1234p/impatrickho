@@ -189,9 +189,9 @@ export function Screen({ project, t, view: View, scale = 1, startAt = 0 }) {
         {profile.name}　/　
         {project.collection === 'company'
           ? 'Demo'
-          : ['message-hub', 'market-alerts', 'page-archive'].includes(project.id)
-            ? 'UI · Sample data'
-            : 'UI'}
+          : project.footage === 'recording'
+            ? 'App · Demo'
+            : 'UI · Guided demo'}
       </div>
     </div>
   )

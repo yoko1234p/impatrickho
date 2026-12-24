@@ -31,8 +31,9 @@ export async function perform(
   appearance: Appearance,
   signal: AbortSignal,
   ready: () => void,
+  model: ArrayBuffer,
 ) {
-  const actor = await portrait(canvas, signal)
+  const actor = await portrait(canvas, signal, model)
   if (signal.aborted) {
     actor.dispose()
     return
@@ -124,9 +125,12 @@ export async function perform(
     if (!running || signal.aborted) return
     frame = requestAnimationFrame(draw)
     if (stamp - lastFrame < 31 && painted) return
-    const dt = Math.min(0.08, Math.max(0, (stamp - lastFrame) / 1000))
+    // Keep the filmed pose on its real timeline even on low frame rate devices.
+    // Only the elastic cheek and eye tracking simulations need a bounded step.
+    const delta = Math.max(0, (stamp - lastFrame) / 1000)
     lastFrame = stamp
-    elapsed += dt
+    elapsed += delta
+    const dt = Math.min(0.08, delta)
     const speed = 1 - Math.exp(-dt * 19)
     eyeX += (aimX - eyeX) * speed
     eyeY += (aimY - eyeY) * speed

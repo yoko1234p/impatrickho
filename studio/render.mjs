@@ -2,9 +2,10 @@ import { bundle } from '@remotion/bundler'
 import { getCompositions, renderMedia } from '@remotion/renderer'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { subtitleFile } from '../content/captions.ts'
 import { profile } from '../constants.ts'
 
 const fromStudio = (path) => fileURLToPath(new URL(path, import.meta.url))
@@ -42,27 +43,48 @@ try {
       // Finish locally before replacing any playable media, even across volumes.
       const movie = join(target, '.' + id + '.mp4')
       const poster = join(target, '.' + id + '.webp')
+      const audio = id === 'reel'
+      const captions = ['en', 'zh'].map((language) => {
+        const file = join(work, id + '-' + language + '.srt')
+        writeFileSync(file, subtitleFile(id, language, 'srt'))
+        return file
+      })
       execFileSync('ffmpeg', [
         '-loglevel',
         'error',
         '-y',
         '-i',
         intermediate,
-        ...(id === 'reel'
-          ? [
-              '-stream_loop',
-              '-1',
-              '-i',
-              fromStudio('../public/media/nocturne.mp3'),
-              '-c:v',
-              'copy',
-              '-c:a',
-              'aac',
-              '-b:a',
-              '192k',
-              '-shortest',
-            ]
-          : ['-c', 'copy']),
+        '-i',
+        captions[0],
+        '-i',
+        captions[1],
+        ...(audio ? ['-stream_loop', '-1', '-i', fromStudio('../public/media/nocturne.mp3')] : []),
+        '-map',
+        '0:v',
+        '-c:v',
+        'copy',
+        ...(audio ? ['-map', '3:a', '-c:a', 'aac', '-b:a', '192k'] : []),
+        '-map',
+        '1:s',
+        '-map',
+        '2:s',
+        '-c:s',
+        'mov_text',
+        '-metadata:s:s:0',
+        'language=eng',
+        '-metadata:s:s:1',
+        'language=zho',
+        '-metadata:s:s:0',
+        'handler_name=English',
+        '-metadata:s:s:1',
+        'handler_name=繁體中文',
+        '-disposition:s:0',
+        'default',
+        '-disposition:s:1',
+        '0',
+        '-t',
+        String(composition.durationInFrames / composition.fps),
         '-metadata',
         'copyright=' + profile.name,
         '-movflags',
@@ -71,16 +93,24 @@ try {
       ])
       const at =
         {
-          nexus: 6.52,
+          operations: 3.35,
           scriptpad: 10.95,
-          fuelfit: 4.32,
+          campaigns: 7.21,
+          finder: 7.8,
+          'developer-tools': 8.71,
+          notes: 6.5,
+          switches: 10,
+          'menu-bar': 10,
+          'browser-media': 5.45,
+          selection: 2.75,
+          'page-archive': 8.12,
           booking: 10.8,
           store: 7.5,
           goals: 7,
           cards: 6.6,
-          substudio: 1.4,
+          substudio: 4.82,
           notchhub: 2.7,
-          capture: 6.9,
+          capture: 6.05,
           reel: 1.4,
         }[id] ?? 2.15
       const still = join(work, id + '.png')

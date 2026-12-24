@@ -643,3 +643,69 @@
     font-size: 15px;
   }
 }
+
+.project-benefit {
+  display: block;
+  margin-top: 6px;
+  color: #4d413d;
+  max-width: 62ch;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.64;
+  text-wrap: pretty;
+}
+.catalog-list .project-benefit {
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .project-item {
+    align-items: flex-start;
+  }
+  .project-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    row-gap: 8px;
+  }
+  .project-label {
+    display: contents;
+  }
+  .project-label b,
+  .project-label small {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .project-label small {
+    grid-row: 2;
+  }
+  .project-label:first-child :is(b, small) {
+    grid-column: 1 / span 2;
+  }
+  .project-benefit {
+    grid-column: 1/-1;
+    grid-row: 3;
+    margin: 0;
+    line-height: 1.55;
+  }
+  .catalog-thumb,
+  .entry-type,
+  .row-arrow {
+    grid-row: 1 / span 2;
+  }
+  .catalog-thumb {
+    grid-column: 1;
+  }
+  .entry-type {
+    grid-column: 3;
+  }
+  .row-arrow {
+    grid-column: 4;
+  }
+  .source-icon {
+    margin-top: 19px;
+    margin-left: 2px;
+  }
+  .catalog-list .project-row {
+    display: grid;
+    row-gap: 7px;
+  }
+}

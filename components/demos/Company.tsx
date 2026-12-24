@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Check, Minus, Plus, ShoppingBag } from 'lucide-react'
+import { Download, Check, Minus, Plus, ShoppingBag } from 'lucide-react'
+import { gift, interactionCount, launch, posts } from '../../content/launch'
 import { copy } from '../../content/projects'
 import type { Example } from './Personal'
 
@@ -248,6 +249,169 @@ export function Booking({ language }: Example) {
             </div>
           )}
         </>
+      )}
+    </div>
+  )
+}
+
+export function Operations({ language }: Example) {
+  const zh = language === 'zh'
+  const [preview, setPreview] = useState(false)
+  const [code, setCode] = useState('')
+  const [checked, check] = useState(false)
+  const found = code.trim().toUpperCase() === gift.code
+  return (
+    <div className="example">
+      <div className="shop-item">
+        <div
+          className="ribbon-figure"
+          role="img"
+          aria-label={zh ? '冬日系列兔仔示例' : 'Sample winter rabbit'}
+        />
+        <div>
+          <span className="kicker">{preview ? (zh ? '品牌故事' : 'Brand story') : launch}</span>
+          <h3>{preview ? (zh ? '一份冬日心意' : 'A winter wish') : gift.title}</h3>
+          {preview ? (
+            <p>
+              {zh
+                ? '每隻兔仔都繫上絲絨蝴蝶結，帶住一段送俾收藏者嘅留言。'
+                : 'Each little rabbit wears a velvet bow and carries a personal note.'}
+            </p>
+          ) : (
+            <>
+              <b>WNT-001</b>
+              <p>{zh ? '已售出 ' + gift.sold + ' 件' : gift.sold + ' sold'}</p>
+            </>
+          )}
+        </div>
+      </div>
+      {preview ? (
+        <form
+          className="gift-preview"
+          onSubmit={(e) => {
+            e.preventDefault()
+            check(true)
+          }}
+        >
+          <label>
+            {zh ? '產品編碼' : 'Product code'}
+            <input
+              autoComplete="off"
+              value={code}
+              maxLength={24}
+              placeholder={gift.code}
+              onChange={(e) => {
+                setCode(e.currentTarget.value)
+                check(false)
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="underlink"
+            onClick={() => {
+              setCode(gift.code)
+              check(false)
+            }}
+          >
+            {zh ? '填入示例編碼' : 'Use sample code'} · {gift.code}
+          </button>
+          <button className="commit" type="submit" disabled={!code.trim()}>
+            {zh ? '打開留言' : 'Read message'}
+          </button>
+          {checked && (
+            <div role="status" className="gift-message">
+              {found ? (
+                <>
+                  <p>{gift.note[language]}</p>
+                  <i>Amy</i>
+                </>
+              ) : zh ? (
+                '示例編碼唔啱，請再試一次。'
+              ) : (
+                'That code doesn’t match this example. Please try again.'
+              )}
+            </div>
+          )}
+        </form>
+      ) : (
+        <>
+          <p>
+            {zh
+              ? '由產品記錄揀已通過審批嘅素材，預覽品牌故事，再試吓用產品編碼睇留言。'
+              : 'Use the approved campaign image in the story preview, then try a collector’s code.'}
+          </p>
+          <div className="example-row">
+            <span>{zh ? '宣傳素材' : 'Campaign image'}</span>
+            <span>✓　{zh ? '主圖已核准' : 'Portrait approved'}</span>
+          </div>
+          <button type="button" className="commit" onClick={() => setPreview(true)}>
+            {zh ? '用主圖預覽品牌故事' : 'Preview story with portrait'}
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Campaigns({ language }: Example) {
+  const zh = language === 'zh'
+  const [imported, includeSheet] = useState(false)
+  const [selected, select] = useState(posts[0])
+  const entries = posts.filter((p) => imported || !p.sheet)
+  const total = interactionCount(entries)
+  const best = Math.max(...entries.map((p) => p.count))
+  // Only fixed sample rows go into the export.
+  const csv = [
+    'Channel,Post,Interactions',
+    ...entries.map((p) => [p.channel, p.title.en, p.count].join(',')),
+  ].join('\r\n')
+  return (
+    <div className="example campaign">
+      <p>
+        {zh
+          ? '匯入小紅書示例帖文，同已連接嘅 Instagram、Facebook 比較。撳平台可以睇返對應帖文。'
+          : 'Add the sample Xiaohongshu post to Instagram and Facebook. Select a channel to inspect the original post.'}
+      </p>
+      <div className="example-row result">
+        <span>{zh ? '冬日系列互動總數' : launch}</span>
+        <b>{total.toLocaleString('en-US')}</b>
+      </div>
+      <div className="post-rank">
+        {entries.map((post) => (
+          <button
+            type="button"
+            key={post.channel}
+            aria-pressed={selected === post}
+            onClick={() => select(post)}
+          >
+            <span>{post.channel}</span>
+            <span
+              style={
+                { '--share': (100 * post.count) / best + '%', '--tint': post.color } as React.CSSProperties
+              }
+            />
+            <b>{post.count.toLocaleString('en-US')}</b>
+          </button>
+        ))}
+      </div>
+      <p role="status">
+        {selected.title[language]} · {selected.channel}　{zh ? '佔總互動' : 'Share'}{' '}
+        {Math.round((100 * selected.count) / total)}%
+      </p>
+      {!imported ? (
+        <button type="button" className="commit" onClick={() => includeSheet(true)}>
+          {zh ? '匯入示例帖文' : 'Import sample posts'}　·　Posts.xlsx
+        </button>
+      ) : (
+        <a
+          className="commit"
+          download="Winter-gift-series.csv"
+          href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csv)}
+        >
+          <Download size={17} />
+          {zh ? '匯出示例報表' : 'Download sample report'}　·　CSV
+        </a>
       )}
     </div>
   )

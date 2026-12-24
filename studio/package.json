@@ -10,6 +10,7 @@
     "cv": "node resume.mjs",
     "check": "node check.mjs",
     "tour": "node tour.mjs",
+    "showcase": "node showcase.mjs",
     "audit": "node audit.mjs"
   },
   "devDependencies": {

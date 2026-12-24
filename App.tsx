@@ -3,9 +3,11 @@ import './styles/base.css'
 import { Journey } from './components/Journey'
 import { Hero, Navigation, useMusic } from './components/Hero'
 import { useLanguage, useMotion } from './components/preferences'
+import { Languages, DartExperience } from './components/Languages'
 import { Work } from './components/Work'
 import { Catalog, Directory, ProjectDetail } from './components/ProjectIndex'
 import { blankLabels, stickers, type Appearance } from './content/stickers'
+import { Assistant } from './components/AIChatWidget'
 import { Film } from './components/Film'
 import { Modal } from './components/Modal'
 import { Biography, Career, Contact } from './components/Profile'
@@ -14,7 +16,7 @@ import { CommandPalette } from './components/CommandPalette'
 import {
   films,
   hasFilm,
-  projects,
+  projectAt,
   projectGroup,
   type ProjectGroup,
   type FilmProject,
@@ -34,12 +36,10 @@ function PanelError({ language, onClose }: { language: Language; onClose: () => 
   )
 }
 const Demo = lazy(() => import('./components/Demo').catch(() => ({ default: PanelError })))
-const Assistant = lazy(() => import('./components/AIChatWidget').catch(() => ({ default: PanelError })))
-type Layer = 'menu' | 'reel' | 'catalog' | 'card' | 'assistant' | 'commands' | 'demo' | 'details'
+type Layer = 'dart' | 'menu' | 'reel' | 'catalog' | 'card' | 'assistant' | 'commands' | 'demo' | 'details'
 
 function projectFromHash() {
-  const route = location.hash === '#work/donut' ? '#work/goals' : location.hash
-  return projects.find((p) => route === '#work/' + p.id)
+  return projectAt(location.hash)
 }
 
 export default function App() {
@@ -57,6 +57,10 @@ export default function App() {
   const [appearance, setAppearance] = useState<Appearance>({ glassesOff: false, labels: blankLabels })
   const toggleGlasses = () => setAppearance((previous) => ({ ...previous, glassesOff: !previous.glassesOff }))
   function catalog(search = '') {
+    if (search === 'Dart') {
+      setLayer('dart')
+      return
+    }
     setQuery(search)
     setLayer('catalog')
   }
@@ -74,11 +78,11 @@ export default function App() {
     function route(initial: boolean) {
       const skill = stickers.find((name) => location.hash === '#skill/' + encodeURIComponent(name))
       if (skill) {
-        setQuery(skill)
+        catalog(skill)
         setGroup('all')
-        setLayer('catalog')
-        history.replaceState(null, '', '#directory')
-        document.getElementById('directory')?.scrollIntoView({ behavior: 'instant' })
+        const id = skill === 'Dart' ? 'languages' : 'directory'
+        history.replaceState(null, '', '#' + id)
+        document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
         return
       }
       const selected = projectFromHash()
@@ -185,6 +189,7 @@ export default function App() {
             setLayer('details')
           }}
         />
+        <Languages language={language} browse={catalog} select={select} />
         <Directory
           group={group}
           setGroup={setGroup}
@@ -208,6 +213,16 @@ export default function App() {
         commands={() => setLayer('commands')}
       />
       <Journey motion={options.motion} paused={paused} />
+      <Assistant
+        language={language}
+        motion={options.motion}
+        open={layer === 'assistant'}
+        hidden={!!layer && layer !== 'assistant'}
+        select={select}
+        onChange={(open) =>
+          setLayer((prev) => (open ? 'assistant' : prev === 'assistant' ? undefined : prev))
+        }
+      />
       {layer === 'reel' && (
         <Film
           language={language}
@@ -231,6 +246,7 @@ export default function App() {
           onClose={close}
         />
       )}
+      {layer === 'dart' && <DartExperience language={language} onClose={close} />}
       {layer === 'card' && <BusinessCardOverlay language={language} onClose={close} />}
       <Suspense
         fallback={
@@ -240,7 +256,6 @@ export default function App() {
         }
       >
         {layer === 'demo' && <Demo language={language} project={project} onClose={close} />}
-        {layer === 'assistant' && <Assistant language={language} onClose={close} />}
       </Suspense>
     </>
   )

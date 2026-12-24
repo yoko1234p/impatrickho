@@ -2,7 +2,7 @@
 // independent frames so that WebGL and the CSS transitions can be captured together.
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -26,6 +26,19 @@ let index = 0,
   pressed = false,
   opacity = 0
 const problems = []
+const cues = []
+const note = (text, seconds = 4) => cues.push({ start: index / fps, text, seconds })
+
+function subtitles(duration) {
+  const stamp = (seconds) =>
+    new Date(Math.round(seconds * 1000)).toISOString().slice(11, 23).replace('.', ',')
+  return cues
+    .map(({ start, text, seconds }, i) => {
+      const end = Math.min(start + seconds, (cues[i + 1]?.start ?? duration) - 0.08)
+      return [i + 1, stamp(start) + ' --> ' + stamp(end), text, ''].join('\n')
+    })
+    .join('\n')
+}
 
 async function visit(path, ready) {
   const tab = await browser.newPage({
@@ -173,33 +186,61 @@ async function screen(id) {
 }
 try {
   const home = (page = await visit('/?lang=zh', '.hero h1'))
+  note('撳一撳面頰，同 Patrick 打個招呼。')
   await shot(1.55)
   await tap('.cheek-hit.right')
   await shot(1.29)
+  note('可以除低眼鏡，仲可以拖貼紙到面上。')
   await tap('.frames-hit')
   await shot(0.42)
   await tap('.book-toggle')
   await tap('[aria-label="Swift"]', await point('.hero .portrait', 0.39, 0.456))
   await tap('[aria-label="TypeScript"]')
   await tap('[aria-label="Python"]', await point('.hero .portrait', 0.49, 0.217))
+  note('揀一種程式語言，直接搵相關作品。')
   await tap('.by-skill')
   await page.locator('.catalog-list').waitFor()
   await shot(0.8)
   await tap('.catalog .close')
-  await scroll('#work')
+  note('想知 Patrick 做過咩？試吓問佢 Java 嘅工作經驗。', 4.6)
+  await tap('.assistant form input')
+  await tap('.topics button:nth-child(2)')
+  await page.locator('.answer-links').waitFor()
+  await shot(1.85)
+  await tap('.assistant .minimise')
+  await scroll('#work', 2.17)
   await screen('store')
-  await shot(1.84)
+  await shot(3.67)
   await tap('.project-index')
-  await tap('.switcher button:nth-child(3)')
-  await tap('.catalog-list .project-row')
-  await screen('nexus')
-  await shot(0.61)
+  note('按類別揀公司作品，睇對話式訂座示範。', 3)
+  await tap('.catalog .switcher button:nth-child(2)')
+  const booking = page.locator('.catalog-list .project-row').filter({ hasText: '對話式訂座' })
+  await booking.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }))
+  await shot(0.31)
+  await tap(booking)
+  await screen('booking')
+  await shot(0.87)
   await tap('.rotator.live', [928, 459])
-  await tap('.next')
+  await shot(1.57)
+  await tap('.work-steps .next')
+  await screen('substudio')
+  await shot(9.04)
+  await tap('.work-steps .next')
+  await screen('capture')
+  await shot(9.12)
+  await tap('.work-steps .next')
   await screen('scriptpad')
-  await shot(1.8)
+  await shot(2.67)
+  await scroll('#languages', 1.95)
+  note('撳 Java 襟針，睇即時股價同 3D 內容元件嘅開發工作。')
+  await shot(0.87)
+  await tap('.brooch.java')
+  await page.locator('.project-detail[open]').waitFor()
+  await shot(1.5)
+  await tap('.project-detail .close')
   await scroll('#directory')
   await shot(0.63)
+  note('按公司搵項目，呢度可以睇 Omniwe 嘅 POS 銷售系統。', 4.8)
   await tap('.credits button:nth-child(3)')
   await tap(page.locator('.credit-list .project-row').filter({ hasText: 'POS' }))
   await page.locator('.project-detail[open]').waitFor()
@@ -207,11 +248,13 @@ try {
   await tap('.project-detail .close')
   await scroll('#about', 1.9)
   await shot(0.5)
+  note('去到書枱，眼鏡同貼紙都會保留。')
   await tap('.study-switch')
   await untilLive('.cameo .portrait.live')
   await shot(0.98)
   await scroll('#experience')
   await shot(0.62)
+  note('打開履歷，按工作經歷跳去相關作品。', 4.7)
   await move('.career-heading a')
   page = await visit(await home.locator('.career-heading a').getAttribute('href'), '.cv-frame')
   opacity = 0
@@ -224,6 +267,7 @@ try {
   await shot(0.23)
   await scroll('#contact', 1.93)
   await shot(0.93)
+  note('打開封蠟，翻轉名片就有 Patrick 嘅聯絡方法。', 4.4)
   await tap('.seal')
   await tap('.visiting-card')
   await shot(1)
@@ -236,6 +280,8 @@ try {
   const next = join(folder, '.take-' + process.pid + '.mp4')
   console.log('Encoding', index, 'frames')
   try {
+    const track = join(frames, 'tour.srt')
+    await writeFile(track, subtitles(duration))
     execFileSync('ffmpeg', [
       '-loglevel',
       'error',
@@ -248,6 +294,22 @@ try {
       '-1',
       '-i',
       file('../public/media/nocturne.mp3'),
+      '-i',
+      track,
+      '-map',
+      '0:v:0',
+      '-map',
+      '1:a:0',
+      '-map',
+      '2:s:0',
+      '-c:s',
+      'mov_text',
+      '-metadata:s:s:0',
+      'language=zho',
+      '-metadata:s:s:0',
+      'handler_name=繁體中文',
+      '-disposition:s:0',
+      'default',
       '-t',
       String(duration),
       '-vf',

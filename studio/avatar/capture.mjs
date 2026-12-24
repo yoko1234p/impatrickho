@@ -37,7 +37,7 @@ try {
     const ctx = frame.getContext('2d')
     window.shoot = ({ view = 'portrait', ...pose }, wide) => {
       stage.draw({ ...framing[view], ...pose })
-      if (!wide) return canvas.toDataURL('image/webp', 0.936).split(',')[1]
+      if (!wide) return canvas.toDataURL('image/webp', 0.86).split(',')[1]
       ctx.drawImage(room, 0, 0, 1600, 900)
       ctx.fillStyle = 'rgba(14,3,13,.22)'
       ctx.fillRect(0, 0, 1600, 900)

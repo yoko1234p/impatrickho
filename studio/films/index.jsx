@@ -3,11 +3,20 @@ import { Composition, registerRoot, useCurrentFrame } from 'remotion'
 import { films, reelProjects, chapterSeconds, reelShotSeconds } from '../../content/projects'
 import { frames, Screen } from './graphics'
 import { Booking } from './phone'
-import { Recording, Screens } from './personal'
+import { Recording } from './recording'
+import { Screens } from './personal'
 import { Goals, Store, CardStudio } from './company'
+import { Operations, Campaigns } from './platforms'
 import { Reel } from './reel'
 const fps = 30
-const views = { goals: Goals, store: Store, cards: CardStudio, booking: Booking }
+const views = {
+  operations: Operations,
+  campaigns: Campaigns,
+  goals: Goals,
+  store: Store,
+  cards: CardStudio,
+  booking: Booking,
+}
 for (const p of films) {
   if (p.footage === 'recording') views[p.id] = Recording
   if (p.footage === 'screens') views[p.id] = Screens

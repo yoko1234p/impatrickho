@@ -48,8 +48,8 @@ export function Biography({ language, paused, motion, appearance, toggleGlasses 
         <p>{profile.summary[language]}</p>
         <p>
           {zh
-            ? '夜晚返到屋企，我會寫啲自己用得着嘅 App。例如掃描收據，有時個小數點會睇漏眼，所以我做嘅記帳 App 會先畀我核對銀碼。同事一齊改緊同一份計劃嗰陣，我都想佢哋有機會停一停，睇清楚邊度改過，先至儲存。'
-            : 'After hours I build apps I use myself. A missing decimal point on a scanned receipt can ruin a monthly budget, so my expense tracker lets me check the total before saving. I took the same care with the planning tool at work. It checks whether a colleague has edited the plan before I overwrite their changes.'}
+            ? '有時我只係想抄低一張相入面嘅幾個字。以前要逐隻打，而家按快捷鍵、框住嗰行字，返到原本個視窗就貼得。放工後我鍾意寫呢類慳到幾步嘅 Mac 小工具。'
+            : 'I used to retype lines of text from screenshots. Now I press a shortcut, drag over the words and paste them into the document I was already working on. Those little interruptions are often where my after-hours Mac projects start.'}
         </p>
         <div className="education">
           <h3 className="kicker">{zh ? '學歷' : 'Education'}</h3>

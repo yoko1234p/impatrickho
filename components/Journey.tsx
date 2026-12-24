@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { drawSwallow } from './scene/swallow'
 import '../styles/journey.css'
 
-type Place = 'lapel' | 'theatre' | 'index' | 'desk' | 'career' | 'letter'
+type Place = 'lapel' | 'theatre' | 'languages' | 'index' | 'desk' | 'career' | 'letter'
 
 export function Perch({ place }: { place: Place }) {
   const still = useRef<HTMLCanvasElement>(null)

@@ -1,79 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Check, Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
 import type { Language } from '../../content/projects'
 
 export interface Example {
   language: Language
-}
-
-export function Receipt({ language }: Example) {
-  const zh = language === 'zh'
-  const [amount, setAmount] = useState('48.00')
-  const [expense, setExpense] = useState(true)
-  const [submitted, setSubmitted] = useState(false)
-  const valid = /^(?:0|[1-9]\d{0,4})(?:\.\d{1,2})?$/.test(amount) && Number(amount) > 0
-  const cents = valid ? Math.round(Number(amount) * 100) : 0
-  const label = expense ? (zh ? '本月支出' : 'June expenses') : zh ? '本月收入' : 'June income'
-  const base = expense ? 281400 : 840000
-  const money = (value: number) =>
-    (value / 100).toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return (
-    <div className="example receipt">
-      <div className="example-row">
-        <strong>Harbour Café</strong>
-        <span>14 Jun</span>
-      </div>
-      <p>
-        {zh
-          ? '核對掃描金額，試吓修改類別或銀碼，再加入帳簿。'
-          : 'Check the scanned total, change the amount or switch the entry type.'}
-      </p>
-      <div className="segment">
-        {[true, false].map((value) => (
-          <button
-            key={String(value)}
-            disabled={submitted}
-            aria-pressed={expense === value}
-            onClick={() => setExpense(value)}
-          >
-            {value ? (zh ? '支出' : 'Expense') : zh ? '收入' : 'Income'}
-          </button>
-        ))}
-      </div>
-      <label>
-        {zh ? '金額（港元）' : 'Amount (HKD)'}
-        <input
-          inputMode="decimal"
-          maxLength={8}
-          disabled={submitted}
-          value={amount}
-          aria-invalid={!valid}
-          onChange={(e) => setAmount(e.target.value.trim())}
-        />
-      </label>
-      {!valid && (
-        <p role="alert">
-          {zh
-            ? '輸入 0.01 至 99,999.99，最多兩位小數。'
-            : 'Enter 0.01 to 99,999.99 with up to two decimal places.'}
-        </p>
-      )}
-      <div className="example-row result" role="status">
-        <span>{label}</span>
-        <b>HK&#36;{money(base + (submitted ? cents : 0))}</b>
-      </div>
-      <button className="commit" disabled={!valid} onClick={() => setSubmitted(!submitted)}>
-        {submitted ? (
-          <>
-            <Undo2 size={17} />
-            {zh ? '撤銷記錄' : 'Undo entry'}
-          </>
-        ) : (
-          <>{zh ? '加入帳簿' : 'Add entry'}</>
-        )}
-      </button>
-    </div>
-  )
 }
 
 export function Focus({ language }: Example) {
@@ -234,7 +164,45 @@ export function Handwriting({ language }: Example) {
 export function TextSelection({ language }: Example) {
   const zh = language === 'zh'
   const lines = ['Meet me by the harbour.', 'Star Ferry Pier', 'Friday, 7:30 pm']
-  const [selected, setSelected] = useState([0])
+  const [selected, setSelected] = useState<number[]>([])
+  const [active, arm] = useState(false)
+  const sheet = useRef<HTMLDivElement>(null)
+  const origin = useRef<{ x: number; y: number; id: number; previous: number[] }>()
+  const [bounds, show] = useState<React.CSSProperties>()
+  function start() {
+    setSelected([])
+    arm(true)
+    sheet.current?.querySelector('button')?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'Digit2' && !e.repeat) {
+        e.preventDefault()
+        start()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [])
+  function drag(event: React.PointerEvent<HTMLDivElement>) {
+    const from = origin.current
+    if (!from || event.pointerId !== from.id) return
+    const area = event.currentTarget.getBoundingClientRect()
+    const x = Math.max(area.left, Math.min(event.clientX, area.right))
+    const y = Math.max(area.top, Math.min(event.clientY, area.bottom))
+    const left = Math.min(from.x, x),
+      top = Math.min(from.y, y)
+    const right = Math.max(from.x, x),
+      bottom = Math.max(from.y, y)
+    show({ left: left - area.left, top: top - area.top, width: right - left, height: bottom - top })
+    const rows = Array.from(event.currentTarget.querySelectorAll('button'))
+    setSelected(
+      rows.flatMap((row, i) => {
+        const rect = row.getBoundingClientRect()
+        return left < rect.right && right >= rect.left && top < rect.bottom && bottom >= rect.top ? [i] : []
+      }),
+    )
+  }
   const [join, setJoin] = useState(false)
   const [note, setNote] = useState('')
   const text = lines.filter((_, i) => selected.includes(i)).join(join ? ' ' : '\n')
@@ -242,22 +210,55 @@ export function TextSelection({ language }: Example) {
     <div className="example">
       <p>
         {zh
-          ? '模擬文字擷取。點選要保留嘅行，再貼入下方筆記。'
-          : 'Try a simulated capture. Select the lines you want to paste into Notes.'}
+          ? '呢度只用示例圖片。撳快捷鍵，拖框圈住文字，放手後就可以貼入筆記。'
+          : 'Try the shortcut, drag over text in the sample and release to paste it into a note. No screen access is needed.'}
       </p>
-      <div className="capture-sheet">
+      <button className="capture-start" type="button" onClick={start} aria-pressed={active}>
+        <kbd>Control + Shift + 2</kbd>{' '}
+        {active ? (zh ? '拖框或揀文字' : 'Drag or tap text') : zh ? '框選取字' : 'Select an area'}
+      </button>
+      <div
+        className="capture-sheet"
+        ref={sheet}
+        data-active={active}
+        onPointerDown={(event) => {
+          if (!active || !event.isPrimary || event.button !== 0) return
+          event.currentTarget.setPointerCapture(event.pointerId)
+          origin.current = { id: event.pointerId, x: event.clientX, y: event.clientY, previous: selected }
+          drag(event)
+        }}
+        onPointerMove={drag}
+        onPointerUp={(event) => {
+          if (origin.current?.id !== event.pointerId) return
+          drag(event)
+          origin.current = undefined
+          arm(false)
+          show(undefined)
+        }}
+        onLostPointerCapture={(event) => {
+          if (origin.current?.id !== event.pointerId) return
+          setSelected(origin.current.previous)
+          origin.current = undefined
+          show(undefined)
+        }}
+      >
         {lines.map((line, i) => (
           <button
             key={line}
             aria-pressed={selected.includes(i)}
-            onClick={() =>
+            onClick={() => {
+              arm(false)
               setSelected(selected.includes(i) ? selected.filter((n) => n !== i) : [...selected, i])
-            }
+            }}
           >
             {line}
           </button>
         ))}
+        {bounds && <i aria-hidden="true" style={bounds} />}
       </div>
+      <p className="capture-output" role="status">
+        {text || (zh ? '未有文字，亦可以直接撳一行。' : 'No text yet. You can also tap a line.')}
+      </p>
       <label className="check-line">
         <input type="checkbox" checked={join} onChange={() => setJoin(!join)} />
         {zh ? '合併成一行' : 'Join lines'}
@@ -273,75 +274,12 @@ export function TextSelection({ language }: Example) {
   )
 }
 
-export function Meal({ language }: Example) {
-  const zh = language === 'zh'
-  const options = zh ? ['燕麥粥', '燕麥奶', '燕麥餅乾'] : ['Oatmeal', 'Oat milk', 'Oat crackers']
-  const [choice, setChoice] = useState(0)
-  const [portion, setPortion] = useState(1.5)
-  const [saved, setSaved] = useState(false)
-  const kcal = Math.round([190, 120, 90][choice] * portion)
-  return (
-    <div className="example meal">
-      <p>
-        {zh
-          ? '揀一款早餐，調整份量，睇吓日誌總數點變。'
-          : 'Choose a breakfast, adjust the portion and see your journal update.'}
-      </p>
-      <div className="segment">
-        {options.map((option, i) => (
-          <button
-            key={option}
-            aria-pressed={choice === i}
-            onClick={() => {
-              setChoice(i)
-              setSaved(false)
-            }}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-      <div className="meal-total">
-        <b>{kcal} kcal</b>
-        <label>
-          {portion}
-          {zh ? ' 份' : portion === 1 ? ' serving' : ' servings'}
-          <input
-            type="range"
-            min={0.5}
-            max={3}
-            step={0.5}
-            value={portion}
-            onChange={(e) => {
-              setPortion(e.target.valueAsNumber)
-              setSaved(false)
-            }}
-          />
-        </label>
-      </div>
-      <div className="example-row result" role="status">
-        <span>{zh ? '今日總數' : 'Daily total'}</span>
-        <b>{(740 + (saved ? kcal : 0)).toLocaleString('en-US')} kcal</b>
-      </div>
-      <button className="commit" onClick={() => setSaved(!saved)}>
-        {saved ? (
-          <>
-            <Check size={19} />
-            {zh ? '已記錄，按此撤銷' : 'Logged · Undo'}
-          </>
-        ) : zh ? (
-          '記錄早餐'
-        ) : (
-          'Log breakfast'
-        )}
-      </button>
-    </div>
-  )
-}
-
 export function Captions({ language }: Example) {
   const zh = language === 'zh'
-  const [caption, setCaption] = useState('A ferry crosses Victoria Harbour.')
+  const [generated, generate] = useState(false)
+  const [caption, setCaption] = useState(
+    zh ? '一艘渡輪駛過維多利亞港。' : 'A ferry crosses Victoria Harbour.',
+  )
   const [position, setPosition] = useState(1.5)
   const [begin, setBegin] = useState(1)
   const [playing, setPlaying] = useState(false)
@@ -353,6 +291,27 @@ export function Captions({ language }: Example) {
   useEffect(() => {
     if (position >= 6) setPlaying(false)
   }, [position])
+  const timecode = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 23).replace('.', ',')
+  const plain = caption.trim().replace(/[<>]/g, '')
+  const srt = '1\n' + timecode(begin) + ' --> ' + timecode(begin + 3) + '\n' + plain + '\n\n'
+  if (!generated)
+    return (
+      <div className="example editor">
+        <div className="caption-frame" />
+        <div className="example-row">
+          <span>Harbour.mp4</span>
+          <b>00:06</b>
+        </div>
+        <p>
+          {zh
+            ? 'Mac 版用本機 Whisper 將人聲轉成有時間碼嘅字幕。呢度用一段預先準備好嘅文字，示範校對同匯出。'
+            : 'On Mac, Whisper turns speech into timed text locally. This example uses a prepared cue so you can try editing and exporting it.'}
+        </p>
+        <button type="button" className="commit" onClick={() => generate(true)}>
+          {zh ? '載入示例字幕' : 'Load sample transcript'}
+        </button>
+      </div>
+    )
   return (
     <div className="example editor">
       <p>
@@ -403,6 +362,15 @@ export function Captions({ language }: Example) {
           }}
         />
       </label>
+      {plain && (
+        <a
+          className="commit"
+          download="Harbour.srt"
+          href={'data:text/plain;charset=utf-8,' + encodeURIComponent(srt)}
+        >
+          {zh ? '匯出字幕' : 'Export subtitles'}　·　SRT
+        </a>
+      )}
     </div>
   )
 }

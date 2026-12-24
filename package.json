@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "border-beam": "1.4.1",
     "lucide-react": "^0.454.0",
-    "openai": "^6.9.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.169.0"

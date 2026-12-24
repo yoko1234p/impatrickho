@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Download, Pause, Play, Printer } from 'lucide-react'
 import { education, experience, profile, skills } from '../constants'
-import { employerExamples, hasFilm, matchesProject, projects, type Language } from '../content/projects'
+import { highlights } from '../content/captions'
+import {
+  employerExamples,
+  matchesProject,
+  projects,
+  resumeProjects,
+  type Language,
+} from '../content/projects'
 import { blankLabels, stickerArt, stickers } from '../content/stickers'
 import { useLanguage, useMotion } from './preferences'
 import { Portrait } from './Portrait'
 import '../styles/base.css'
 import '../styles/resume.css'
 
-const selections = projects.filter(hasFilm).filter((p) => ['nexus', 'notchhub', 'scriptpad'].includes(p.id))
 const languages = stickers.map((name) => ({
   name,
   count: projects.filter((p) => matchesProject(p, name)).length,
@@ -171,7 +177,7 @@ export default function Resume() {
           </div>
           <h2 id="independent">{sections[2][1]}</h2>
           <dl className="cv-apps">
-            {selections.map((p) => (
+            {resumeProjects.map((p) => (
               <div key={p.id}>
                 <dt>
                   <a href={link(p.id)}>
@@ -182,7 +188,13 @@ export default function Resume() {
                   </a>
                 </dt>
                 <dd>
+                  <p className="cv-use">{highlights[p.id][language]}</p>
                   {p.platform} · {p.tech.join(', ')}
+                  {p.collection === 'personal' && p.github && (
+                    <a className="cv-source" href={p.github} rel="noreferrer" target="_blank">
+                      GitHub <ArrowUpRight size={13} />
+                    </a>
+                  )}
                 </dd>
               </div>
             ))}
@@ -204,9 +216,11 @@ export default function Resume() {
                   <a
                     key={name}
                     href={root + '#skill/' + encodeURIComponent(name)}
-                    title={name + ' · ' + count}
+                    title={count ? name + ' · ' + count : name}
                     aria-label={
-                      name + ' · ' + count + (zh ? ' 個作品' : count === 1 ? ' project' : ' projects')
+                      count
+                        ? name + ' · ' + count + (zh ? ' 個作品' : count === 1 ? ' project' : ' projects')
+                        : name + (zh ? ' 開發經驗' : ' experience')
                     }
                   >
                     <img src={stickerArt[name]} alt="" />

@@ -1,0 +1,388 @@
+/* Fine gold thread on the lapels as the stage curtain starts to rise. */
+.passing-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  --in: clamp(0, calc((var(--departure) - 0.21) * 4.3), 1);
+  --out: clamp(0, calc((var(--departure) - 0.63) * 3.45), 1);
+  opacity: calc(var(--in) - var(--out));
+  color: #ffedc8;
+}
+.gold-threads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.passing-pins .gold-threads {
+  height: 35%;
+  top: 51%;
+  transform: translateY(calc((1 - var(--in)) * 105% - var(--out) * 65%));
+  opacity: 0.72;
+  mask-image: linear-gradient(90deg, black 12%, transparent 41%, transparent 59%, black 88%);
+}
+.java {
+  --side-sign: -1;
+}
+.dart {
+  --side-sign: 1;
+}
+.passing-pin {
+  position: absolute;
+  top: 65%;
+  left: calc(50% + var(--side-sign) * 28%);
+  display: grid;
+  justify-items: center;
+  font: 520 clamp(24px, 4.8svh, 74px)/1 var(--serif);
+  text-shadow: 0 2px 14px #240100;
+  translate: -50% -50%;
+  transform: translate(
+    calc((1 - var(--in)) * var(--side-sign) * 19vw),
+    calc((0.45 - var(--departure)) * 28svh)
+  );
+}
+.passing-pin img {
+  width: clamp(75px, min(14.1vw, 21svh), 260px);
+  height: auto;
+  filter: drop-shadow(4px 15px 18px #0e04037c);
+  transform: perspective(700px) rotateY(calc((var(--departure) - 0.61) * var(--side-sign) * 114deg))
+    rotate(calc((var(--departure) - 0.61) * var(--side-sign) * 46deg));
+}
+.passing-pin.dart {
+  top: 71%;
+}
+.passing-pin.dart img {
+  width: clamp(70px, min(12vw, 19svh), 235px);
+}
+.languages {
+  isolation: isolate;
+  position: relative;
+  background: #250409;
+  color: var(--ivory);
+}
+.pin-vault {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: clamp(717px, 94svh, 1200px);
+  display: grid;
+  place-items: center;
+  background: #2d0006;
+}
+.pin-lining,
+.pin-vault::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.pin-lining {
+  object-fit: cover;
+  object-position: center 60%;
+}
+.pin-vault::after {
+  content: '';
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 32%, #26000c94 4%, #2800000f 48%),
+    linear-gradient(#250409, transparent 19%, transparent 53%, #23010ac7 91%, #200006);
+}
+.thread-set {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4%;
+  height: 72%;
+  z-index: 0;
+  pointer-events: none;
+}
+.thread-set i {
+  position: absolute;
+  background: #fff6b6;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 13px 3px #ffbc4d8a;
+  animation: metal-glow 4.2s ease-in-out infinite;
+}
+.thread-set i:before,
+.thread-set i:after {
+  content: '';
+  position: absolute;
+  inset: -15px 1px;
+  background: linear-gradient(transparent, #fffdcd 49%, transparent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.thread-set i:after {
+  rotate: 90deg;
+}
+@keyframes metal-glow {
+  0%,
+  62%,
+  100% {
+    scale: 0.24;
+    opacity: 0.24;
+  }
+  82% {
+    scale: 1.25;
+    opacity: 1;
+  }
+}
+.pin-contents {
+  position: relative;
+  width: min(92%, 1460px);
+  display: grid;
+  justify-items: center;
+  padding: clamp(84px, 12svh, 185px) 0 clamp(66px, 10svh, 144px);
+  text-align: center;
+  text-shadow: 0 1px 12px #0a01039c;
+}
+.languages [data-perch] {
+  left: 50%;
+  top: 8.7%;
+  width: clamp(62px, 8svh, 110px);
+}
+.pin-heading {
+  position: relative;
+  z-index: 1;
+}
+.pin-heading .kicker {
+  color: var(--gold);
+  margin-bottom: 8px;
+  font-weight: 630;
+  letter-spacing: 0.28em;
+}
+.pin-heading h2 {
+  font: 470 clamp(67px, min(8.3vw, 13svh), 167px)/1.04 var(--serif);
+  letter-spacing: -0.05em;
+}
+:lang(zh-HK) .pin-heading h2 {
+  font: 480 clamp(52px, 5.8vw, 111px)/1.38 var(--serif);
+  letter-spacing: 0.11em;
+  padding-left: 0.11em;
+}
+.show-pins {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 7%;
+  margin-top: clamp(-123px, -7vw, -58px);
+}
+.brooch {
+  width: 32%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: clamp(14px, 1.3vw, 21px);
+  font-weight: 550;
+}
+.brooch small {
+  font-size: clamp(13px, 1.04vw, 17px);
+  font-weight: 480;
+  color: #f5d7bb;
+}
+.enamel {
+  width: min(79%, 32svh, 375px);
+  aspect-ratio: 1;
+  position: relative;
+  display: block;
+  filter: drop-shadow(4px 30px 20px #0f000384);
+  transition: transform 0.77s var(--ease);
+}
+.enamel img {
+  width: 100%;
+  height: auto;
+}
+.enamel:after {
+  content: '';
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  background: linear-gradient(110deg, transparent 33%, #ffffe87d, transparent 69%) no-repeat;
+  background-size: 300% 100%;
+  background-position: 100% 50%;
+  transition: background-position 1.04s;
+  mix-blend-mode: screen;
+}
+.dart .enamel:after {
+  clip-path: polygon(49% 0, 94% 24%, 94% 75%, 52% 100%, 6% 77%, 5% 26%);
+}
+.brooch:is(:hover, :focus-visible) .enamel {
+  transform: perspective(700px) translateY(-12px) rotateY(calc(var(--side-sign) * -12deg)) scale(1.07);
+}
+.brooch:is(:hover, :focus-visible) .enamel:after {
+  background-position: 0 50%;
+}
+.pin-title {
+  font: 500 clamp(48px, 5vw, 97px)/1.04 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 8px 0;
+  position: relative;
+}
+.pin-title svg {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 30%;
+  color: var(--gold);
+  transition: translate 0.35s;
+}
+.brooch:hover svg {
+  translate: 3px -3px;
+}
+.code-ribbon {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(100%, 1120px);
+  margin-top: clamp(45px, 8.2svh, 110px);
+}
+.code-ribbon button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 530;
+  line-height: 1.4;
+  min-height: 65px;
+}
+.code-ribbon sup {
+  margin-left: 3px;
+  font-size: 10px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.code-ribbon img {
+  width: clamp(38px, 3.96vw, 68px);
+  height: auto;
+  transition: transform 0.52s var(--ease);
+}
+.code-ribbon button:is(:hover, :focus-visible) img {
+  transform: translateY(-8px) scale(1.17) rotate(-8deg);
+}
+.dart-detail img {
+  margin: 0 0 21px -7px;
+}
+@media (max-width: 1149px) {
+  .show-pins {
+    padding: 0 3%;
+    margin-top: -3vw;
+  }
+  .brooch {
+    width: 36%;
+  }
+  .thread-set {
+    top: 13%;
+    height: 64%;
+  }
+  .pin-heading .kicker {
+    background: #4007149a;
+    border-radius: 30px;
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 860px) {
+  .show-pins {
+    margin-top: 9px;
+    padding: 0;
+  }
+  .brooch {
+    width: 44%;
+  }
+  .code-ribbon {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px 0;
+    max-width: 588px;
+    margin-top: 41px;
+  }
+  .pin-vault {
+    min-height: max(715px, 88svh);
+  }
+  .languages [data-perch] {
+    top: 6.5%;
+  }
+  .thread-set {
+    top: 23%;
+    height: 41%;
+  }
+}
+@media (max-width: 570px) {
+  .passing-pin {
+    top: 74%;
+    left: calc(50% + var(--side-sign) * 35%);
+    font-size: 26px;
+  }
+  .passing-pin.dart {
+    top: 76%;
+  }
+  .passing-pins .gold-threads {
+    top: 55%;
+  }
+  .pin-contents {
+    width: 95%;
+    padding-block: 98px 62px;
+  }
+  .pin-heading .kicker {
+    font-size: 10px;
+    background: transparent;
+  }
+  .pin-heading h2 {
+    font-size: 15vw;
+  }
+  :lang(zh-HK) .pin-heading h2 {
+    font-size: 10vw;
+  }
+  .thread-set {
+    top: 26%;
+    height: 23%;
+  }
+  .show-pins {
+    margin-top: 21px;
+  }
+  .brooch {
+    width: 49.5%;
+    font-size: clamp(11px, 2.9vw, 15px);
+    gap: 4px;
+  }
+  .brooch small {
+    font-size: 12px;
+    max-width: 94%;
+    text-wrap: balance;
+  }
+  .pin-title {
+    font-size: 44px;
+  }
+  .pin-title svg {
+    width: 15px;
+    left: calc(100% + 6px);
+  }
+  .enamel {
+    width: 83%;
+  }
+  .code-ribbon button {
+    font-size: clamp(11px, 2.85vw, 15px);
+  }
+  .code-ribbon img {
+    width: 44px;
+  }
+  .code-ribbon sup {
+    margin-left: 0;
+    font-size: 9px;
+  }
+}
+
+.thread-set {
+  mask-image: radial-gradient(ellipse 33% 32% at 50% 24%, transparent 51%, black 91%);
+}
+.thread-set .gold-threads {
+  opacity: 0.87;
+}
+@media (min-width: 1150px) {
+  .show-pins {
+    padding-inline: 5%;
+  }
+}

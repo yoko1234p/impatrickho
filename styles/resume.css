@@ -427,6 +427,22 @@
     font-size: 14px;
     color: var(--muted);
   }
+  .cv-apps .cv-use {
+    color: var(--ink);
+    font-size: max(1em, 15px);
+    line-height: 1.53;
+    text-wrap: pretty;
+    margin: 10px 0;
+  }
+  .cv-source {
+    color: var(--wine);
+    font-weight: 600;
+    display: flex;
+    width: fit-content;
+    gap: 4px;
+    align-items: center;
+    padding-block: 6px;
+  }
   .cv-screen {
     display: grid;
     place-items: center;
@@ -755,6 +771,10 @@
   .cv-apps dd {
     font-size: 12px;
   }
+  .cv-apps .cv-use {
+    font-size: 14px;
+    margin: 0 0 5px;
+  }
   .cv-apps dt,
   .cv-apps:lang(zh-HK) dt {
     font-size: 21px;
@@ -969,6 +989,19 @@
     grid-template-columns: 14.2em 1fr;
     gap: 3mm;
     margin: 0.25em 0;
+  }
+  .cv-apps dd {
+    color: var(--muted);
+    font-size: 8.55pt;
+    line-height: 1.32;
+  }
+  .cv-apps .cv-use {
+    color: var(--ink);
+    font-size: 9.45pt;
+  }
+  .cv-source {
+    color: var(--wine);
+    margin-left: 3mm;
   }
   .resume dt {
     font-weight: bold;

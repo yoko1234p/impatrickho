@@ -3,6 +3,7 @@ import { Glasses, Hand } from 'lucide-react'
 import type { Language } from '../content/projects'
 import { slots, stickerArt, type Appearance } from '../content/stickers'
 import type { Player } from './scene/performer'
+import { loadPortrait } from './scene/model'
 import { Perch } from './Journey'
 import '../styles/portrait.css'
 
@@ -76,11 +77,11 @@ export function Portrait({
         const { signal } = controller
         if (!canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }))
           return
-        import('./scene/performer')
-          .then(({ perform }) =>
+        Promise.all([import('./scene/performer'), loadPortrait(signal)])
+          .then(([{ perform }, model]) =>
             signal.aborted
               ? undefined
-              : perform(control, canvas, profile, look.current, signal, () => setLive(true)),
+              : perform(control, canvas, profile, look.current, signal, () => setLive(true), model),
           )
           .then((actor) => {
             if (signal.aborted || !actor) return
@@ -98,10 +99,15 @@ export function Portrait({
       event.preventDefault()
       stop()
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      sync()
-    })
+    // The sticky header can cover the final strip of the opening scene.
+    // A visitor arriving at a film link shouldn't pay for a hidden 3D model.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.18
+        sync()
+      },
+      { threshold: 0.18 },
+    )
     observer.observe(control)
     update.current = sync
     document.addEventListener('visibilitychange', sync)

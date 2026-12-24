@@ -1,8 +1,16 @@
 import { Perch } from './Journey'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Grid2X2, Maximize2, Pause, Play, RefreshCw } from 'lucide-react'
-import { chapterSeconds, credit, films, projects, type Language, type FilmProject } from '../content/projects'
-import { footageLabels, number, SourceLink, type Selection } from './ProjectIndex'
+import {
+  chapterSeconds,
+  credit,
+  films,
+  footageLabels,
+  projects,
+  type Language,
+  type FilmProject,
+} from '../content/projects'
+import { number, SourceLink, type Selection } from './ProjectIndex'
 import { Scene3D } from './Scene3D'
 import { Film } from './Film'
 import '../styles/work.css'
@@ -28,6 +36,7 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const [elapsed, setElapsed] = useState(0)
+  const [captions, setCaptions] = useState(true)
   const [expanded, setExpanded] = useState<number | null>(null)
   const duration = chapterSeconds * project.chapters.length
   const title = project.title[language]
@@ -170,7 +179,11 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
                 setPlaying(true)
                 setLoading(false)
               }}
-              onLoadedData={() => setLoading(false)}
+              onLoadedData={(event) => {
+                setLoading(false)
+                // The device has its own caption rail, including when rendering via WebGL.
+                for (const track of Array.from(event.currentTarget.textTracks)) track.mode = 'disabled'
+              }}
               onWaiting={() => setLoading(true)}
               onCanPlay={() => setLoading(false)}
               onPause={() => setPlaying(false)}
@@ -203,6 +216,11 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
               </button>
             )}
           </div>
+          {captions && !failed && (
+            <div className="caption-rail">
+              <span key={project.id + current}>{project.chapters[current].caption[language]}</span>
+            </div>
+          )}
           <div className="track">
             <button type="button" aria-label={command} onClick={toggle}>
               {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
@@ -221,6 +239,16 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
               onChange={(e) => seek(e.target.valueAsNumber)}
             />
             <span>0:{number(duration)}</span>
+            <button
+              type="button"
+              className="cc-toggle"
+              aria-pressed={captions}
+              aria-label={zh ? 'CC 示範字幕' : 'CC Demo captions'}
+              title={zh ? '示範字幕' : 'Demo captions'}
+              onClick={() => setCaptions((value) => !value)}
+            >
+              <span>CC</span>
+            </button>
             <button
               type="button"
               aria-label={zh ? '放大影片' : 'Enlarge film'}
@@ -276,6 +304,7 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
           language={language}
           title={title}
           startAt={expanded}
+          captions={captions}
           onClose={(time) => {
             setExpanded(null)
             seek(time)

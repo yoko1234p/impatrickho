@@ -11,10 +11,12 @@ import {
   frames,
   projects,
   reelProjects,
+  resumeProjects,
   reelShotSeconds,
 } from '../content/projects.ts'
+import { highlights, subtitleFile } from '../content/captions.ts'
 import { stickers } from '../content/stickers.ts'
-import { employers, profile } from '../constants.ts'
+import { dartExperience, employers, profile } from '../constants.ts'
 
 const build = fileURLToPath(new URL('../dist/', import.meta.url))
 const files = readdirSync(build, { recursive: true }).filter((name) => statSync(join(build, name)).isFile())
@@ -103,16 +105,22 @@ for (const name of files) {
       profile.email,
       ...employers,
       'Greenwich',
-      name.endsWith('-zh.pdf') ? '個人記帳 App' : 'Expense tracker',
+      ...resumeProjects.map((p) => p.title[name.endsWith('-zh.pdf') ? 'zh' : 'en']),
+      'Dart',
     ])
       assert.ok(text.includes(value), 'Missing ' + value + ' from ' + name)
     const links = run('pdfinfo', '-url', path)
     assert.ok(links.includes(profile.linkedin) && !/localhost|127\.0\.0\.1|\[::1\]/.test(links))
     const language = name.endsWith('-zh.pdf') ? 'zh' : 'en'
+    for (const p of resumeProjects) {
+      assert.ok(
+        text.replace(/\s/g, '').includes(highlights[p.id][language].replace(/\s/g, '')),
+        'Missing project benefit for ' + p.id + ' in ' + name,
+      )
+      if (p.github) assert.ok(links.includes(p.github), 'Missing GitHub link ' + p.id)
+    }
     for (const id of [
-      'nexus',
-      'notchhub',
-      'scriptpad',
+      ...resumeProjects.map((p) => p.id),
       ...employers.flatMap(employerExamples).map((p) => p.id),
     ]) {
       assert.ok(links.includes(profile.portfolio + '?lang=' + language + '#work/' + id))
@@ -132,6 +140,9 @@ for (const still of [
   'dawn',
   'ferry',
   'study',
+  'pin-java',
+  'pin-dart',
+  'lining',
 ]) {
   assert.ok(files.includes('media/' + still + '.webp'), 'Missing still ' + still)
 }
@@ -139,21 +150,36 @@ for (const company of employers)
   assert.ok(employerExamples(company).length > 0, 'No résumé examples for ' + company)
 for (const name of stickers)
   assert.ok(
-    projects.some((p) => matchesProject(p, name)),
+    name === 'Dart' ? dartExperience.en && dartExperience.zh : projects.some((p) => matchesProject(p, name)),
     'Empty sticker filter ' + name,
   )
 assert.ok(['pos', 'crm'].every((id) => employerExamples('Omniwe').some((p) => p.id === id)))
 assert.equal(files.filter((name) => name.endsWith('.mp4')).length, films.length + 1)
 assert.deepEqual(
   ['company', 'personal', 'study'].map((c) => projects.filter((p) => p.collection === c).length),
-  [24, 20, 2],
+  [20, 13, 2],
 )
-assert.equal(projects.filter((p) => p.github).length, 10)
+assert.equal(projects.filter((p) => p.github).length, 9)
 assert.deepEqual(
   projects.map((p) => p.collection),
   projects.map((p) => p.collection).sort(),
 )
-assert.equal(films.length, 21)
+assert.equal(films.length, 18)
+assert.equal(films.filter((p) => p.sandbox).length, 10)
+for (const id of [
+  'nexus',
+  'fuelfit',
+  'life-guide',
+  'market-alerts',
+  'message-hub',
+  'theme-migration',
+  'gallery-site',
+]) {
+  assert.ok(
+    !unique.has(id) && !files.some((file) => file.startsWith('media/films/' + id + '.')),
+    'Hidden project visible ' + id,
+  )
+}
 assert.equal(reelProjects.length, 10)
 for (const p of projects) {
   assert.match(p.id, /^[a-z][a-z0-9-]*$/)
@@ -179,7 +205,7 @@ for (const id of [...films.map((p) => p.id), 'reel']) {
       '-v',
       'error',
       '-show_entries',
-      'stream=codec_name,duration,width,height',
+      'stream=codec_name,duration,width,height:stream_tags=language',
       '-of',
       'json',
       path,
@@ -195,6 +221,15 @@ for (const id of [...films.map((p) => p.id), 'reel']) {
     : (reelProjects.length + 2) * reelShotSeconds
   assert.equal(Number(streams[0].duration), seconds, id)
   if (!project) assert.equal(streams[1].codec_name, 'aac')
+  assert.deepEqual(
+    streams.filter((s) => s.codec_name === 'mov_text').map((s) => s.tags.language),
+    ['eng', 'zho'],
+    id,
+  )
+  for (const [index, lang] of ['en', 'zh'].entries()) {
+    const srt = run('ffmpeg', '-v', 'error', '-i', path, '-map', '0:s:' + index, '-f', 'srt', '-')
+    assert.equal(srt.trim(), subtitleFile(id, lang, 'srt').trim(), id + ' ' + lang + ' subtitles out of date')
+  }
   const data = readFileSync(path)
   assert.ok(
     data.indexOf('moov') >= 0 && data.indexOf('moov') < data.indexOf('mdat'),

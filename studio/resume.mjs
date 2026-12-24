@@ -35,7 +35,7 @@ try {
   await cover.waitForSelector('.intro-copy h1')
   await cover.addStyleTag({
     content: [
-      '.hero-foot,.topbar nav,.top-actions,.floor-guide,.face-hint,.sticker-book,.location{display:none!important}',
+      '.assistant,.hero-foot,.topbar nav,.top-actions,.floor-guide,.face-hint,.sticker-book,.location{display:none!important}',
       '.topbar .shell{height:98px}',
       '.monogram img{width:62px}',
       '.hero .portrait{top:1%;height:106%}',

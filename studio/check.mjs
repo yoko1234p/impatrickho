@@ -89,7 +89,7 @@ const click = (page, selector) => page.locator(selector).first().click()
 async function hero(page) {
   const media = []
   page.on('request', (request) => {
-    if (/\.mp[34](\?|$)/.test(request.url())) media.push(request.url())
+    if (/\.mp[34](\?|$)|\/(pin-(java|dart)|lining)\.webp/.test(request.url())) media.push(request.url())
   })
   await page.goto('/')
   await page.waitForSelector('.hero h1')
@@ -138,14 +138,19 @@ async function hero(page) {
   await noOverflow(page)
   await axe(page, 'resume')
   await click(page, '.cv-apps a')
-  await page.waitForURL(new URL('/?lang=en#work/nexus', base).href)
-  await page.waitForSelector('.exhibit-title h3:text("Expense tracker")')
+  await page.waitForURL(new URL('/?lang=en#work/substudio', base).href)
+  await page.waitForSelector('.exhibit-title h3:text("Subtitle editor")')
 }
 async function media(page) {
-  await page.goto('/#work/nexus')
+  const heroAssets = []
+  page.on('request', (request) => {
+    if (/\/(patrick\.glb|(veranda|terrace)\.webp)$/.test(request.url())) heroAssets.push(request.url())
+  })
+  await page.goto('/#work/substudio')
   const device = page.locator('.device-stage video')
   await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
   const webgl = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))
+  assert.deepEqual(heroAssets, [], 'Direct links to a film should skip offscreen art and geometry')
   if (webgl) {
     await page.waitForSelector('.rotator.live')
     await page.locator('.rotator').press('ArrowRight')
@@ -163,8 +168,23 @@ async function media(page) {
   await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
   await click(page, '.chapters button:last-child')
   await page.waitForFunction(() => document.querySelector('.device-stage video').currentTime >= 8)
+  await page.locator('.caption-rail').getByText('Export an SRT file', { exact: false }).waitFor()
+  await click(page, '.cc-toggle')
+  assert.equal(await page.locator('.caption-rail').count(), 0)
+  await click(page, '.cc-toggle')
   await click(page, '.track button:last-child')
   await page.waitForFunction(() => document.querySelector('.cinema video')?.currentTime >= 8)
+  await page.waitForFunction(() => {
+    const video = document.querySelector('.cinema video')
+    const showing = Array.from(video.textTracks).filter((track) => track.mode === 'showing')
+    return (
+      video.readyState >= 2 &&
+      showing.length === 1 &&
+      showing[0].language === 'en' &&
+      showing[0].cues?.length === 3 &&
+      showing[0].activeCues?.[0]?.text.includes('Export an SRT file')
+    )
+  })
   await close(page)
   await click(page, '.project-index')
   await click(page, '.switcher button:nth-child(2)')
@@ -186,6 +206,9 @@ async function media(page) {
   await page.locator('#contact').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
   await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
   await noOverflow(page)
+  await page.locator('#intro').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
+  await page.waitForSelector('.hero .veranda')
+  if (webgl) await page.waitForSelector('.hero .portrait.live')
   console.log(webgl ? 'WebGL2 available' : 'In-page video fallback')
 }
 async function flipCard(page) {
@@ -223,7 +246,7 @@ async function mobileFlow(page) {
   await page.waitForSelector('.results [role=status]')
   await page.locator('.commands input').fill('iOS')
   const matches = await page.locator('.results').innerText()
-  assert.match(matches, /Expense tracker/)
+  assert.match(matches, /Retail store app/)
   assert.doesNotMatch(matches, /Chat reservations/)
   assert.doesNotMatch(matches, /kiosk/i)
   await page.locator('.commands input').fill('pos omewe')
@@ -262,9 +285,9 @@ async function mobileFlow(page) {
   await axe(page, 'card')
   await close(page)
   await click(page, '.contact-links button:last-child')
-  await page.locator('.assistant form input').fill('Expense tracker')
+  await page.locator('.assistant form input').fill('How does screen OCR work?')
   await page.locator('.assistant form input').press('Enter')
-  await page.waitForSelector('.conversation .assistant:text("receipt")')
+  await page.locator('.conversation .answer').filter({ hasText: 'Control + Shift + 2' }).waitFor()
   await noOverflow(page)
   await axe(page, 'assistant')
   await close(page)
@@ -315,11 +338,11 @@ async function directory(page) {
     await page.locator('.catalog-list .project-row').count(),
     projects.filter((p) => p.collection === 'personal').length,
   )
-  await field.fill('shopify')
+  await field.fill('CaptureText')
   await click(page, '.catalog-list .project-row')
   assert.equal(
-    await page.locator('.project-detail .github-link').getAttribute('href'),
-    'https://github.com/yoko1234p/react-vue-to-shopify-liquid-skill',
+    await page.locator('.work-actions .github-link').getAttribute('href'),
+    'https://github.com/yoko1234p/CaptureText',
   )
   await close(page)
   await click(page, '.directory header button')
@@ -474,7 +497,7 @@ async function stickerJourney(page) {
     await label.press('Enter')
     assert.equal(await label.getAttribute('aria-pressed'), 'true')
   }
-  assert.match(await sheet.locator('.by-skill').innerText(), /Python projects \(3\)/)
+  assert.match(await sheet.locator('.by-skill').innerText(), /Python projects \(2\)/)
   await sheet.getByRole('button', { name: 'Swift', exact: true }).press('Space')
   assert.equal(await sheet.locator('[aria-pressed=true]').count(), 2)
   await click(page, '.sticker-set [aria-label=Java]')
@@ -506,6 +529,7 @@ async function stickerJourney(page) {
   await page.evaluate(() => document.fonts.ready)
   for (const [section, stop] of [
     ['work', 'theatre'],
+    ['languages', 'languages'],
     ['directory', 'index'],
     ['about', 'desk'],
     ['experience', 'career'],
@@ -566,7 +590,7 @@ async function indexTour(page) {
   assert.equal(await visible.count(), 8)
   assert.ok(await page.getByRole('button', { name: 'Previous page' }).isDisabled())
   await page.getByRole('button', { name: 'Next page' }).click()
-  await first.filter({ hasText: 'Point of sale' }).waitFor()
+  await first.filter({ hasText: projects[8].title.en }).waitFor()
   await page.getByRole('button', { name: 'Show all', exact: true }).click()
   assert.equal(await visible.count(), projects.length)
   await page.getByRole('button', { name: 'Show pages' }).click()
@@ -587,6 +611,140 @@ async function indexTour(page) {
   await close(page)
 }
 
+async function chat(page) {
+  const requests = []
+  page.on('request', (req) => {
+    if (req.method() !== 'GET' || req.url().includes('/api/chat')) requests.push(req.url())
+  })
+  await page.goto('/?lang=zh')
+  const input = page.locator('.assistant input')
+  const reply = page.locator('.answer').last()
+  await input.click()
+  await page.locator('[data-beam]').first().waitFor({ state: 'attached' })
+  await input.press('ArrowDown')
+  assert.ok(await page.locator('.topics button:first-child').evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('ArrowRight')
+  assert.ok(await page.locator('.topics button:nth-child(2)').evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('ArrowLeft')
+  // WebKit on macOS uses Option-Tab to include buttons in the default tab order.
+  await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+  assert.ok(await page.locator('.topics button:nth-child(2)').evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Enter')
+  await reply.filter({ hasText: 'OSGi' }).waitFor()
+  await input.fill('聽日天氣點？')
+  await input.press('Enter')
+  await reply.filter({ hasText: '公開嘅履歷' }).waitFor()
+  await input.fill('點用螢幕取字？')
+  await input.press('Enter')
+  await reply.filter({ hasText: 'Control + Shift + 2' }).waitFor()
+  assert.equal(
+    await reply.locator('.source-icon').first().getAttribute('href'),
+    'https://github.com/yoko1234p/CaptureText',
+  )
+  await page.keyboard.press('Escape')
+  await page.locator('.assistant[data-expanded=false]').waitFor()
+  await page.locator('#directory').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await page.locator('.topbar-down').waitFor()
+  await input.click()
+  assert.equal(await page.locator('.answer').count(), 3)
+  await reply.locator('.answer-links button').first().click()
+  await page.waitForURL('**/?lang=zh#work/capture')
+  await page.locator('.caption-rail').filter({ hasText: 'Control + Shift + 2' }).waitFor()
+  await noOverflow(page)
+  assert.deepEqual(requests, [])
+  await input.click()
+  await click(page, '.chat-bar button:first-of-type')
+  assert.equal(await page.locator('.answer').count(), 0)
+  await click(page, '.minimise')
+  await page.locator('.assistant[data-expanded=false]').waitFor()
+}
+
+async function shortScreen(page) {
+  await page.goto('/?lang=zh#work/booking')
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  for (const name of ['.track button:last-child', '.caption-rail span', '.chapters button:last-child']) {
+    const rect = await page.locator(name).boundingBox()
+    assert.ok(rect.y > 0 && rect.y + rect.height <= page.viewportSize().height + 1, name + ' below the fold')
+  }
+  const control = page.locator('.track button:last-child')
+  await control.click()
+  await page.waitForFunction(() => {
+    const v = document.querySelector('.cinema video')
+    if (!v || v.readyState < 2) return false
+    const current = Array.from(v.textTracks).filter((t) => t.mode === 'showing')
+    return current.length === 1 && current[0].language.startsWith('zh') && current[0].activeCues?.length === 1
+  })
+  await close(page)
+  await click(page, '.cc-toggle')
+  await control.click()
+  await page.waitForFunction(() => document.querySelector('.cinema video')?.currentTime > 0)
+  assert.ok(
+    await page
+      .locator('.cinema video')
+      .evaluate((v) => Array.from(v.textTracks).every((t) => t.mode !== 'showing')),
+  )
+  await close(page)
+  await noOverflow(page)
+}
+
+async function transitions(page) {
+  let release
+  const hold = new Promise((resolve) => {
+    release = resolve
+  })
+  await page.route('**/media/portrait.webp', async (route) => {
+    await hold
+    return route.continue()
+  })
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => document.querySelector('#entry:not([hidden]) progress')?.value === 3)
+    assert.equal(await page.locator('#entry').isVisible(), true)
+  } finally {
+    release()
+  }
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  // An impatient visitor can hit pause as the curtain starts to part.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('.motion-toggle').click()
+  await page.locator('html[data-motion="off"]').waitFor()
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.locator('.motion-toggle').click()
+  await page.locator('html[data-motion="on"]').waitFor()
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.48, behavior: 'instant' }))
+  await page.locator('.passing-pins').waitFor()
+  await page.waitForFunction(
+    () => Number(getComputedStyle(document.querySelector('.passing-pins')).opacity) > 0.9,
+  )
+  await page
+    .locator('#languages')
+    .evaluate((el) =>
+      scrollTo({ top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.6, behavior: 'instant' }),
+    )
+  await page.waitForFunction(() => {
+    const a = Number(getComputedStyle(document.querySelector('#languages')).getPropertyValue('--arrival'))
+    return a > 0 && a < 1
+  })
+  await page.locator('#languages').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('#languages')).getPropertyValue('--arrival') === '0.0000',
+  )
+  await click(page, '.brooch.java')
+  await page.locator('.project-detail').filter({ hasText: 'OSGi' }).waitFor()
+  await close(page)
+  await click(page, '.brooch.dart')
+  await page.locator('.dart-detail').filter({ hasText: 'Flutter' }).waitFor()
+  await close(page)
+  await page.goto('/?lang=zh#skill/Dart')
+  await page.locator('.dart-detail').filter({ hasText: 'Flutter' }).waitFor()
+  await close(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await page.locator('html[data-motion=off] #languages').waitFor()
+  assert.equal(await page.locator('#entry').isVisible(), false)
+  assert.equal(await page.locator('.passing-pins').count(), 0)
+  await noOverflow(page)
+}
 async function curtain(page) {
   const documentRequest = new URL('/', base).href
   const policies = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
@@ -645,7 +803,7 @@ async function fallback(page) {
     }
   })
   let block = true
-  await page.route('**/nexus.mp4', (route) => (block ? route.abort() : route.continue()))
+  await page.route('**/substudio.mp4', (route) => (block ? route.abort() : route.continue()))
   await page.goto('/')
   await page.waitForSelector('.hero .portrait:not(.live) img:visible')
   const cheek = page.locator('.hero .cheek-hit.left')
@@ -661,7 +819,7 @@ async function fallback(page) {
   assert.equal(await page.locator('.hero .portrait-still').evaluate((n) => getComputedStyle(n).opacity), '1')
   await cheek.press('Enter')
   await page.locator('.hero .posed .portrait-pose[src$="/pose-bare.webp"]').waitFor()
-  await page.goto('/#work/nexus')
+  await page.goto('/#work/substudio')
   await page.waitForSelector('.device-stage .retry-film')
   block = false
   await click(page, '.retry-film')
@@ -706,19 +864,6 @@ async function examples(page) {
     await noOverflow(page)
     await axe(page, 'demo ' + project.id)
     switch (project.id) {
-      case 'nexus': {
-        const amount = dialog.locator('input')
-        await amount.fill('-20')
-        assert.ok(await dialog.locator('.commit').isDisabled())
-        await amount.fill('48.01')
-        await action('.commit')
-        assert.match(await read('.result'), /2,862\.01/)
-        await action('.commit')
-        assert.match(await read('.result'), /2,814\.00/)
-        await action('.demo-bottom button')
-        assert.equal(await amount.inputValue(), '48.00')
-        break
-      }
       case 'notchhub':
         await action('.segment button:first-child')
         await action('.focus-box button:last-child')
@@ -745,12 +890,39 @@ async function examples(page) {
         assert.match(await dialog.locator('svg path[stroke="#14524a"]').getAttribute('d'), / L/)
         break
       }
-      case 'capture':
-        await action('.capture-sheet button:nth-child(2)')
+      case 'capture': {
+        await page.keyboard.press('Control+Shift+Digit2')
+        await dialog.locator('.capture-start[aria-pressed=true]').waitFor()
+        const rect = await dialog.locator('.capture-sheet').boundingBox()
+        await page.mouse.move(rect.x + 14, rect.y + 13)
+        await page.mouse.down()
+        await page.mouse.move(rect.x + rect.width - 20, rect.y + 83, { steps: 5 })
+        await page.mouse.up()
+        assert.equal(await read('.capture-output'), 'Meet me by the harbour.\nStar Ferry Pier')
         await action('.check-line input')
         await action('.commit')
         assert.equal(await dialog.locator('textarea').inputValue(), 'Meet me by the harbour. Star Ferry Pier')
         break
+      }
+      case 'operations':
+        await action('.commit')
+        await dialog.locator('input').fill('invalid')
+        await action('.commit')
+        assert.match(await read('.gift-message'), /doesn’t match/)
+        await action('.underlink')
+        await action('.commit')
+        assert.match(await read('.gift-message'), /magic/)
+        break
+      case 'campaigns': {
+        assert.match(await read('.result'), /3,240/)
+        await action('button.commit')
+        assert.match(await read('.result'), /4,500/)
+        await action('.post-rank button:nth-child(2)')
+        assert.match(await read('p[role=status]'), /Unboxing.*28%/)
+        const csv = await dialog.locator('[download]').getAttribute('href')
+        assert.match(decodeURIComponent(csv), /Xiaohongshu,Unboxing,1260/)
+        break
+      }
       case 'store':
         await action('.commit')
         await action('.bag button:last-child')
@@ -758,18 +930,15 @@ async function examples(page) {
         await action('.bag button:first-child')
         assert.match(await read('.result'), /480/)
         break
-      case 'fuelfit':
-        await action('.commit')
-        assert.match(await read('.result'), /1,025 kcal/)
-        await dialog.locator('input').press('Home')
-        assert.match(await read('.result'), /740 kcal/)
-        break
       case 'substudio':
+        await action('button.commit')
         await dialog.locator('input[maxlength]').fill('A test cue')
         await dialog.locator('input[type=range]').last().press('End')
         assert.match(await read('.caption-frame'), /A test cue/)
         await dialog.locator('input[type=range]').first().press('Home')
         assert.equal(await read('.caption-frame'), '')
+        const srt = await dialog.locator('a.commit').getAttribute('href')
+        assert.match(decodeURIComponent(srt), /00:00:03,000 --> 00:00:06,000\nA test cue/)
         break
       case 'cards':
         await action('.segment button:last-child')
@@ -798,6 +967,9 @@ async function examples(page) {
 
 try {
   browser = await browsers[engine].launch(options)
+  await scenario('loading and scroll scenes', desktop, true, transitions)
+  await scenario('bounded chat and project jump', mobile, true, chat)
+  await scenario('landscape player and bilingual captions', { width: 667, height: 375 }, true, shortScreen)
   await scenario('portrait and motion preferences', desktop, true, curtain)
   await scenario('sticker drag, focus and landscape', desktop, false, stickerDrag)
   await scenario('stickers, glasses and letter delivery', mobile, true, stickerJourney)

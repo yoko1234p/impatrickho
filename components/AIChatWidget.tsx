@@ -1,236 +1,356 @@
-import { useEffect, useRef, useState } from 'react'
-import { Send } from 'lucide-react'
-import { education, experience, profile, skills } from '../constants'
-import { credit, normalizeQuery, projects, type Language } from '../content/projects'
-import { Modal } from './Modal'
+import type { BorderBeamProps } from 'border-beam'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUp, ArrowUpRight, ChevronDown, Play, BookOpen, RotateCcw, MessageCircle } from 'lucide-react'
+import { profile } from '../constants'
+import { SourceLink } from './ProjectIndex'
+import { portfolioAnswer, type Answer } from '../content/answers'
+import { credit, hasFilm, type Language, type Project } from '../content/projects'
 import '../styles/assistant.css'
 
-interface Message {
-  role: 'user' | 'assistant'
-  content: string
+// Optional highlight. A failed or slow beam download must never block typing.
+const Beam = lazy<React.ComponentType<BorderBeamProps>>(() =>
+  import('border-beam').catch(() => ({ default: () => null })),
+)
+interface Turn {
+  id: number
+  question: string
+  language: Language
+  answer: Answer
 }
 
-export function portfolioAnswer(question: string, language: Language) {
-  const zh = language === 'zh'
-  const query = normalizeQuery(question)
-  const tokens = query.split(/[^a-z0-9-]+/)
-  const mentions = (value?: string) => {
-    if (!value) return false
-    const key = value.toLowerCase()
-    return /^[a-z0-9-]+$/.test(key) ? tokens.includes(key) : query.includes(key)
-  }
-  if (/contact|email|reach|linkedin|聯絡|電郵|電話/.test(query))
-    return profile.email + '  ·  ' + profile.linkedin
-  if (/educat|degree|school|study|studied|university|學歷|學校|大學/.test(query))
-    return education
-      .map((item) => item.school + ' · ' + item.qualification[language] + ' (' + item.year + ')')
-      .join('\n')
-  const project = projects.find((item) =>
-    [
-      item.title.en,
-      item.title.zh,
-      item.id,
-      item.collection === 'personal' ? item.github?.split('/').pop() : undefined,
-    ].some(mentions),
-  )
-  if (project)
-    return (
-      project.title[language] +
-      ' · ' +
-      credit(project, language) +
-      ' · ' +
-      project.overview[language] +
-      '\n' +
-      project.detail[language] +
-      '\n' +
-      project.tech.join(', ')
-    )
-  const role = experience.find((item) => query.includes(item.company.toLowerCase()))
-  if (role)
-    return (
-      role.company +
-      ' · ' +
-      role.period[language] +
-      '\n' +
-      role.highlights.map((line) => line[language]).join(' ')
-    )
-  const collection = /個人作品|個人項目|personal projects|independent work/.test(query)
-    ? 'personal'
-    : /公司作品|公司項目|company projects|client work/.test(query)
-      ? 'company'
-      : /畢業專題|學校作品|academic projects/.test(query)
-        ? 'study'
-        : undefined
-  if (collection)
-    return projects
-      .filter((p) => p.collection === collection)
-      .map((p) => p.title[language] + ' · ' + credit(p, language))
-      .join('\n')
-  if (/work history|employer|experience|career|履歷|公司|經驗|工作/.test(query))
-    return experience
-      .map((item) => item.company + ' · ' + item.role[language] + '\n' + item.period[language])
-      .join('\n\n')
-  if (/skill|stack|tech|tools|技術|技能|開發工具/.test(query))
-    return skills.map((item) => item.group[language] + ' · ' + item.tools).join('\n')
-  const matched = projects.filter(
-    (item) =>
-      item.tech.some((tool) => mentions(tool)) ||
-      mentions(item.platform) ||
-      (item.platform === 'macOS' && query.includes('mac')) ||
-      (item.platform === 'iOS' && /iphone|手機/.test(query)) ||
-      (item.platform === 'iPadOS' && /ipad|平板/.test(query)),
-  )
-  if (matched.length || /work|project|demo|作品|項目|app/.test(query))
-    return (matched.length ? matched : projects)
-      .map((item) => item.title[language] + ' · ' + credit(item, language))
-      .join('\n')
-  if (/patrick|about|who|介紹|你係|你是/.test(query))
-    return profile.name + ' · ' + profile.role[language] + '\n' + profile.summary[language]
-  return zh
-    ? '暫時搵唔到相符資料。可以試吓問「工作經驗」、「技術」或者系統類型，例如 POS。'
-    : 'I couldn’t match that in the portfolio. Try “Work history”, “Skills”, or a system type like POS.'
+interface Props {
+  language: Language
+  motion: boolean
+  open: boolean
+  hidden: boolean
+  onChange: (value: boolean) => void
+  select: (value: Project) => void
 }
 
-export default function Assistant({ language, onClose }: { language: Language; onClose: () => void }) {
+function References({
+  answer,
+  language,
+  select,
+  onChange,
+}: Pick<Props, 'language' | 'select' | 'onChange'> & { answer: Answer }) {
+  const [more, expand] = useState(false)
   const zh = language === 'zh'
-  const title = zh ? '作品集助手' : 'Portfolio assistant'
-  const [history, setHistory] = useState<Message[]>([])
-  const [aiAvailable, setAvailable] = useState(false)
-  const [remote, setRemote] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [input, setInput] = useState('')
-  const log = useRef<HTMLDivElement>(null)
-  const request = useRef<AbortController>()
-  useEffect(() => {
-    const controller = new AbortController()
-    if (import.meta.env.PROD) {
-      void fetch('/api/chat', { signal: controller.signal })
-        .then(async (response) => {
-          if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-            const result = await response.json()
-            if (!controller.signal.aborted) setAvailable(result?.available === true)
-          }
-        })
-        .catch(() => {
-          /* Static hosting keeps local lookup. */
-        })
-    }
-    return () => {
-      controller.abort()
-      request.current?.abort()
-    }
-  }, [])
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [history, pending])
-
-  async function ask(value: string) {
-    const query = value.trim().slice(0, 500)
-    if (!query || request.current) return
-    const message: Message = { role: 'user', content: query }
-    const next = [...history, message]
-    setInput('')
-    setHistory(next)
-    let answer = portfolioAnswer(query, language)
-    if (remote) {
-      const controller = new AbortController()
-      request.current = controller
-      setPending(true)
-      const timer = setTimeout(() => controller.abort('timeout'), 16000)
-      try {
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: next.slice(-7) }),
-          signal: controller.signal,
-        })
-        if (!response.ok) throw new Error()
-        const data = await response.json()
-        if (typeof data?.content !== 'string' || !data.content.trim()) throw new Error()
-        answer = data.content
-      } catch {
-        answer =
-          (zh ? 'AI 暫時未能使用。以下係本機查詢結果。' : 'AI is unavailable. Here’s the local result.') +
-          '\n\n' +
-          answer
-      } finally {
-        clearTimeout(timer)
-        request.current = undefined
-      }
-      if (controller.signal.aborted && controller.signal.reason !== 'timeout') return
-      setPending(false)
-    }
-    setHistory([...next.slice(-19), { role: 'assistant', content: answer }])
+  const { items, link } = answer
+  const links = {
+    contact: ['mailto:' + profile.email, zh ? '電郵 Patrick' : 'Email Patrick'],
+    resume: ['/resume?lang=' + language, zh ? '睇完整履歷' : 'Read the CV'],
+    languages: ['#languages', zh ? '睇程式語言' : 'Explore languages'],
+    directory: ['#directory', zh ? '全部作品' : 'All projects'],
   }
+  const show = more ? items : items.slice(0, 3)
   return (
-    <Modal language={language} title={title} onClose={onClose} className="assistant">
-      <h2>{title}</h2>
-      <p>
-        {remote
-          ? zh
-            ? '問題同本次 AI 對話會傳送至 AI 服務，請勿輸入私人資料。'
-            : 'Messages in this chat go to an AI provider. Leave out private information.'
-          : zh
-            ? '喺本機搜尋 Patrick 嘅履歷同作品。'
-            : 'Search Patrick’s résumé and projects on this device.'}
-      </p>
-      {aiAvailable && (
-        <label className="ai-option">
-          <input
-            type="checkbox"
-            checked={remote}
-            disabled={pending}
-            onChange={(e) => {
-              setRemote(e.target.checked)
-              setHistory([])
-              setInput('')
-            }}
-          />
-          {zh ? '使用線上 AI，切換時清除對話' : 'Use online AI and clear this chat'}
-        </label>
-      )}
-      <div
-        className="conversation"
-        ref={log}
-        tabIndex={0}
-        role="log"
-        aria-label={zh ? '對話紀錄' : 'Conversation history'}
-      >
-        {history.map((row, i) => (
-          <p key={i} className={row.role}>
-            {row.content}
-          </p>
-        ))}
-        {pending && <p>{zh ? '等候回覆…' : 'Waiting for a reply…'}</p>}
-      </div>
-      <div className="topics">
-        {(zh ? ['工作經驗', '作品', '技術', '聯絡'] : ['Work history', 'Projects', 'Skills', 'Contact']).map(
-          (label) => (
-            <button key={label} disabled={pending} onClick={() => ask(label)}>
-              {label}
+    <>
+      {items.length > 0 && (
+        <div className="answer-links">
+          {show.map((item) => (
+            <div className="reference" key={item.id}>
+              <button type="button" onClick={() => select(item)}>
+                {hasFilm(item) ? <Play size={15} /> : <BookOpen size={15} />}
+                <span>
+                  {item.title[language]}
+                  <small>
+                    {credit(item, language)}　·　{item.platform}
+                  </small>
+                </span>
+                <ArrowUpRight size={14} />
+              </button>
+              <SourceLink project={item} row={language} />
+            </div>
+          ))}
+          {items.length > 3 && (
+            <button type="button" aria-expanded={more} onClick={() => expand(!more)}>
+              {more
+                ? zh
+                  ? '收起'
+                  : 'Show less'
+                : zh
+                  ? '多睇 ' + (items.length - 3) + ' 個'
+                  : 'Show ' + (items.length - 3) + ' more'}
             </button>
-          ),
-        )}
+          )}
+        </div>
+      )}
+      {link && (
+        <a className="answer-jump" href={links[link][0]} onClick={() => onChange(false)}>
+          {links[link][1]} <ArrowUpRight size={14} />
+        </a>
+      )}
+    </>
+  )
+}
+
+export function Assistant({ language, motion, open, hidden, onChange, select }: Props) {
+  const zh = language === 'zh'
+  const [query, setQuery] = useState('')
+  const [history, setHistory] = useState<Turn[]>([])
+  const root = useRef<HTMLElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  const lastFocus = useRef<HTMLElement | null>(null)
+  const turn = useRef(0)
+  const label = zh ? '問 Patrick' : 'Ask Patrick'
+  const prompt = zh ? '問 Patrick 嘅經驗或作品…' : 'Ask Patrick about work or projects…'
+  const invitation = zh ? '問 Patrick 嘅經驗或作品…' : 'Ask Patrick about work…'
+  const intro = zh
+    ? '我可以按公開履歷同作品資料，介紹 Patrick 做過嘅嘢。'
+    : 'I can answer questions about Patrick’s public CV and projects.'
+  const suggestions = zh
+    ? ['最近做咗咩？', 'Java 做過咩？', '點用螢幕取字？', '本機 AI 字幕點用？']
+    : ['Recent work', 'Java experience', 'How does screen OCR work?', 'Local AI subtitles']
+  const ask = (question: string) => {
+    const value = question.trim()
+    if (!value) return
+    const id = ++turn.current
+    const replyLanguage = /[\u3400-\u9fff]/.test(value) ? 'zh' : language
+    setHistory((prev) => [
+      ...prev.slice(-11),
+      {
+        id,
+        question: value,
+        language: replyLanguage,
+        answer: portfolioAnswer(value, replyLanguage, prev[prev.length - 1]?.answer),
+      },
+    ])
+    setQuery('')
+    onChange(true)
+    // Give a short landscape viewport back to the answer after sending.
+    const viewport = window.visualViewport
+    if (viewport && viewport.height < 380 && innerHeight - viewport.height > 100) input.current?.blur()
+    else input.current?.focus({ preventScroll: true })
+  }
+  function close(restore = false) {
+    input.current?.blur()
+    onChange(false)
+    if (restore && lastFocus.current?.isConnected) lastFocus.current.focus({ preventScroll: true })
+    lastFocus.current = null
+  }
+  useEffect(() => {
+    if (!open) return
+    const active = document.activeElement
+    if (active instanceof HTMLElement && !root.current?.contains(active)) lastFocus.current = active
+    input.current?.focus({ preventScroll: true })
+    const outside = (event: Event) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) close()
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.isComposing) {
+        e.preventDefault()
+        close(true)
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  useLayoutEffect(() => {
+    if (!history.length || !open || !log.current) return
+    const scroll = log.current
+    const update = () => {
+      const row = scroll.lastElementChild
+      if (row instanceof HTMLElement) scroll.scrollTop = row.offsetTop - 8
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(scroll)
+    return () => observer.disconnect()
+  }, [history, open])
+  // Keep the composer immediately above the software keyboard, including iOS.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const el = root.current
+    if (!open || !viewport || !el) return
+    function fit() {
+      el!.style.setProperty('--kbd', Math.max(0, innerHeight - viewport!.height - viewport!.offsetTop) + 'px')
+      el!.style.setProperty('--vh', viewport!.height + 'px')
+    }
+    fit()
+    viewport.addEventListener('resize', fit)
+    viewport.addEventListener('scroll', fit)
+    return () => {
+      viewport.removeEventListener('resize', fit)
+      viewport.removeEventListener('scroll', fit)
+      el.style.removeProperty('--kbd')
+      el.style.removeProperty('--vh')
+    }
+  }, [open])
+
+  return (
+    <aside ref={root} className="assistant" data-expanded={open} aria-label={label} hidden={hidden}>
+      <div className="glass-surface">
+        <div
+          className="dialog-fold"
+          aria-hidden={!open}
+          ref={(node) => {
+            if (node) node.inert = !open
+          }}
+        >
+          <div className="dialog-clip">
+            <div className="chat-body" id="patrick-chat">
+              <div className="chat-bar">
+                <span className="chat-photo">
+                  <img alt="" src="/media/portrait.webp" width="49" height="57" />
+                </span>
+                <div>
+                  <strong>{label}</strong>
+                  <small>{zh ? '履歷及作品限定 · 本機回答' : 'CV & projects only · On this device'}</small>
+                </div>
+                {history.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={zh ? '清除對話' : 'Clear conversation'}
+                    onClick={() => {
+                      setHistory([])
+                      setQuery('')
+                      input.current?.focus({ preventScroll: true })
+                    }}
+                  >
+                    <RotateCcw size={17} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="minimise"
+                  aria-label={zh ? '收起對話' : 'Minimise chat'}
+                  onClick={() => close(true)}
+                >
+                  <ChevronDown size={21} />
+                </button>
+              </div>
+              <div
+                className="conversation"
+                role="log"
+                aria-label={zh ? '對話' : 'Conversation'}
+                aria-live="polite"
+                ref={log}
+              >
+                {history.length === 0 ? (
+                  <div className="welcome">
+                    <p>{intro}</p>
+                    <div
+                      className="topics"
+                      onKeyDown={(event) => {
+                        if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
+                        const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                        if (!forward && event.key !== 'ArrowLeft' && event.key !== 'ArrowUp') return
+                        const choice = event.target
+                        if (!(choice instanceof HTMLButtonElement)) return
+                        event.preventDefault()
+                        const next = forward ? choice.nextElementSibling : choice.previousElementSibling
+                        if (next instanceof HTMLButtonElement) next.focus()
+                        else input.current?.focus({ preventScroll: true })
+                      }}
+                    >
+                      {suggestions.map((topic) => (
+                        <button type="button" key={topic} onClick={() => ask(topic)}>
+                          {topic}
+                          <ArrowUpRight size={14} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  history.map(({ id, question, answer, language: replyLanguage }) => (
+                    <article key={id} lang={replyLanguage === 'zh' ? 'zh-HK' : 'en'}>
+                      <p className="user">{question}</p>
+                      <div className="answer">
+                        {answer.content
+                          .split('\n')
+                          .filter(Boolean)
+                          .map((line, i) => (
+                            <p key={i}>{line}</p>
+                          ))}
+                        <References language={replyLanguage} {...{ answer, select, onChange }} />
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        <form
+          role="search"
+          aria-label={label}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!open || !query.trim()) {
+              onChange(true)
+              input.current?.focus({ preventScroll: true })
+              return
+            }
+            ask(query)
+          }}
+        >
+          {open && motion && (
+            <Suspense fallback={null}>
+              <Beam
+                aria-hidden="true"
+                className="chat-beam"
+                size="md"
+                colorVariant="ocean"
+                theme="dark"
+                duration={4.8}
+                borderRadius={30}
+                strength={1}
+                glowSize={0.92}
+                saturation={1.6}
+                brightness={1.55}
+              >
+                <div style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} />
+              </Beam>
+            </Suspense>
+          )}
+          <MessageCircle className="question-icon" size={20} strokeWidth={1.6} aria-hidden="true" />
+          <input
+            ref={input}
+            type="text"
+            autoComplete="off"
+            enterKeyHint="send"
+            value={query}
+            maxLength={500}
+            aria-label={prompt}
+            placeholder={open ? (zh ? '輸入問題…' : 'Type a question…') : invitation}
+            aria-controls="patrick-chat"
+            aria-keyshortcuts="ArrowDown"
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowDown' || e.nativeEvent.isComposing || query) return
+              const latest = log.current?.lastElementChild
+              const choice = latest?.querySelector<HTMLElement>('button,a')
+              if (choice) {
+                e.preventDefault()
+                choice.focus()
+              }
+            }}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            onFocus={(e) => {
+              if (e.relatedTarget instanceof HTMLElement && !root.current?.contains(e.relatedTarget))
+                lastFocus.current = e.relatedTarget
+              onChange(true)
+            }}
+            onClick={() => onChange(true)}
+          />
+          <span className="compact-label" aria-hidden="true">
+            {label}
+          </span>
+          <button
+            type="submit"
+            aria-label={open ? (zh ? '傳送問題' : 'Send question') : label}
+            disabled={open && !query.trim()}
+          >
+            <ArrowUp size={21} strokeWidth={2.1} />
+          </button>
+        </form>
       </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          void ask(input)
-        }}
-      >
-        <input
-          data-initial-focus=""
-          autoComplete="off"
-          aria-label={zh ? '問題' : 'Question'}
-          value={input}
-          placeholder={zh ? '問吓 Patrick 嘅作品…' : 'Ask about a project…'}
-          maxLength={500}
-          onChange={(e) => setInput(e.target.value)}
-        />
-        <button disabled={pending || !input.trim()} aria-label={zh ? '提交' : 'Submit'}>
-          <Send size={19} />
-        </button>
-      </form>
-    </Modal>
+    </aside>
   )
 }

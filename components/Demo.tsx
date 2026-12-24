@@ -2,18 +2,18 @@ import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { Language, FilmProject } from '../content/projects'
 import { Modal } from './Modal'
-import { Captions, Focus, Handwriting, Meal, Receipt, TextSelection, type Example } from './demos/Personal'
-import { Booking, Finish, Goals, Store } from './demos/Company'
+import { Captions, Focus, Handwriting, TextSelection, type Example } from './demos/Personal'
+import { Campaigns, Operations, Booking, Finish, Goals, Store } from './demos/Company'
 import '../styles/demo.css'
 
 const examples: Record<string, React.ComponentType<Example>> = {
-  nexus: Receipt,
   notchhub: Focus,
   scriptpad: Handwriting,
   capture: TextSelection,
-  fuelfit: Meal,
   substudio: Captions,
   goals: Goals,
+  operations: Operations,
+  campaigns: Campaigns,
   store: Store,
   cards: Finish,
   booking: Booking,

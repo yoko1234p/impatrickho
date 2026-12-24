@@ -107,10 +107,15 @@ export const education = [
   },
 ]
 
+export const dartExperience = {
+  en: 'I use Dart and Flutter to build mobile interfaces for iOS and Android. I implemented on-device search and local favourites, so people can find a saved item again even after closing the app.',
+  zh: '我用 Dart 同 Flutter 開發 iOS 同 Android 介面，做過本機搜尋同收藏功能。關咗 App 再打開，之前儲低嘅內容仲搵得返。',
+}
+
 export const skills = [
   {
     group: { en: 'Web & mobile', zh: '網頁及流動應用' },
-    tools: 'TypeScript, React, Next.js, React Native, SwiftUI, AppKit',
+    tools: 'TypeScript, React, Next.js, React Native, SwiftUI, AppKit, Dart, Flutter',
   },
   {
     group: { en: 'Backend & data', zh: '後端及數據' },

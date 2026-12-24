@@ -25,14 +25,14 @@ const caption = { fontSize: 19, letterSpacing: 4, fontWeight: 550, textTransform
 const title = { fontFamily: 'Cormorant', fontWeight: 400, lineHeight: 0.96, letterSpacing: '-.036em' }
 const full = { position: 'absolute', inset: 0 }
 const start = {
-  nexus: 5.35,
-  notchhub: 1,
+  operations: 3.7,
+  notchhub: 3.08,
   goals: 3.05,
-  scriptpad: 8.15,
-  capture: 3.6,
+  scriptpad: 9.25,
+  capture: 4.37,
   store: 3.1,
-  fuelfit: 4.8,
-  substudio: 5.85,
+  campaigns: 4.05,
+  substudio: 2.46,
   cards: 4.6,
   booking: 8.35,
 }
@@ -78,7 +78,7 @@ function Product({ project, index, t, view }) {
         <div style={{ ...caption, opacity: 0.78 }}>
           {project.platform}　 /　{' '}
           {project.footage === 'reconstruction'
-            ? 'Concept demo'
+            ? 'Recreated demo'
             : project.footage === 'recording'
               ? 'App recording'
               : 'App screens'}

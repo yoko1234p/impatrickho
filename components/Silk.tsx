@@ -50,18 +50,21 @@ export function Silk({ motion, paused }: { motion: boolean; paused: boolean }) {
       schedule()
     }
     refresh.current = schedule
-    const observe = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      if (visible && !cloth && !startFrame) {
-        // Defer shader compilation until the type and portrait have had a paint.
-        startFrame = requestAnimationFrame(() => {
+    const observe = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.18
+        if (visible && !cloth && !startFrame) {
+          // Defer shader compilation until the type and portrait have had a paint.
           startFrame = requestAnimationFrame(() => {
-            startFrame = 0
-            if (visible) start()
+            startFrame = requestAnimationFrame(() => {
+              startFrame = 0
+              if (visible) start()
+            })
           })
-        })
-      } else schedule()
-    })
+        } else schedule()
+      },
+      { threshold: 0.18 },
+    )
     observe.observe(canvas)
     const resize = new ResizeObserver(() => {
       cloth?.resize()

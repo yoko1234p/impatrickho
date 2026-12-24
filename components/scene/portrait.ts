@@ -5,6 +5,7 @@ import vertexShader from './portrait.vert.glsl?raw'
 import fragmentShader from './portrait.frag.glsl?raw'
 import { disposeObjects } from './stage'
 import { faceDecals } from './decals'
+import { loadPortrait } from './model'
 import { photoAt } from './photo'
 
 export type Pose = Partial<
@@ -48,11 +49,9 @@ function surface(name: string) {
   return 0
 }
 
-export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal) {
-  const response = await fetch('/media/patrick.glb', { signal })
-  if (!response.ok) throw new Error('Portrait unavailable')
+export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, model?: ArrayBuffer) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const { scene: actor } = await loader.parseAsync(await response.arrayBuffer(), '')
+  const { scene: actor } = await loader.parseAsync(model ?? (await loadPortrait(signal)), '')
   if (signal.aborted) {
     disposeObjects(actor)
     throw new DOMException('Cancelled', 'AbortError')
