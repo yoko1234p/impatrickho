@@ -443,6 +443,7 @@
   pointer-events: none;
 }
 .envelope:before {
+  transform-origin: 50% 100%;
   bottom: auto;
   height: 56%;
   z-index: -1;
@@ -457,8 +458,10 @@
   transform-origin: 50% 0;
   background: linear-gradient(135deg, #47010e, #ae2736 50%, #720212);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transform: rotateX(179deg);
-  backface-visibility: hidden;
+  /* The front face is only present for the first half of the fold.
+     A clipped back face can stay visible in WebKit, covering the letter. */
+  visibility: hidden;
+  transform: rotateX(90deg);
 }
 .invitation {
   position: absolute;
@@ -586,14 +589,23 @@
   animation: deliver 1.44s var(--ease) both;
 }
 [data-motion='on'] .envelope.entering .fold {
-  animation: unseal 1.08s 0.065s var(--ease) both;
+  animation: unseal 0.25s 0.065s ease-in backwards;
+}
+[data-motion='on'] .envelope.entering:before {
+  animation: unfold-inside 0.59s 0.315s ease-out backwards;
 }
 [data-motion='on'] .envelope .invitation:focus-within {
   animation: none;
 }
 @keyframes unseal {
   from {
+    visibility: visible;
     transform: rotateX(0deg);
+  }
+}
+@keyframes unfold-inside {
+  from {
+    transform: translateY(-99%) rotateX(-90deg);
   }
 }
 @keyframes deliver {
@@ -656,7 +668,8 @@
   display: block;
   position: relative;
   aspect-ratio: 1.75;
-  transition: transform 0.72s var(--ease);
+  --flip: 0.72s;
+  transition: transform var(--flip) ease-in-out;
   transform-style: preserve-3d;
 }
 .visiting-card .turned {
@@ -670,12 +683,19 @@
   align-items: center;
   justify-content: center;
   flex-direction: column;
+  /* Switch the readable side when the card is edge-on, even if the engine
+     composites both 3D faces in the dialog. */
+  transition: visibility 0s calc(var(--flip) / 2);
   backface-visibility: hidden;
   box-shadow: 0 11px 31px #26060723;
   background: linear-gradient(132deg, #320109, #6c0c1b 77%, #2d0207);
   color: var(--ivory);
   font-size: clamp(10px, 2.6vw, 14px);
   padding: 12px;
+}
+.card-front[aria-hidden='true'],
+.card-back[aria-hidden='true'] {
+  visibility: hidden;
 }
 .card-front::after,
 .card-back::after {

@@ -185,6 +185,21 @@ async function media(page) {
   await noOverflow(page)
   console.log(webgl ? 'WebGL2 available' : 'In-page video fallback')
 }
+async function flipCard(page) {
+  const front = page.locator('.card-front')
+  const back = page.locator('.card-back')
+  const hidden = { state: 'hidden', timeout: 2500 }
+  await front.waitFor()
+  await back.waitFor(hidden)
+  await click(page, '.visiting-card')
+  await page.waitForSelector('.visiting-card .turned')
+  await front.waitFor(hidden)
+  await back.waitFor()
+  await click(page, '.visiting-card')
+  await back.waitFor(hidden)
+  await front.waitFor()
+}
+
 async function mobileFlow(page) {
   await page.goto('/')
   await click(page, '.menu-toggle')
@@ -237,9 +252,9 @@ async function mobileFlow(page) {
   assert.equal(await page.locator('.project-detail .action').count(), 0)
   await noOverflow(page)
   await close(page)
+  await page.locator('.envelope .fold').waitFor({ state: 'hidden', timeout: 2500 })
   await click(page, '.contact-links button:nth-last-child(2)')
-  await click(page, '.visiting-card')
-  await page.waitForSelector('.visiting-card .turned')
+  await flipCard(page)
   await noOverflow(page)
   await axe(page, 'card')
   await close(page)
@@ -503,8 +518,10 @@ async function stickerJourney(page) {
     )
     await noOverflow(page)
   }
+  await page.locator('.envelope .fold').waitFor({ state: 'hidden', timeout: 2500 })
   await click(page, '.seal')
   await page.locator('.card-modal[open]').waitFor()
+  await flipCard(page)
   await close(page)
 }
 
