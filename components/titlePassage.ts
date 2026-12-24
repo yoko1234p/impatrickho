@@ -4,11 +4,12 @@ import type { WheelHandoff } from './wheel'
 // The title owns the current gesture in either direction. The next wheel
 // gesture or a deliberate reversal can leave as soon as the scene lands.
 const wheelGap = 220
+const restDelay = 140
 const touchMomentumWindow = 700
 const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01
 
 export function titlePassage(
-  title: { down: number; up: number },
+  title: { start: number; readable: number; down: number; up: number; end: number },
   position: { current: number | null },
   handoff: WheelHandoff,
 ) {
@@ -28,6 +29,38 @@ export function titlePassage(
   let pinned = 0
   let drag: { x: number; y: number; top: number; toward: number } | undefined
   let panFrame = 0
+  let restTimer = 0
+  let pending: (() => void) | undefined
+
+  function clearRest() {
+    clearTimeout(restTimer)
+    pending = undefined
+  }
+
+  // A small swipe can reveal the lettering without crossing the full-title
+  // edge. Finish that same movement once the finger and its momentum stop.
+  function afterRest() {
+    clearTimeout(restTimer)
+    if (touching || !pending) return
+    restTimer = window.setTimeout(() => {
+      const paint = pending
+      clearRest()
+      const y = scrollY
+      if (paint && y >= title.readable && y <= title.up) start(y, 1, paint)
+    }, restDelay)
+  }
+
+  function track(previous: number, actual: number, paint: () => void) {
+    clearRest()
+    if (navigating || zoomed() || frame) return
+    if (previous > title.up && actual <= title.up && actual > title.start) return start(actual, -1, paint)
+    if (actual <= previous || actual < title.readable) return
+    if (previous < title.down && actual >= title.down) return start(actual, 1, paint)
+    if (actual <= title.up) {
+      pending = paint
+      afterRest()
+    }
+  }
 
   // Limit the incoming step itself. A large detent or a coalesced touch
   // must hand off at the same frame as a slow drag across the title.
@@ -77,6 +110,7 @@ export function titlePassage(
   }
 
   function cancel() {
+    clearRest()
     cancelAnimationFrame(frame)
     frame = 0
     position.current = null
@@ -106,30 +140,41 @@ export function titlePassage(
     return touching || now - liftedAt < touchMomentumWindow
   }
 
-  function start(actual: number, to: number, paint: () => void) {
+  function start(actual: number, toward: 1 | -1, paint: () => void) {
     if (frame || navigating || document.hidden || zoomed()) return
     handoff.stop?.()
     stopPan()
-    direction = Math.sign(to - actual)
+    direction = toward
     let previous = performance.now()
     // A flick from outside the title can coast across it between paints.
     // Start on the title while leaving the native offset exactly where it is.
-    const edge = direction > 0 ? title.down : title.up
+    const edge = direction > 0 ? Math.min(actual, title.down) : title.up
     const from = nativePan(previous) ? edge : actual
-    const duration = (direction > 0 ? 1450 : 1180) * Math.min(1, Math.abs(to - from) / (innerHeight * 0.88))
+    // Mobile browser chrome can change the target mid-reveal. Keep the
+    // same clock and interpolate towards the measured chapter position.
+    const target = () => (direction > 0 ? title.end : 0)
+    const duration =
+      (direction > 0 ? 1450 : 1180) * Math.min(1, Math.abs(target() - from) / (innerHeight * 0.88))
     let elapsed = 0
     pinned = actual
     position.current = from
     root.dataset.passage = direction > 0 ? 'opening' : 'returning'
     window.addEventListener('touchmove', pan, { capture: true, passive: false, signal })
     function settle(retries: number) {
+      const to = target()
       // WebKit can report the pre-landing offset again for a frame. Keep
       // drawing the final pose there until the compositor confirms the move.
-      if (retries && Math.abs(scrollY - to) > 1 && Math.abs(scrollY - pinned) <= 1) {
-        position.current = to
-        paint()
-        frame = requestAnimationFrame(() => settle(retries - 1))
-        return
+      if (Math.abs(scrollY - to) > 1 && Math.abs(scrollY - pinned) <= 1) {
+        if (retries) {
+          position.current = to
+          paint()
+          frame = requestAnimationFrame(() => settle(retries - 1))
+          return
+        }
+        // The original jump was dropped. Retry once after releasing the
+        // overflow lock, never over a new position chosen by the visitor.
+        delete root.dataset.passage
+        window.scrollTo({ top: to, behavior: 'instant' })
       }
       position.current = null
       frame = 0
@@ -153,6 +198,7 @@ export function titlePassage(
       elapsed += Math.max(0, Math.min(42, now - previous))
       previous = now
       const t = Math.min(1, elapsed / duration)
+      const to = target()
       const y = from + (to - from) * t * (1 + t * (1 - t))
       if (Math.abs(to - y) > 0.5) {
         position.current = y
@@ -171,9 +217,10 @@ export function titlePassage(
   }
 
   function wheel(event: WheelEvent) {
-    if (!frame && !navigating && lastWheel === -Infinity && liftedAt === -Infinity) return
+    if (!pending && !frame && !navigating && lastWheel === -Infinity && liftedAt === -Infinity) return
     const delta = pageWheelDelta(event)
     if (!delta) return
+    if (pending && delta < 0) clearRest()
     navigating = false
     liftedAt = -Infinity
     const now = performance.now()
@@ -190,6 +237,7 @@ export function titlePassage(
   window.addEventListener(
     'touchstart',
     (event) => {
+      clearRest()
       lastWheel = -Infinity
       touching = event.touches.length === 1
       if (!touching) navigate()
@@ -225,7 +273,10 @@ export function titlePassage(
       cancelAnimationFrame(panFrame)
       paintPan()
     }
-    if (!frame) unlock()
+    if (!frame) {
+      unlock()
+      afterRest()
+    }
   }
   window.addEventListener('touchend', lift, passive)
   window.addEventListener('touchcancel', lift, passive)
@@ -280,8 +331,7 @@ export function titlePassage(
     get moving() {
       return frame !== 0
     },
-    start,
-    cancel,
+    track,
     dispose() {
       interrupt()
       delete handoff.limit

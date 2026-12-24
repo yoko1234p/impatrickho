@@ -1114,6 +1114,54 @@ async function titleControl(page) {
   await noOverflow(page)
 }
 
+async function settledTitle(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.87, behavior: 'instant' }))
+  await page.locator('.harbour-passage').waitFor()
+  const session = await page.context().newCDPSession(page)
+  const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+  try {
+    await touch('touchStart', { x: 242, y: 579 })
+    for (const y of [550, 506]) await touch('touchMove', { x: 242, y })
+    await page.waitForTimeout(240)
+    const title = await page
+      .locator('.harbour-inscription')
+      .evaluate((n) => Number(getComputedStyle(n).opacity))
+    assert.ok(title > 0.5 && title < 1, 'The short swipe must stop within the title fade: ' + title)
+    assert.equal(
+      await page.locator('html[data-passage]').count(),
+      0,
+      'The title moved under a resting finger',
+    )
+    await touch('touchEnd')
+    await page.locator('html[data-passage="opening"]').waitFor({ timeout: 950 })
+    await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+    assert.ok(
+      Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2,
+      'A short swipe needed another gesture',
+    )
+    await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  } finally {
+    await session.detach()
+  }
+}
+
+async function resizeTitle(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.02, behavior: 'instant' }))
+  await page.locator('html[data-passage="opening"]').waitFor({ timeout: 1200 })
+  await page.locator('.hero-viewport').evaluate((node) => {
+    node.style.height = node.offsetHeight - 42 + 'px'
+  })
+  await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+  assert.ok(
+    Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2,
+    'The viewport resize stranded the title',
+  )
+}
+
 async function touchPassage(page) {
   await page.goto('/?lang=zh')
   await page.locator('#entry').waitFor({ state: 'hidden' })
@@ -1297,6 +1345,22 @@ async function slowPassage(page) {
   const after = await glass.boundingBox()
   assert.equal(before.height, height, 'The glass did not cover the expanded viewport')
   assert.equal(after.height, before.height, 'Glass changed height during handoff')
+}
+
+async function lostLanding(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.evaluate(() => {
+    const move = window.scrollTo.bind(window)
+    move({ top: innerHeight * 1.08, behavior: 'instant' })
+    // Simulate a compositor that ignores a jump during the overflow lock.
+    window.scrollTo = (options) => {
+      if (!document.documentElement.dataset.passage) return move(options)
+      window.scrollTo = move
+    }
+  })
+  await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+  assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2)
 }
 
 async function delayedScroll(page) {
@@ -1747,6 +1811,8 @@ try {
   await scenario('continuous scrolling across the title', desktop, true, titleControl)
   await scenario('wheel and trackpad scrolling', desktop, true, wheelScrolling)
   await scenario('slow portrait to glass transition', mobile, true, slowPassage)
+  await scenario('viewport height change during the opening', mobile, true, resizeTitle)
+  await scenario('dropped scroll at the end of the reveal', mobile, true, lostLanding)
   await scenario('delayed mobile scroll updates', mobile, true, delayedScroll)
   await scenario('studio playback and retry', mobile, true, studioVisit)
   await scenario('reading the career book', desktop, true, ledger)
@@ -1765,6 +1831,7 @@ try {
   await scenario('WebGL and film fallback', mobile, true, fallback)
   await scenario('Nexus legal URLs', mobile, false, routes)
   if (engine === 'chrome') {
+    await scenario('one short swipe opens the curtain', mobile, true, settledTitle)
     await scenario('continuous touch across the title', mobile, true, touchPassage)
     await scenario('touch on cheeks, glasses and stickers', mobile, true, touchGestures)
     await scenario('product demos', mobile, false, examples)
