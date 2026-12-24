@@ -1,8 +1,9 @@
 import { gsap } from 'gsap/gsap-core'
+import { pageWheelDelta } from './wheelInput'
 
 // Keep the real document as the scroll container. Sticky chapters, fragment
 // links and the fixed chat bar all read the same position as the browser.
-export function smoothWheel(paint: () => void) {
+export function smoothWheel(paint: () => boolean | undefined) {
   const events = new AbortController()
   const { signal } = events
   const cursor = { top: 0 }
@@ -20,7 +21,8 @@ export function smoothWheel(paint: () => void) {
       if (top === lastWrite) return
       lastWrite = top
       window.scrollTo({ top, behavior: 'instant' })
-      paint()
+      // The title can take over on this exact frame, mid-tween.
+      if (paint()) stop()
     },
   })
   function stop() {
@@ -33,38 +35,23 @@ export function smoothWheel(paint: () => void) {
     if (destination > bottom) stop()
   }
   function wheel(event: WheelEvent) {
-    // Read deltaMode before the deltas. Some browsers change units on access.
-    const { deltaMode, deltaX, deltaY } = event
-    if (!deltaY && !deltaX) return
-    if (
-      !bottom ||
-      document.hidden ||
-      event.defaultPrevented ||
-      !event.cancelable ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey ||
-      event.shiftKey ||
-      Math.abs(deltaX) >= Math.abs(deltaY) ||
-      (event.target instanceof Element &&
-        event.target.closest('dialog, input, textarea, select, [contenteditable]'))
-    )
-      return stop()
+    const limit = viewport * 0.9
+    const delta = pageWheelDelta(event, limit)
+    if (delta === 0) return
+    if (delta === null || !bottom || document.hidden || !event.cancelable) return stop()
 
     // An outward wheel tick at either edge can start a native bounce. It
     // would keep fighting the next inward gesture even after we reversed.
     event.preventDefault()
     const y = window.scrollY
-    if ((deltaY < 0 && y <= 0) || (deltaY > 0 && y >= bottom)) return stop()
+    if ((delta < 0 && y <= 0) || (delta > 0 && y >= bottom)) return stop()
 
     // A reversal discards the unfinished glide. Keep fractional trackpad input
     // between samples, including when several events land in one paint.
-    if (lastWrite === undefined || Math.abs(y - lastWrite) > 1 || deltaY * (destination - cursor.top) < 0) {
+    if (lastWrite === undefined || Math.abs(y - lastWrite) > 1 || delta * (destination - cursor.top) < 0) {
       cursor.top = destination = lastWrite = y
     }
-    const limit = viewport * 0.9
-    const unit = deltaMode === 1 ? 32 : deltaMode === 2 ? limit : 1
-    const travel = Math.max(-limit, Math.min(limit, destination - cursor.top + deltaY * unit))
+    const travel = Math.max(-limit, Math.min(limit, destination - cursor.top + delta))
     destination = Math.max(0, Math.min(bottom, cursor.top + travel))
 
     // Retarget a single tween. Small continuous deltas settle quickly while

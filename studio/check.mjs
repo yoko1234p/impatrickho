@@ -877,11 +877,12 @@ async function transitions(page) {
   await page.waitForFunction(
     () => Number(getComputedStyle(document.querySelector('.passing-pins')).opacity) > 0.9,
   )
-  await page.evaluate(() => scrollTo({ top: innerHeight * 1.12, behavior: 'instant' }))
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.01, behavior: 'instant' }))
   const glass = page.locator('.harbour-passage canvas')
   // Keep control of the title while checking the warmed stage.
-  await page.locator('.hero-viewport[data-covered]').waitFor()
-  await page.keyboard.press('Shift')
+  await page.locator('html[data-passage="opening"]').waitFor()
+  await page.keyboard.press('Escape')
+  const held = await page.evaluate(() => scrollY)
   // The shader may already be warm behind the pins. Wait for the scroll
   // handler to reveal the title before checking its final opacity.
   await page.waitForSelector(
@@ -896,12 +897,19 @@ async function transitions(page) {
     assert.equal(await glass.getAttribute('data-lit'), '')
   await page.waitForTimeout(1100)
   assert.ok(
-    Math.abs(await page.evaluate(() => scrollY - innerHeight * 1.12)) < 2,
-    'New input did not stop the glide',
+    Math.abs((await page.evaluate(() => scrollY)) - held) < 2,
+    'Escape did not release the title transition',
   )
   assert.equal(await page.locator('.device-stage video').evaluate((v) => v.currentTime), 0)
+  async function reopen() {
+    await page.evaluate(() => scrollTo({ top: innerHeight * 0.92, behavior: 'instant' }))
+    await page.locator('.hero-viewport:not([data-covered])').waitFor()
+    await page.mouse.move(250, 330)
+    await page.mouse.wheel(0, 185)
+    await page.locator('html[data-passage="opening"]').waitFor()
+  }
   // A scrollbar or accessibility jump during the glide has no wheel event.
-  await page.evaluate(() => scrollTo({ top: innerHeight * 1.2, behavior: 'instant' }))
+  await reopen()
   await page.waitForFunction(() => {
     if (scrollY < innerHeight * 1.58) return false
     scrollTo({ top: innerHeight * 1.08, behavior: 'instant' })
@@ -912,7 +920,7 @@ async function transitions(page) {
     Math.abs(await page.evaluate(() => scrollY - innerHeight * 1.08)) < 2,
     'The glide overrode an external scroll',
   )
-  await page.evaluate(() => scrollTo({ top: innerHeight * 1.2, behavior: 'instant' }))
+  await reopen()
   await page.waitForFunction(() => document.querySelector('.hero-viewport[data-past]'))
   assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 70) < 2)
   await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
@@ -942,15 +950,10 @@ async function transitions(page) {
   await page.locator('#work[data-docking]').waitFor()
   assert.ok(Math.abs((await page.locator('.harbour-passage').boundingBox()).y) < 2)
   assert.ok(Math.abs((await page.locator('.showroom').boundingBox()).y - 70) < 3)
-  await page.evaluate(() => scrollTo({ top: innerHeight * 1.12, behavior: 'instant' }))
-  const arrow = page.locator('.harbour-continue')
-  await arrow.waitFor()
-  await page.waitForTimeout(1100)
-  assert.ok(
-    Math.abs(await page.evaluate(() => scrollY - innerHeight * 1.12)) < 2,
-    'Upward scroll was overridden',
-  )
-  await arrow.press('Enter')
+  // The return starts as the glass meets. A deliberate link still takes priority.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.33, behavior: 'instant' }))
+  await page.locator('html[data-passage="returning"]').waitFor()
+  await page.locator('.harbour-continue').press('Enter')
   await page.waitForURL('**/#work')
   await page.waitForFunction(
     () => Math.abs(document.getElementById('work').getBoundingClientRect().top - 70) < 3,
@@ -984,6 +987,116 @@ async function transitions(page) {
   assert.equal(await page.locator('.passing-pins').count(), 0)
   assert.equal(await page.locator('.harbour-passage').count(), 0)
   await noOverflow(page)
+}
+
+async function titleControl(page) {
+  await page.goto('/?lang=zh', { waitUntil: 'networkidle' })
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  const landing = await page.evaluate(() => {
+    const work = document.querySelector('#work')
+    const end = work.getBoundingClientRect().top + scrollY - 70
+    scrollTo({ top: innerHeight * 0.92, behavior: 'instant' })
+    return end
+  })
+  await page.locator('.harbour-passage').waitFor()
+  await page.mouse.move(246, 348)
+  await page.mouse.wheel(0, 200)
+  await page.locator('html[data-passage="opening"]').waitFor({ timeout: 1200 })
+  // A live trackpad can keep sending input through the entire reveal.
+  const crossing = await page.evaluate(async () => {
+    const seen = []
+    let samples = 0
+    const root = document.documentElement
+    const work = document.querySelector('.showroom')
+    const start = performance.now()
+    while (root.dataset.passage && performance.now() - start < 2600) {
+      seen.push([scrollY, work.getBoundingClientRect().top])
+      const event = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaY: ++samples % 7 ? 80 : -4,
+      })
+      document.body.dispatchEvent(event)
+      if (!event.defaultPrevented) throw Error('Native wheel motion leaked into the reveal')
+      await new Promise(requestAnimationFrame)
+    }
+    // A small tail in pixels belongs to this gesture. A whole notch in
+    // the opposite direction must be available immediately.
+    const landing = scrollY
+    const tick = (deltaY, deltaMode) =>
+      document.body.dispatchEvent(
+        new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, deltaMode }),
+      )
+    for (let i = 0; i < 11; i++) {
+      tick(5, 0)
+      await new Promise((resolve) => setTimeout(resolve, 90))
+    }
+    const tail = scrollY
+    tick(-1, 1)
+    return {
+      frames: seen.length,
+      tail,
+      backtrack: seen.some(([y], i) => i && y < seen[i - 1][0] - 1),
+      shift: Math.max(...seen.map(([, top]) => Math.abs(top - 70))),
+      locked: !!root.dataset.passage,
+      y: landing,
+    }
+  })
+  assert.ok(crossing.frames > 4 && !crossing.backtrack && !crossing.locked)
+  assert.ok(crossing.shift < 3 && Math.abs(crossing.y - landing) < 2)
+  assert.equal(crossing.tail, crossing.y, 'Wheel tail skipped the film')
+  await page.waitForFunction((y) => Math.abs(scrollY - y + 32) < 1, crossing.y, { timeout: 1500 })
+  await page.mouse.wheel(0, 152)
+  await page.waitForFunction((y) => scrollY > y + 115, landing)
+  await page.mouse.wheel(0, -610)
+  await page.waitForTimeout(510)
+  await page.mouse.wheel(0, -480)
+  await page.locator('html[data-passage="returning"]').waitFor({ timeout: 1400 })
+  await page.mouse.wheel(0, 140)
+  await page.waitForFunction(() => !document.documentElement.dataset.passage && scrollY === 0)
+  assert.equal(await page.locator('.hero-viewport[data-covered]').count(), 0)
+  // Page keys have their own compositor animation. It must also end at the title.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.92, behavior: 'instant' }))
+  await page.keyboard.press('PageDown')
+  await page.waitForFunction(
+    (end) => !document.documentElement.dataset.passage && Math.abs(scrollY - end) < 2,
+    landing,
+  )
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.58, behavior: 'instant' }))
+  await page.keyboard.press('PageUp')
+  await page.waitForFunction(() => !document.documentElement.dataset.passage && scrollY === 0)
+  await noOverflow(page)
+}
+
+async function touchPassage(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.92, behavior: 'instant' }))
+  await page.locator('.harbour-passage').waitFor()
+  const session = await page.context().newCDPSession(page)
+  const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+  try {
+    await touch('touchStart', { x: 240, y: 687 })
+    for (const y of [657, 594, 545, 496]) await touch('touchMove', { x: 240, y })
+    await page.locator('html[data-passage="opening"]').waitFor({ timeout: 2000 })
+    await page.waitForFunction(
+      () => Math.abs(document.getElementById('work').getBoundingClientRect().top - 60) < 2,
+    )
+    // Continue the original gesture past the landing frame, then lift.
+    for (const y of [454, 383, 305]) await touch('touchMove', { x: 240, y })
+    await touch('touchEnd')
+    await page.locator('html:not([data-passage])').waitFor()
+    assert.ok(
+      Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2,
+      'The same touch skipped the film',
+    )
+    await touch('touchStart', { x: 28, y: 579 })
+    for (const y of [534, 485, 452]) await touch('touchMove', { x: 28, y })
+    await touch('touchEnd')
+    await page.waitForFunction(() => document.getElementById('work').getBoundingClientRect().top < 0)
+  } finally {
+    await session.detach()
+  }
 }
 
 async function wheelScrolling(page) {
@@ -1555,6 +1668,7 @@ try {
   browser = await browsers[engine].launch(options)
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
+  await scenario('continuous scrolling across the title', desktop, true, titleControl)
   await scenario('wheel and trackpad scrolling', desktop, true, wheelScrolling)
   await scenario('slow portrait to glass transition', mobile, true, slowPassage)
   await scenario('delayed mobile scroll updates', mobile, true, delayedScroll)
@@ -1575,6 +1689,7 @@ try {
   await scenario('WebGL and film fallback', mobile, true, fallback)
   await scenario('Nexus legal URLs', mobile, false, routes)
   if (engine === 'chrome') {
+    await scenario('continuous touch across the title', mobile, true, touchPassage)
     await scenario('touch on cheeks, glasses and stickers', mobile, true, touchGestures)
     await scenario('product demos', mobile, false, examples)
   }

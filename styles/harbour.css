@@ -1,3 +1,10 @@
+/* Stop native momentum during the title sequence without moving the stage
+   or changing the width of the page on desktops with classic scrollbars. */
+html[data-passage] {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
+}
 .harbour-passage {
   /* Finish covering the portrait before drawing the first letter. An
      oversized moving mask can slide its trailing edge back into view. */

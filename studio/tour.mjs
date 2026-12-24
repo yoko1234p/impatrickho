@@ -180,7 +180,7 @@ async function scroll(selector, seconds = 1.47, fraction = 1) {
     opacity = alpha * Math.max(0, 1 - p * 4)
     await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), from + (to * fraction - from) * p)
   })
-  await shot(0.38)
+  if (fraction === 1) await shot(0.38)
 }
 async function untilLive(selector) {
   const view = page.locator(selector)
@@ -224,14 +224,19 @@ try {
   note('想知 Patrick 做過咩？試吓問佢 Java 嘅工作經驗。', 4.6)
   await tap('.assistant form input')
   await tap('.topics button:nth-child(2)')
+  // The recording clock is paused between shots. Let the reply finish
+  // typing before waiting for its project links.
+  await shot(3.65)
   await page.locator('.answer-links').waitFor()
-  await shot(1.85)
+  await shot(0.7)
   await tap('.assistant .minimise')
   await scroll('#work', 1.47, 0.28)
-  await scroll('#work', 1.48, 0.49)
+  await scroll('#work', 1.48, 0.42)
   await untilLive('.harbour-passage canvas[data-lit]')
-  // Let the same automatic glide the visitor sees finish the move.
-  await shot(2.39)
+  // Stop writing scroll positions before the title. The last wheel gesture
+  // hands the recording over to the same reveal a visitor sees.
+  await page.mouse.wheel(0, 165)
+  await shot(1.75)
   await untilLive('.hero-viewport[data-past]')
   await screen('store')
   note('喺商品清單打開快速預覽，睇清楚細節就可以直接加入購物袋。', 6)

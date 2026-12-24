@@ -34,7 +34,7 @@ export function useLanguage() {
 
 // Touch-only devices and reduced motion do not need the animation bundle.
 export function useWheelScroll(enabled: boolean) {
-  const afterMove = useRef<() => void>()
+  const afterMove = useRef<() => boolean>()
   useEffect(() => {
     if (!enabled) return
     const fine = matchMedia('(any-pointer: fine)')
