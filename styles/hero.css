@@ -137,8 +137,10 @@
   width: 36px;
 }
 .topbar-down {
-  background: #14090dea;
-  box-shadow: inset 0 -1px 0 #d3ab7838;
+  background: linear-gradient(108deg, #1e0e12f5, #140a10ed 48%, #1d0e13ef);
+  box-shadow:
+    inset 0 -1px 0 #d3ab783d,
+    0 5px 21px #16070d14;
   backdrop-filter: blur(14px);
 }
 .topbar-down .shell {
@@ -293,7 +295,7 @@
 }
 .veranda {
   background:
-    linear-gradient(#10091150, #170e1614 57%, #1c061533),
+    linear-gradient(#0709136b, #100c1645 52%, #1c061586),
     url('/media/veranda.webp') center/100% 100% no-repeat;
   transform: scale(calc(1 + var(--departure) * 0.19));
   transform-origin: 50% 75%;
@@ -304,8 +306,18 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(#07070ebf, transparent 19%),
-    radial-gradient(ellipse at 50% 35%, transparent 47%, #1a030642);
+    linear-gradient(#07070eab, transparent 19%),
+    radial-gradient(ellipse 21% 27% at 24% 49%, #03122570, transparent),
+    radial-gradient(ellipse 20% 25% at 78% 46%, #071323a3, transparent),
+    radial-gradient(ellipse at 50% 35%, transparent 42%, #19040c59);
+}
+.veranda::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 26% 48% at 43% 38%, #ffbb6426, transparent),
+    radial-gradient(ellipse 29% 40% at 58% 38%, #74c5ff38, transparent);
 }
 @keyframes reveal-hall {
   from {
@@ -378,7 +390,7 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
   pointer-events: none;
 }
 .vignette {
-  background: linear-gradient(transparent 54%, rgba(11, 5, 12, 0.25) 70%, #17020ac7 99%);
+  background: linear-gradient(transparent 58%, #0d07122e 72%, #16031088 100%);
   opacity: 1;
 }
 .intro-copy {
@@ -391,9 +403,9 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
   opacity: calc(1 - var(--departure) * 3.5);
 }
 .intro-copy h1 {
-  font: normal clamp(80px, min(15.1svh, 14vw), 208px)/1.11 var(--script);
+  font: normal clamp(80px, min(15.1svh, 14vw), 208px) / 1.11 var(--script);
   color: #fff0cd;
-  text-shadow: 0 4px 22px #16050d6e;
+  text-shadow: 0 3px 18px #16050d94;
   white-space: nowrap;
   letter-spacing: -0.02em;
 }
@@ -401,6 +413,17 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
   display: inline-block;
   padding: 0 0.28em;
   animation: sign 1.58s 0.18s cubic-bezier(0.33, 0.7, 0.22, 1) both;
+}
+@supports (background-clip: text) {
+  @media screen and (forced-colors: none) {
+    .intro-copy h1 span {
+      background: linear-gradient(157deg, #f9d299 5%, #fff7df 32%, #efd5ae 51%, #fff9e8 64%, #f3c688 92%);
+      background-clip: text;
+      color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 2px 5px #100510b3);
+    }
+  }
 }
 @keyframes sign {
   from {
@@ -411,8 +434,9 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
   }
 }
 .role {
-  color: #f9e8d2;
-  font-size: clamp(12px, 1.28svh, 17px);
+  color: #fff1d7;
+  text-shadow: 0 1px 6px #09060e;
+  font-size: clamp(12px, 1.36svh, 17px);
   font-weight: 550;
   text-transform: uppercase;
   letter-spacing: 0.35em;
@@ -770,7 +794,7 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
     height: 24%;
   }
   .vignette {
-    background: linear-gradient(transparent 50%, #150d1747 65%, #1f0507eb 88%, #190407);
+    background: linear-gradient(transparent 51%, #150d171f 66%, #16051196 89%, #180508e3);
   }
 }
 @media (max-width: 460px) {
@@ -832,7 +856,7 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
 @media (max-aspect-ratio: 9/10) {
   .veranda {
     background:
-      linear-gradient(#09081326, #170e1615 52%, #1c041553),
+      linear-gradient(#09081336, #100d173e 51%, #1c04159e),
       url('/media/terrace.webp') center/100% 100% no-repeat;
   }
   .veranda:before {

@@ -17,7 +17,7 @@ export function disposeObjects(group: THREE.Object3D) {
 // Boxes of light form curved reflections along the brushed device edges.
 function softBoxes(renderer: THREE.WebGLRenderer) {
   const room = new THREE.Scene()
-  room.background = new THREE.Color(0x241a17)
+  room.background = new THREE.Color(0x1e1320)
   function panel(color: number, power: number, w: number, h: number, x: number, y: number, z: number) {
     const light = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
@@ -29,11 +29,12 @@ function softBoxes(renderer: THREE.WebGLRenderer) {
     light.lookAt(0, 0, 0)
     room.add(light)
   }
-  panel(0xfff5ed, 7, 7, 4, -5, 6, 2)
-  panel(0xe7eafa, 6, 1.5, 6, 6, 3, -1)
-  panel(0xfff2dd, 6, 9, 4, 0, 4, -5)
-  panel(0xffcf9b, 4, 8, 0.5, -2, -3, 6)
-  panel(0xb9becd, 3, 4, 2, 1, -5, -2)
+  panel(0xffe3c2, 5.2, 6, 4, -5, 6, 2)
+  panel(0xc4e2ff, 6.8, 1.2, 6, 6, 3, -1)
+  panel(0xfff3e7, 3.8, 6.5, 3, 1, 5, -5)
+  panel(0xe7eeff, 3.2, 7, 0.36, 1, 0, 6)
+  panel(0xffc998, 3.7, 8, 0.5, -2, -3, 6)
+  panel(0xa94245, 2.3, 6, 2, -3, -5, -1)
   const generator = new THREE.PMREMGenerator(renderer)
   const environment = generator.fromScene(room, 0.015, 0.1, 50)
   generator.dispose()
@@ -52,11 +53,11 @@ export function makeStage(canvas: HTMLCanvasElement) {
   const environment = softBoxes(renderer)
   scene.environment = environment.texture
   scene.environmentIntensity = 0.47
-  const key = new THREE.DirectionalLight(0xfff5ee, 1.68)
+  const key = new THREE.DirectionalLight(0xfff2e6, 1.4)
   key.position.set(-4, 7, 3)
-  const rim = new THREE.DirectionalLight(0xeee4de, 2.3)
+  const rim = new THREE.DirectionalLight(0xd4e6ff, 1.55)
   rim.position.set(2, 3, -4)
-  scene.add(new THREE.HemisphereLight(0xf5f4fc, 0xc3afa0, 1.18), key, rim)
+  scene.add(new THREE.HemisphereLight(0xe4edff, 0xb08270, 0.96), key, rim)
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return

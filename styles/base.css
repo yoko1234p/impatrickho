@@ -26,7 +26,10 @@
   --paper: #faf8f3;
   --ivory: #fff8ed;
   --gold: #eaceac;
-  --muted: #6f6560;
+  --muted: #655955;
+  /* The same small tile softens the stock and the leather without a live filter. */
+  --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='fibre'%3E%3CfeTurbulence baseFrequency='.48' numOctaves='3' type='fractalNoise' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23fibre)' opacity='.96' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
+  --stationery: linear-gradient(109deg, #f6ead8ee, #fffbf3f2 52%, #faefdfeb), var(--grain), #f6e4cf;
   --line: rgb(58 41 30 / 0.21);
   --pale-line: rgb(255 247 235 / 0.33);
   --serif: Cormorant, 'Baskerville', Georgia, 'Songti TC', 'Noto Serif CJK TC', serif;
@@ -112,7 +115,7 @@ svg {
   margin-inline: auto;
 }
 .section-heading {
-  font: 415 clamp(57px, 6.15vw, 100px)/1.04 var(--serif);
+  font: 415 clamp(57px, 6.15vw, 100px) / 1.04 var(--serif);
   letter-spacing: -0.047em;
   text-wrap: balance;
 }
@@ -261,7 +264,7 @@ html:has(dialog[open]) {
   background: var(--paper);
 }
 .modal h2 {
-  font: 440 clamp(36px, 4vw, 55px)/1.06 var(--serif);
+  font: 440 clamp(36px, 4vw, 55px) / 1.06 var(--serif);
   letter-spacing: -0.038em;
   padding-right: 44px;
 }

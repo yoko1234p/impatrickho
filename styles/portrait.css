@@ -23,6 +23,10 @@
   height: 100%;
   pointer-events: none;
 }
+/* The bust can end above the foreground curtain on taller phones. */
+.hero .portrait > :is(canvas, .portrait-still, .portrait-pose) {
+  mask-image: linear-gradient(#000 86%, #000b 93%, transparent 100%);
+}
 .portrait > canvas,
 .portrait-pose,
 .portrait:is(.live, .posed) .portrait-still {
@@ -153,13 +157,14 @@
   height: 44px;
   top: 50%;
   translate: 0 -50%;
-  font-size: clamp(12px, 1.45svh, 15px);
+  font-size: clamp(13px, 1.52svh, 16px);
+  font-weight: 520;
   letter-spacing: 0.02em;
   text-shadow:
     0 2px 6px #01071b,
     0 1px 16px #06061a;
   color: #fbf1dd;
-  opacity: calc(0.9 - var(--departure, 0) * 3);
+  opacity: calc(1 - var(--departure, 0) * 3);
   transition:
     color 0.25s,
     opacity 0.2s,
@@ -230,8 +235,11 @@
   height: 66px;
   white-space: nowrap;
   letter-spacing: 0.035em;
-  font-size: clamp(12px, 1.5svh, 15px);
-  text-shadow: 0 2px 9px #000;
+  font-size: clamp(13px, 1.52svh, 16px);
+  font-weight: 520;
+  text-shadow:
+    0 1px 4px #061222,
+    0 2px 12px #000;
   transition: color 0.3s;
 }
 .book-toggle svg {

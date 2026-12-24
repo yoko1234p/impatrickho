@@ -77,9 +77,6 @@ function put(
 function enamel(color: number, metalness = 0.75, roughness = 0.3) {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness })
 }
-function flat(color: number) {
-  return new THREE.MeshBasicMaterial({ color })
-}
 
 function portable(group: THREE.Group, screen: THREE.Material, phone: boolean) {
   const h = phone ? 5.04 : 4.12
@@ -89,10 +86,10 @@ function portable(group: THREE.Group, screen: THREE.Material, phone: boolean) {
   const radius = phone ? 0.37 : 0.205
   const width = w + 2 * bezel,
     height = h + 2 * bezel
-  const titanium = enamel(0xac9f91, 0.92, 0.24)
-  const back = enamel(0x776f65, 0.58, 0.39)
-  const black = flat(0x080808)
-  const glass = enamel(0x2a3749, 0.83, 0.16)
+  const titanium = enamel(0xc2b7ac, 0.88, 0.215)
+  const back = enamel(0x797877, 0.56, 0.44)
+  const black = enamel(0x0c0d12, 0.72, 0.25)
+  const glass = enamel(0x223d5a, 0.72, 0.12)
   put(group, panel(width, height, 0.22, radius, 0.033), titanium)
   put(group, panel(width - 0.035, height - 0.035, 0.035, radius - 0.019, 0.011), black, 0, 0, 0.109)
   put(group, display(w, h, phone ? 0.3 : 0.051), screen, 0, 0, 0.128)
@@ -148,42 +145,112 @@ function portable(group: THREE.Group, screen: THREE.Material, phone: boolean) {
   }
 }
 
+function keyboard(group: THREE.Group) {
+  const rows = [
+    'esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 ◉',
+    '` 1 2 3 4 5 6 7 8 9 0 - = ⌫',
+    '⇥ Q W E R T Y U I O P [ ]',
+    '⇪ A S D F G H J K L ; ’ ↩',
+    '⇧ Z X C V B N M , . / ⇧',
+    'fn ⌃ ⌥ ⌘ space ⌘ ← ↕ →',
+  ].map((row) => row.split(' '))
+  const columns = rows[0].length
+  const pitchX = 0.314,
+    pitchZ = 0.297,
+    cell = 48
+  const keys = new THREE.InstancedMesh(
+    new RoundedBoxGeometry(0.27, 0.048, 0.25, 1, 0.019),
+    enamel(0x121316, 0.32, 0.62),
+    rows.reduce((total, row) => total + row.length, 0),
+  )
+  // Draw legends once on a shared transparent sheet just above the keys.
+  // One texture and draw call cover all the different key widths.
+  // Geometry also runs in the offline camera check without a DOM.
+  const ink = globalThis.document?.createElement('canvas').getContext('2d')
+  if (ink) {
+    ink.canvas.width = columns * cell
+    ink.canvas.height = rows.length * cell
+    ink.textAlign = 'center'
+    ink.textBaseline = 'middle'
+    ink.fillStyle = '#e6e3df'
+  }
+  const transform = new THREE.Matrix4()
+  let i = 0
+  rows.forEach((labels, index) => {
+    const extra = columns - labels.length
+    const outerUnits = labels.includes('space') ? 1 : 1 + extra / 2
+    let x = 0
+    labels.forEach((label, column) => {
+      const outer = column === 0 || column === labels.length - 1
+      const units = label === 'space' ? 1 + extra : outer ? outerUnits : 1
+      const center = x + units / 2
+      transform.makeScale((units * pitchX - 0.038) / 0.27, 1, 1)
+      transform.setPosition(
+        (center - columns / 2) * pitchX,
+        -1.302,
+        (index - (rows.length - 1) / 2) * pitchZ - 0.35,
+      )
+      keys.setMatrixAt(i++, transform)
+      if (ink && label !== 'space') {
+        ink.font = index ? '500 17px sans-serif' : '12px sans-serif'
+        ink.fillText(label, center * cell, (index + 0.5) * cell)
+      }
+      x += units
+    })
+  })
+  group.add(keys)
+  const print = ink ? new THREE.CanvasTexture(ink.canvas) : undefined
+  if (print) {
+    print.colorSpace = THREE.SRGBColorSpace
+    const type = new THREE.MeshBasicMaterial({
+      map: print,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.72,
+    })
+    put(
+      group,
+      new THREE.PlaneGeometry(columns * pitchX, rows.length * pitchZ),
+      type,
+      0,
+      -1.276,
+      -0.35,
+    ).rotation.x = -Math.PI / 2
+  }
+  return print
+}
+
 function laptop(group: THREE.Group, screen: THREE.Material) {
-  const aluminum = enamel(0x89888a, 0.76, 0.45)
-  const black = enamel(0x111111, 0.2, 0.69)
+  const aluminum = enamel(0x777b82, 0.77, 0.38)
+  const black = enamel(0x101116, 0.37, 0.54)
   const lid = new THREE.Group()
   lid.position.set(0, -1.31, -1.52)
   lid.rotation.x = -0.124
   group.add(lid)
   put(lid, panel(5.46, 3.55, 0.11, 0.135, 0.026), aluminum, 0, 1.78, 0)
-  put(lid, panel(5.425, 3.514, 0.02, 0.117, 0.006), flat(0x0b0a0b), 0, 1.78, 0.055)
+  put(lid, panel(5.425, 3.514, 0.02, 0.117, 0.006), enamel(0x0b0c10, 0.74, 0.22), 0, 1.78, 0.055)
   put(lid, display(5.22, (5.22 * frames.mac[1]) / frames.mac[0], 0.05), screen, 0, 1.831, 0.0665)
   put(lid, new THREE.CircleGeometry(0.026, 20), enamel(0x172338, 0.88, 0.16), 0, 3.495, 0.069)
   put(group, new RoundedBoxGeometry(4.78, 0.132, 0.15, 3, 0.05), black, 0, -1.319, -1.465)
   put(group, panel(5.49, 3.56, 0.182, 0.178, 0.055), aluminum, 0, -1.42, 0.22).rotation.x = -Math.PI / 2
   put(group, panel(4.6, 1.85, 0.021, 0.096, 0.006), black, 0, -1.323, -0.35).rotation.x = -Math.PI / 2
-  const keys = new THREE.InstancedMesh(
-    new RoundedBoxGeometry(0.27, 0.048, 0.25, 1, 0.019),
-    enamel(0x17171a, 0.05, 0.73),
-    14 * 5 + 9,
-  )
-  const transform = new THREE.Matrix4()
-  let i = 0
-  for (let row = 0; row < 6; row++) {
-    const lengths = row === 5 ? [1, 1, 1, 1, 6, 1, 1, 1, 1] : Array(14).fill(1)
-    let x = -2.197
-    for (const size of lengths) {
-      const w = size * 0.314
-      transform.makeScale((w - 0.038) / 0.27, 1, 1)
-      transform.setPosition(x + w / 2, -1.302, -1.089 + row * 0.297)
-      keys.setMatrixAt(i++, transform)
-      x += w
-    }
-  }
-  group.add(keys)
-  put(group, panel(2.35, 1.24, 0.018, 0.063, 0.005), enamel(0x817c75), 0, -1.326, 1.23).rotation.x =
-    -Math.PI / 2
-  put(group, panel(2.33, 1.222, 0.015, 0.059, 0.005), aluminum, 0, -1.321, 1.23).rotation.x = -Math.PI / 2
+  const print = keyboard(group)
+  put(
+    group,
+    panel(2.35, 1.24, 0.018, 0.063, 0.005),
+    enamel(0x393c42, 0.6, 0.52),
+    0,
+    -1.326,
+    1.23,
+  ).rotation.x = -Math.PI / 2
+  put(
+    group,
+    panel(2.33, 1.222, 0.015, 0.059, 0.005),
+    enamel(0x73767c, 0.62, 0.48),
+    0,
+    -1.321,
+    1.23,
+  ).rotation.x = -Math.PI / 2
   put(group, new RoundedBoxGeometry(1.03, 0.047, 0.063, 3, 0.023), enamel(0x726960), 0, -1.365, 1.989)
   for (const x of [-1, 1])
     for (let j = 0; j < 2; j++) {
@@ -196,6 +263,7 @@ function laptop(group: THREE.Group, screen: THREE.Material) {
         -1.1 + j * 0.331,
       )
     }
+  return print
 }
 
 export function makeDevice(device: Device, video: HTMLVideoElement) {
@@ -203,7 +271,8 @@ export function makeDevice(device: Device, video: HTMLVideoElement) {
   texture.colorSpace = THREE.SRGBColorSpace
   const screen = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false })
   const group = new THREE.Group()
-  if (device === 'mac') laptop(group, screen)
+  let legends: THREE.CanvasTexture | undefined
+  if (device === 'mac') legends = laptop(group, screen)
   else portable(group, screen, device === 'phone')
   const fit = (aspect: number) => {
     if (device === 'phone') return Math.min(1, aspect * 1.53)
@@ -217,6 +286,7 @@ export function makeDevice(device: Device, video: HTMLVideoElement) {
     pitch,
     fit,
     dispose() {
+      legends?.dispose()
       texture.dispose()
       disposeObjects(group)
     },

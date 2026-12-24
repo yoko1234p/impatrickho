@@ -40,6 +40,7 @@ function surface(name: string) {
   if (/^(Skin|Neck|Ears|Lids|Palm)/.test(name)) return 1
   if (name.startsWith('Eyes')) return 2
   if (name.startsWith('Brow')) return 9
+  if (name === 'Nostrils') return 10
   if (/^(Waves|Silk)/.test(name)) return 3
   if (name === 'Champagne' || name === 'Pin') return 4
   if (name === 'Lacquer') return 5
@@ -141,12 +142,16 @@ export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, m
     mat.dispose()
   })
   scene.add(actor)
-  function resize(ratio = Math.min(devicePixelRatio, 1.65)) {
+  function resize(ratio?: number) {
     const width = canvas.clientWidth || 1,
       height = canvas.clientHeight || 1
     camera.aspect = width / height
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(ratio, 1920 / height))
+    // Supersample thin frames on low-density displays. Preserve a caller's
+    // explicit render scale and the existing cap for high-density screens.
+    const detail = Math.min(1.6, 1100 / height)
+    const scale = ratio ?? Math.max(Math.min(devicePixelRatio, 1.65), detail)
+    renderer.setPixelRatio(Math.min(scale, 1920 / height))
     renderer.setSize(width, height, false)
   }
   resize()

@@ -13,6 +13,8 @@ export function turntable(
 ) {
   const stage = makeStage(canvas)
   const { camera, scene, renderer } = stage
+  const platform = button.closest<HTMLElement>('.studio-view')
+  let footprint = 1
   let current: ReturnType<typeof makeDevice> | undefined
   let player: HTMLVideoElement | undefined
   let device: Device = 'phone'
@@ -53,6 +55,14 @@ export function turntable(
     group.rotation.x = current.pitch + (device === 'mac' ? 0 : settling * 0.06)
     group.rotation.y = yaw + entering * settling
     group.rotation.z = device === 'phone' ? -Math.sin(yaw) * 0.11 + entering * settling * 0.12 : 0
+    // Project the turned device onto the same pool of light as the curtain.
+    // Leave the DOM untouched while only the video texture is changing.
+    const edge = device === 'mac' ? 0.62 : 0.24
+    const width = Math.hypot(Math.cos(group.rotation.y), edge * Math.sin(group.rotation.y))
+    if (Math.abs(width - footprint) > 0.005) {
+      footprint = width
+      platform?.style.setProperty('--footprint', width.toFixed(3))
+    }
     group.position.y = -(0.29 * settling)
     group.scale.setScalar(current.fit(camera.aspect) * (1 - 0.12 * settling))
     // Keep the camera moving behind the closed glass. Only the first
@@ -111,6 +121,8 @@ export function turntable(
       current.dispose()
       current = undefined
     }
+    platform?.style.removeProperty('--footprint')
+    footprint = 1
     player = undefined
     drawn = false
   }

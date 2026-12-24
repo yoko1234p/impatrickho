@@ -1,7 +1,9 @@
 .directory {
-  background: var(--paper);
-  padding-block: clamp(74px, 8vw, 155px);
-  background: linear-gradient(115deg, #eee0cd66, #fffefa47 33%, transparent 60%), var(--paper);
+  --headroom: clamp(74px, min(6.4vw, 9svh), 133px);
+  padding-block: var(--headroom) clamp(74px, 8vw, 145px);
+  background:
+    linear-gradient(116deg, #d6ad731f, #fffefa54 26%, transparent 60%), linear-gradient(#fffcf6ef, #fbf6eceb),
+    var(--grain), var(--paper);
   box-shadow:
     inset 0 22px 46px -40px #56210080,
     inset 0 -16px 40px -40px #6424006b;
@@ -26,7 +28,7 @@
   color: var(--wine);
 }
 .index-lead {
-  margin-bottom: clamp(33px, 4.1vw, 71px);
+  margin-bottom: clamp(26px, 2.4vw, 46px);
   max-width: 61ch;
   color: #63564e;
   font-size: clamp(15px, 1.25vw, 19px);
@@ -38,11 +40,18 @@
 }
 .bookmark {
   position: absolute;
-  top: calc(-1 * clamp(74px, 8vw, 155px));
+  top: calc(-1 * var(--headroom));
   left: 61%;
-  height: clamp(122px, 16vw, 252px);
+  height: clamp(122px, min(15vw, 24svh), 242px);
   width: clamp(68px, 7vw, 109px);
+  filter: drop-shadow(3px 6px 4px #49201340);
+}
+.bookmark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background:
+    linear-gradient(180deg, #16000882, transparent 16%, #e75e2f1a 65%, #22020e42),
     linear-gradient(
       90deg,
       transparent 5%,
@@ -119,9 +128,9 @@
 }
 .credits button {
   gap: 11px;
-  min-height: clamp(44px, 6svh, 58px);
+  min-height: clamp(44px, 5.1svh, 58px);
   position: relative;
-  color: #76655b;
+  color: #6a584e;
   letter-spacing: -0.03em;
   font-size: clamp(17px, 1.48vw, 25px);
   text-align: left;
@@ -131,6 +140,7 @@
 }
 .credit-number {
   font: italic 540 19px var(--serif);
+  color: #825733;
   margin-right: 10px;
 }
 .credits sup {
@@ -198,11 +208,12 @@
 }
 .project-label b {
   display: block;
-  font: 510 clamp(23px, 2.15vw, 36px)/1.1 var(--serif);
+  font: 540 clamp(23px, 2.15vw, 36px) / 1.16 var(--serif);
+  text-wrap: pretty;
   letter-spacing: -0.023em;
 }
 :lang(zh-HK) .project-label b {
-  font: 500 clamp(18px, 1.5vw, 25px)/1.5 var(--sans);
+  font: 500 clamp(18px, 1.5vw, 25px) / 1.5 var(--sans);
   letter-spacing: 0.01em;
 }
 .project-label small,
@@ -251,7 +262,7 @@
 @media (min-width: 921px) and (min-height: 735px) {
   .index-preview {
     display: block;
-    margin-top: 26px;
+    margin-top: 19px;
   }
   .index-preview figure {
     animation: enter 0.55s var(--ease);
@@ -260,7 +271,21 @@
     display: grid;
     place-content: center;
     height: min(25svh, 250px);
-    background: radial-gradient(ellipse at 50% 93%, #861723, #43050d 65%, #210106);
+    background:
+      radial-gradient(ellipse 66% 18% at 50% 99%, #cb696952, transparent),
+      radial-gradient(ellipse 68% 129% at -3% -64%, #630716 82%, #ab3d35 86%, #3a0512 96%, transparent 97%),
+      radial-gradient(
+        ellipse 75% 186% at 110% 170%,
+        #3b0513 68%,
+        #8c1c27 73%,
+        #5d0b1ceb 81%,
+        transparent 95%
+      ),
+      linear-gradient(135deg, #280711ec, #741523e8 44%, #2d0110ea), var(--grain), #43050d;
+    box-shadow:
+      inset 0 0 0 1px #94663591,
+      0 1px #fff8e9,
+      0 8px 16px -12px #39180e94;
     overflow: hidden;
     container-type: size;
   }
@@ -281,7 +306,7 @@
   }
   .index-preview blockquote {
     color: var(--wine);
-    font: 510 clamp(23px, 2vw, 34px)/1.18 var(--serif);
+    font: 510 clamp(23px, 2vw, 34px) / 1.18 var(--serif);
     padding: 17px 0 8px;
     letter-spacing: -0.025em;
     text-wrap: pretty;
@@ -302,6 +327,9 @@
 }
 .row-arrow {
   transition: translate 0.4s var(--ease);
+}
+.project-row:focus-visible {
+  color: var(--wine);
 }
 @media (hover: hover) {
   .project-row:hover {

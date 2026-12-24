@@ -61,7 +61,7 @@
 @media screen {
   .resume {
     --spine: #b68b53;
-    background: linear-gradient(112deg, #f6efe3 0%, #fcfaf5 31%, #f9f6ee);
+    background: linear-gradient(112deg, #f6efe3ed, #fffdf8f0 32%, #faf6efed), var(--grain), var(--paper);
     font-size: clamp(15px, 1.13vw, 18px);
   }
   .cv-width {
@@ -72,7 +72,7 @@
     position: sticky;
     top: 0;
     z-index: 6;
-    background: #210c12;
+    background: linear-gradient(109deg, #210c12, #130c13 75%, #230e15);
     color: var(--ivory);
     border-bottom: 1px solid #f8ce933b;
   }
@@ -118,7 +118,10 @@
     color: #ffda92;
   }
   .resume nav .download-cv {
-    background: #ffedcc;
+    background: linear-gradient(122deg, #ecd1a3, #fff2da 49%, #f2d9af);
+    box-shadow:
+      inset 0 1px 0 #fff9e7b5,
+      0 2px 6px #10050b5c;
     padding: 0 20px;
     color: #421022;
   }
@@ -130,7 +133,8 @@
     position: relative;
     overflow: hidden;
     background:
-      linear-gradient(102deg, #37040cf7, #450812d4 39%, #15060aa6 77%, #15050880),
+      radial-gradient(ellipse 38% 94% at 10% 17%, #ec7e3c1c, transparent),
+      linear-gradient(102deg, #36040ff5, #4d0616d9 39%, #1309129e 77%, #09071673),
       url('/media/harbour.webp') center 86% / cover;
     color: var(--ivory);
     border-bottom: 3px double #c0a57e;
@@ -224,13 +228,17 @@
     aspect-ratio: 0.84;
     border-radius: 100% 100% 0 0/85% 85% 0 0;
     background:
+      radial-gradient(ellipse at 58% 37%, #97d6ff44, transparent 57%),
       linear-gradient(180deg, #0b123407 60%, #12051466),
       url('/media/harbour.webp') 58% 90% / cover;
     outline: 1px solid #d4aa7296;
     outline-offset: 9px;
     box-shadow:
-      0 0 0 2px #f1b960b3,
-      0 2px 65px #0c020860;
+      inset 3px 3px 14px #090519a1,
+      0 0 0 1px #ffcf88e0,
+      2px 1px 0 2px #885532,
+      -1px -1px 0 2px #ffe1ad,
+      0 2px 60px #0c02089e;
   }
   .cv-frame .portrait {
     bottom: -4%;
@@ -241,9 +249,11 @@
     text-align: center;
     color: #fff1cd;
     pointer-events: none;
-    font: 400 clamp(44px, 5.2vw, 77px)/1 var(--script);
+    font: 400 clamp(44px, 5.2vw, 77px) / 1 var(--script);
     rotate: -9deg;
-    text-shadow: 1px 2px 14px #26080c80;
+    text-shadow:
+      0 1px 3px #190611a6,
+      1px 2px 14px #26080c99;
     position: absolute;
     inset: auto 0 10%;
   }
@@ -416,11 +426,11 @@
     gap: 24px;
   }
   .cv-apps dt {
-    font: 580 clamp(25px, 2vw, 33px)/1.12 var(--serif);
+    font: 580 clamp(25px, 2vw, 33px) / 1.12 var(--serif);
     color: var(--wine);
   }
   :lang(zh-HK) .cv-apps dt {
-    font: 540 clamp(19px, 1.5vw, 25px)/1.6 var(--sans);
+    font: 540 clamp(19px, 1.5vw, 25px) / 1.6 var(--sans);
   }
   .cv-apps dd {
     margin-top: 8px;
@@ -519,7 +529,7 @@
     outline-offset: 6px;
   }
   .language-index h3 {
-    font: 610 clamp(19px, 2vw, 27px)/1.15 var(--serif);
+    font: 610 clamp(19px, 2vw, 27px) / 1.15 var(--serif);
     color: var(--wine);
   }
   .language-index:lang(zh-HK) h3 {

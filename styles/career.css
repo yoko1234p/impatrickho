@@ -62,8 +62,9 @@
       #741423 98%,
       #160009
     ),
-    radial-gradient(ellipse at 18% 22%, #a1332b55, transparent 73%),
-    linear-gradient(148deg, #67101c 14%, #470810 74%, #350610);
+    linear-gradient(111deg, transparent 74%, #e97d5a13 82%, transparent 89%),
+    radial-gradient(ellipse at 9% 12%, #e45d3c4f, transparent 60%),
+    linear-gradient(142deg, #76122a 11%, #500919 61%, #2b0611);
   box-shadow:
     inset 0 0 0 1px #ce865c59,
     inset 3px 2px 5px #fbb98129;
@@ -80,14 +81,17 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  opacity: 0.17;
+  opacity: 0.33;
   mix-blend-mode: overlay;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='leather'%3E%3CfeTurbulence baseFrequency='.48' numOctaves='3' type='fractalNoise' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23leather)' opacity='.96' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
+  background: var(--grain);
 }
 .leather:after {
   inset: 17px 27px 17px 17px;
-  border: 1px solid #edb96882;
-  outline: 1px solid #c996595e;
+  border: 1px solid #efbf72b8;
+  box-shadow:
+    0 1px 1px #33020be0,
+    inset 0 1px 1px #33020bc9;
+  outline: 1px solid #c9965987;
   outline-offset: 4px;
   border-radius: 2px;
 }
@@ -186,13 +190,23 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(90deg, #1f0706a6, #4f1c0d36 1%, #65300b14 2.66%, transparent 6.4%);
+  background:
+    linear-gradient(
+      90deg,
+      #2a0708ab,
+      #5623104a 1.1%,
+      #69391512 2.5%,
+      transparent 3.6%,
+      #fffdf55e 4.3%,
+      transparent 6.4%
+    ),
+    linear-gradient(90deg, transparent 91%, #f3dbb631 97%, #7943231f 99.6%, #fff8e2);
   box-shadow: inset -1px 0 1px #c49676;
 }
 .career details {
   --inset: clamp(37px, 4.1vw, 74px);
   --line: #774f322f;
-  background: linear-gradient(102deg, #f5e9d6, #fffaf1 54%, #f9efdf);
+  background: var(--stationery);
   padding-inline: var(--inset) clamp(25px, 3.18vw, 58px);
   position: relative;
   border-top: 1px solid #fef4de;
@@ -213,7 +227,9 @@
   top: -1px;
   width: clamp(9px, 1.03vw, 18px);
   height: clamp(40px, 4vw, 67px);
-  background: linear-gradient(90deg, #480414, #922135 20%, #701025 64%, #b94640 93%, #66080b);
+  background:
+    repeating-linear-gradient(0deg, #26051133 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #480414, #a12437 20%, #701025 64%, #c35640 93%, #66080b);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
   transform-origin: top;
   transform: scaleY(0);
@@ -459,7 +475,7 @@
 .volume .flyleaf {
   inset: 1% 1% 1% 50%;
   border-radius: 0 1cqw 1cqw 0;
-  background: linear-gradient(90deg, #ceac84, #fbefd9 5%, #fffbf0 63%, #ecd9bd);
+  background: linear-gradient(90deg, #b5805a, transparent 8%, transparent 85%, #e4c69d78), var(--stationery);
   box-shadow:
     0 0.6cqw 1cqw #3c1a1036,
     inset -1px -1px #b89563;
@@ -517,7 +533,8 @@
 .front-board {
   background:
     linear-gradient(90deg, #24040b, #b45b45 1%, #74172a 3.2%, #3f030f 5.3%, #9f4638 6%, transparent 7.5%),
-    radial-gradient(ellipse at 84% 10%, #aa3830, transparent 65%), linear-gradient(120deg, #7b1021, #460513);
+    linear-gradient(126deg, transparent 47%, #ea795426 66%, transparent 81%),
+    radial-gradient(ellipse at 80% 5%, #a3312c, transparent 64%), linear-gradient(126deg, #7b1021, #3a0313);
   box-shadow:
     inset 0 0 0 1px #f4bf7566,
     inset -2px 2px 5px #ffb97529,
@@ -531,6 +548,9 @@
   justify-content: center;
   flex-direction: column;
   border: 1px solid #efc482bf;
+  box-shadow:
+    inset 0 1px 1px #3c0112a6,
+    0 1px 2px #3c0112d4;
   outline: 1px solid #ffdc9461;
   outline-offset: 0.6cqw;
   text-shadow: 0 1px 1px #33000c;
@@ -764,7 +784,7 @@
     padding: 0;
     background:
       linear-gradient(to top, #25000a99, transparent 9%),
-      radial-gradient(ellipse at 12% 65%, #781a1c34, transparent 68%),
+      radial-gradient(ellipse at 24% 24%, #e4754547, transparent 73%),
       linear-gradient(122deg, #731320, #410813);
   }
   .leather:after {

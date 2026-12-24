@@ -55,13 +55,14 @@ void main(){
   float sheen=pow(max(dot(halfDir,n),0.),16.);
   float gloss=pow(max(dot(halfDir,n),0.),64.);
   float rim=pow(1.-max(0.,dot(n,eye)),3.);
-  float hem = smoothstep(.992,1.,coord.y);
+  float hem = smoothstep(.988,1.,coord.y);
+  float piping = smoothstep(.996,1.,coord.y)*(.2+.8*sheen);
   float textureNoise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5;
-  vec3 dye = vec3(.125,.003,.022)+vec3(.27,.014,.027)*diffuse;
-  dye+=vec3(.20,.042,.027)*sheen+vec3(.095,.026,.012)*gloss;
-  dye+=vec3(.28,.064,.026)*(rim*.6+hem*.46);
-  dye*=.55+.45*smoothstep(.0,.43,surface.y);
-  dye+=.019*textureNoise;
+  vec3 dye = vec3(.107,.006,.037)+vec3(.32,.021,.043)*diffuse;
+  dye+=vec3(.232,.06,.047)*sheen+vec3(.131,.061,.04)*gloss;
+  dye+=vec3(.37,.105,.054)*(rim*.65+hem*.52);
+  dye*=.7+.3*smoothstep(.0,.43,surface.y);
+  dye+=vec3(.57,.36,.16)*piping+.024*textureNoise;
   outColor=vec4(dye,1.);
 }`
 
