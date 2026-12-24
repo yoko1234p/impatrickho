@@ -39,6 +39,7 @@ for (const name of files) {
       '.svg',
       '.png',
       '.webp',
+      '.avif',
       '.pdf',
       '.woff2',
       '.txt',
@@ -49,6 +50,7 @@ for (const name of files) {
     'Unexpected public file ' + name,
   )
   if (/\.(html|css|js|svg|txt)$/.test(name)) inspect(readFileSync(join(build, name), 'utf8'), name)
+  if (name.endsWith('.avif')) assert.equal(name, 'media/signet.avif')
   if (name.endsWith('.glb')) {
     assert.equal(name, 'media/patrick.glb')
     const bytes = readFileSync(join(build, name))
@@ -130,6 +132,7 @@ for (const name of files) {
 const unique = new Set(projects.map((p) => p.id))
 assert.equal(unique.size, projects.length, 'Project IDs must be unique')
 assert.ok(files.includes('media/patrick.glb'))
+assert.ok(files.includes('media/signet.avif'))
 for (const still of [
   'portrait',
   'portrait-bare',
@@ -143,6 +146,7 @@ for (const still of [
   'pin-java',
   'pin-dart',
   'lining',
+  'refraction',
 ]) {
   assert.ok(files.includes('media/' + still + '.webp'), 'Missing still ' + still)
 }

@@ -40,7 +40,7 @@ function subtitles(duration) {
     .join('\n')
 }
 
-async function visit(path, ready) {
+async function visit(path, ready, opening) {
   const tab = await browser.newPage({
     viewport: { width: 1600, height: 1000 },
     reducedMotion: 'no-preference',
@@ -55,7 +55,14 @@ async function visit(path, ready) {
   const start = new Date('2026-12-19T12:58:00Z') // Matches the harbour lights at night.
   await tab.clock.install({ time: start })
   await tab.clock.pauseAt(new Date(+start + 10000))
-  await tab.goto(new URL(path, base).href)
+  // Reproduce a cold connection in the recording. The loader still waits
+  // for the actual image decode and the site itself has no staging delay.
+  if (opening)
+    await tab.route('**/media/portrait.webp', async (route) => {
+      await opening
+      await route.continue()
+    })
+  await tab.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' })
   await tab.locator(ready).first().waitFor()
   await tab.evaluate(async () => {
     await document.fonts.ready
@@ -97,7 +104,7 @@ async function visit(path, ready) {
       }
     }
   })
-  // Give image decoding and the first GL frame time to complete without recording a loader.
+  // Confirm that the real 3D portrait is ready for the interactions.
   for (let i = 0; i < 80; i++) {
     await tab.clock.runFor(16)
     if (await tab.locator('.portrait.live').count()) return tab
@@ -151,7 +158,7 @@ async function tap(target, dragTo) {
   pressed = false
   await shot(0.39)
 }
-async function scroll(selector, seconds = 1.47) {
+async function scroll(selector, seconds = 1.47, fraction = 1) {
   const [from, to] = await page.locator(selector).evaluate((el) => {
     const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
     const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
@@ -167,7 +174,7 @@ async function scroll(selector, seconds = 1.47) {
   const alpha = opacity
   await shot(seconds, async (p) => {
     opacity = alpha * Math.max(0, 1 - p * 4)
-    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), from + (to - from) * p)
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), from + (to * fraction - from) * p)
   })
   await shot(0.38)
 }
@@ -185,7 +192,15 @@ async function screen(id) {
   await untilLive('.rotator.live')
 }
 try {
-  const home = (page = await visit('/?lang=zh', '.hero h1'))
+  let release
+  const opening = new Promise((resolve) => {
+    release = resolve
+  })
+  const home = (page = await visit('/?lang=zh', '.hero h1', opening))
+  await shot(0.85)
+  release()
+  await home.waitForFunction(() => document.querySelector('#entry.unveiled'), null, { polling: 50 })
+  await shot(0.78)
   note('撳一撳面頰，同 Patrick 打個招呼。')
   await shot(1.55)
   await tap('.cheek-hit.right')
@@ -208,9 +223,14 @@ try {
   await page.locator('.answer-links').waitFor()
   await shot(1.85)
   await tap('.assistant .minimise')
-  await scroll('#work', 2.17)
+  await scroll('#work', 1.37, 0.23)
+  await scroll('#work', 1.32, 0.46)
+  await untilLive('.harbour-passage canvas[data-lit]')
+  await shot(1.85)
+  await scroll('#work', 1.87)
   await screen('store')
-  await shot(3.67)
+  note('喺商品清單打開快速預覽，睇清楚細節就可以直接加入購物袋。', 6)
+  await shot(10.68)
   await tap('.project-index')
   note('按類別揀公司作品，睇對話式訂座示範。', 3)
   await tap('.catalog .switcher button:nth-child(2)')
@@ -224,10 +244,10 @@ try {
   await shot(1.57)
   await tap('.work-steps .next')
   await screen('substudio')
-  await shot(9.04)
+  await shot(10.89)
   await tap('.work-steps .next')
   await screen('capture')
-  await shot(9.12)
+  await shot(10.89)
   await tap('.work-steps .next')
   await screen('scriptpad')
   await shot(2.67)
@@ -252,8 +272,13 @@ try {
   await tap('.study-switch')
   await untilLive('.cameo .portrait.live')
   await shot(0.98)
-  await scroll('#experience')
-  await shot(0.62)
+  await scroll('#experience', 1.8)
+  await shot(1.28)
+  note('向下揭頁，睇返喺每間公司負責嘅系統。', 4.8)
+  const retail = '.career details:nth-of-type(2)'
+  await scroll(retail, 1.32)
+  await tap(retail + ' summary')
+  await shot(1.45)
   note('打開履歷，按工作經歷跳去相關作品。', 4.7)
   await move('.career-heading a')
   page = await visit(await home.locator('.career-heading a').getAttribute('href'), '.cv-frame')
@@ -265,7 +290,7 @@ try {
   page = home
   await page.bringToFront()
   await shot(0.23)
-  await scroll('#contact', 1.93)
+  await scroll('#contact', 2.77)
   await shot(0.93)
   note('打開封蠟，翻轉名片就有 Patrick 嘅聯絡方法。', 4.4)
   await tap('.seal')

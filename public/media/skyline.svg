@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 150" width="440" height="150" fill="none" stroke="#f7cf8f" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="lights" x="0" y="0" width="5" height="7" patternUnits="userSpaceOnUse">
+      <path d="M2 1v1.5" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffe4a4"/><stop offset="1" stop-color="#e9af61" stop-opacity=".15"/>
+    </linearGradient>
+  </defs>
+  <g opacity=".5" stroke-width=".85">
+    <path d="m1 92 20-13 5 1 16-9 14 6 10-3 30 9 27-18 9-1 9-7 31 11 12 6 14 1 24 13 23 3 26-8 14 2 18-15 12-1 19-12 13 2 10-7 13 5 22-5 11 6 13-4 21 9"/>
+    <path d="m40 79 14-8 11 2 14-9 7 1 9-5 18 4m30 5 10-3 27 13 27 6m62 4 40-16 12-1 14-9m26-5 12 1 22 11 28-6"/>
+    <path d="M151 35h34m-26-4h43m5 5h21m-88 5h26m96-3h35m-45 4h18m40-10h-24"/>
+    <path d="M178 98a43 43 0 0 1 86 0" stroke="url(#sun)" stroke-width="1.8"/>
+    <path d="M184 83h17m-13-5h22m20-9h19m-42-6h15m12 10h27m-10 8h21"/>
+  </g>
+  <path d="M2 113h179m75 0h181M37 117h58m-26 4h38m-34 4h35m-18 4h7m8-12h50m114 0h33m16 0h97m-98 4h60m-54 4h30m-10 4h23m-11 4h-19"/>
+  <path d="M11 112V93h14v20m7 0V78h12v35m3 0V68l15-4v49m4 0V85h11v28M89 113V31l5-7h17l4 8v81M90 34h24M93 26v-7m6 5v-7m7 7v-7m6 10v-8M95 35v72m7-72v72m7-72v72m9 6V73h10v40m7 0V94h7V81h19v32m3 0v-12h10v12"/>
+  <path d="M93 46h18m-19 8h20m-20 10h20m-20 10h20m-20 10h20m-20 10h20M49 74l10-3v34H49zm95 11h15v22h-15z" stroke-width=".8" fill="url(#lights)"/>
+  <path d="M268 113V95h11v18m3 0V72h11v41m5 0V89h9v24m5 0V51l15-14 15 16v60m0-18-30-30 22-21v-20m-13 21V23m-9 72 30-30-22-21m7-7v58m-15 0h30m-30 18 15-18 15 18m6 0V83h12v30m4 0V67h12v46m6 0V60l6-22 6 22v53m-6-75V20m8 93V76h13v37m3 0V91h14v22"/>
+  <path d="M316 71v16m22-16v16m47-23v40m6-40v40m-24-33h7v35h-7zm33 8h7v25h-7z" fill="url(#lights)" stroke-width=".86"/>
+  <path d="M181 118h77l-10 7h-57zM194 118v-6h9m19 6V77m15 39V89m-30 27V95M221 81l-13 24 13 5m4-23 10 19-10 4zM206 96l-10 15h10m33-19 10 18-10 3z"/>
+  <path d="m218 93-5 8 5 2zm9 3 5 9-5 2z" fill="#f1c88c"/>
+  <path d="M154 130h42m8 0h34m8 0h31m-89 4h25m13 0h29m-76 4h12m7 0h31m-16 5h13m14-5h25M25 123h32m68 1h32m237 2h16m-43 3h15m-120-6h29m76 11h9m-254-4h21" stroke-width=".8"/>
+  <path d="M191 21q6-3 10 2 3-6 10-6m19 12q4-1 6 3 2-4 6-4m-29-16q4-1 6 2 2-4 6-4"/>
+</svg>

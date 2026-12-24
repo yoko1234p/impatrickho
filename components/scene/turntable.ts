@@ -1,7 +1,8 @@
-import type { Device } from '../../content/projects'
+import type { Device, FilmProject } from '../../content/projects'
 import { rotation } from './gestures'
 import { makeStage } from './stage'
 import { makeDevice } from './device'
+import { follow, frameDevice, tracks } from './shots'
 
 // Keep one renderer when the visitor switches products. Textures live only for the selected video.
 export function turntable(
@@ -14,6 +15,11 @@ export function turntable(
   let current: ReturnType<typeof makeDevice> | undefined
   let player: HTMLVideoElement | undefined
   let device: Device = 'phone'
+  let track: (typeof tracks)[string]
+  const focus = { x: 0, y: 0, push: 0 }
+  let framing = 1,
+    entering = 0
+  let view: 'follow' | 'hold' | 'front' = 'follow'
   let connections: AbortController | undefined
   let frame = 0,
     previous = 0,
@@ -36,13 +42,16 @@ export function turntable(
     const dt = Math.min((now - previous) / 1000, 0.06)
     previous = now
     elapsed += dt
-    const settling = motion ? Math.pow(Math.max(0, 1 - elapsed / 1.25), 3) : 0
+    const settling = motion ? Math.pow(Math.max(0, 1 - elapsed / 1.12), 3) : 0
+    if (view === 'follow') follow(track, player.currentTime, focus)
+    const target = view === 'front' ? 0 : 1
+    framing = motion ? target + (framing - target) * Math.exp(-dt * 11) : 0
+    frameDevice(camera, device, focus, framing)
     yaw = motion ? yaw + (goal - yaw) * (1 - Math.exp(-dt * 12)) : goal
     const { group } = current
-    group.rotation.order = 'YXZ'
-    group.rotation.x = device === 'mac' ? 0.135 : 0.016 + settling * 0.06
-    group.rotation.y = yaw - settling * 0.87
-    group.rotation.z = device === 'phone' ? -Math.sin(yaw) * 0.11 - settling * 0.11 : 0
+    group.rotation.x = current.pitch + (device === 'mac' ? 0 : settling * 0.06)
+    group.rotation.y = yaw + entering * settling
+    group.rotation.z = device === 'phone' ? -Math.sin(yaw) * 0.11 + entering * settling * 0.12 : 0
     group.position.y = -(0.29 * settling)
     group.scale.setScalar(current.fit(camera.aspect) * (1 - 0.12 * settling))
     renderer.render(scene, camera)
@@ -51,14 +60,18 @@ export function turntable(
       onScreen(true)
     }
     // The video itself wakes the renderer for each decoded frame. A paused device settles once.
-    if (settling > 0 || Math.abs(goal - yaw) > 0.0005) wake()
+    if (settling > 0 || Math.abs(goal - yaw) > 0.0005 || (motion && Math.abs(target - framing) > 0.0005))
+      wake()
   }
   function rotate(delta: number) {
+    // Freeze the lens where the user grabbed the device. The clip keeps playing.
+    if (view === 'follow') view = 'hold'
     goal += delta
     wake()
   }
   const stopRotation = rotation(button, rotate)
   function reset() {
+    view = 'front'
     // Take the short path back even after multiple turns.
     goal = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI
     wake()
@@ -98,16 +111,21 @@ export function turntable(
     player = undefined
     drawn = false
   }
-  function select(kind: Device, video: HTMLVideoElement) {
+  function select(project: FilmProject, video: HTMLVideoElement) {
     clear()
+    const kind = project.device
     device = kind
+    track = tracks[project.id]
+    entering = -Math.sign(track[0][0]) * (0.58 + 0.31 * Math.abs(track[0][0]))
+    view = 'follow'
     player = video
     connections = new AbortController()
     const { signal } = connections
     current = makeDevice(kind, video)
     scene.add(current.group)
-    elapsed = 0
-    goal = yaw = motion ? (kind === 'phone' ? -0.25 : kind === 'mac' ? 0.21 : -0.19) : 0
+    elapsed = motion ? 0 : 1.12
+    goal = yaw = 0
+    framing = motion ? 1 : 0
     for (const name of ['loadeddata', 'playing', 'pause', 'seeked', 'canplay', 'timeupdate'])
       video.addEventListener(name, wake, { signal })
     if (typeof video.requestVideoFrameCallback === 'function') {
@@ -145,6 +163,7 @@ export function turntable(
     clear,
     update(isVisible: boolean, allowMotion: boolean) {
       visible = isVisible
+      if (!allowMotion) elapsed = 1.12
       motion = allowMotion
       wake()
     },

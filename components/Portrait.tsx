@@ -21,9 +21,10 @@ export function Portrait({
   motion,
   paused,
   profile = false,
+  deferred = false,
   appearance,
   toggleGlasses,
-}: PortraitProps) {
+}: PortraitProps & { deferred?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLCanvasElement>(null)
   const pausedRef = useRef(paused)
@@ -58,7 +59,7 @@ export function Portrait({
   }, [appearance])
   useEffect(() => {
     setLive(false)
-    if (!motion) return
+    if (!motion || deferred) return
     const control = stage.current!
     const canvas = surface.current!
     let controller: AbortController | undefined
@@ -124,7 +125,7 @@ export function Portrait({
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', sync)
     }
-  }, [motion, profile])
+  }, [motion, profile, deferred])
 
   function takePhoto() {
     if (live) player.current?.poseForPhoto()
@@ -153,17 +154,19 @@ export function Portrait({
   const still = (profile ? 'profile' : 'portrait') + (!live && appearance.glassesOff ? '-bare' : '')
   return (
     <div ref={stage} className={'portrait' + (live ? ' live' : snapshot === 'shown' ? ' posed' : '')}>
-      <img
-        className="portrait-still"
-        src={'/media/' + still + '.webp'}
-        width="1200"
-        height="1400"
-        loading={profile ? 'lazy' : 'eager'}
-        alt={
-          live || snapshot === 'shown' ? '' : zh ? 'Patrick Ho 嘅 3D 卡通肖像' : '3D portrait of Patrick Ho'
-        }
-        draggable={false}
-      />
+      {!deferred && (
+        <img
+          className="portrait-still"
+          src={'/media/' + still + '.webp'}
+          width="1200"
+          height="1400"
+          loading={profile ? 'lazy' : 'eager'}
+          alt={
+            live || snapshot === 'shown' ? '' : zh ? 'Patrick Ho 嘅 3D 卡通肖像' : '3D portrait of Patrick Ho'
+          }
+          draggable={false}
+        />
+      )}
       {!live && snapshot && (
         <img
           className="portrait-pose"

@@ -1,0 +1,143 @@
+.harbour-passage {
+  --inscription: clamp(0, (var(--crossing) - 0.64) * 2.78, 1);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 54%, #183248, #070d17 72%);
+  mask-image: linear-gradient(to bottom, transparent 0% 38%, black 55%);
+  mask-position: 50% min(100%, var(--crossing) * 154% - 4%);
+  mask-size: 100% 240%;
+  mask-repeat: no-repeat;
+  opacity: clamp(0, var(--crossing) * 1.9, 1);
+  overflow: clip;
+}
+.harbour-passage canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.22s linear;
+  touch-action: pan-y pinch-zoom;
+}
+.harbour-passage canvas[data-lit] {
+  opacity: 1;
+}
+.harbour-passage canvas[data-still] {
+  transition: none;
+}
+.harbour-passage:has([data-still]) {
+  background: #100712 url('/media/refraction.webp') center/100% 100% no-repeat;
+}
+.harbour-inscription {
+  position: absolute;
+  top: 32%;
+  width: 100%;
+  text-align: center;
+  translate: 0 calc(-50% + 9svh * (1 - var(--inscription)));
+  opacity: var(--inscription);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.harbour-inscription span:first-child {
+  display: flex;
+  align-items: center;
+  font: 560 clamp(11px, 0.9vw, 17px)/1.4 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.4em;
+  color: #f5d7a9;
+  gap: 1.45em;
+}
+.harbour-inscription span:first-child::before,
+.harbour-inscription span:first-child::after {
+  content: '';
+  height: 1px;
+  width: clamp(27px, 3.4vw, 70px);
+  background: linear-gradient(90deg, transparent, #c7a370bb);
+}
+.harbour-inscription span:first-child::after {
+  scale: -1 1;
+}
+.harbour-inscription div {
+  font: 500 min(14vw, 14.5svh)/1 var(--serif);
+  color: #fff5e3;
+  letter-spacing: -0.061em;
+  margin: 2.1svh 0.12em 1.45svh 0;
+  white-space: nowrap;
+}
+.harbour-inscription em {
+  display: inline-block;
+  font: 400 1.1em/1 var(--script);
+  letter-spacing: -0.038em;
+  color: #f2c990;
+  clip-path: inset(-25% calc(100% - var(--inscription) * 130%) -30% -22%);
+}
+.harbour-inscription span:last-child {
+  font: 470 clamp(14px, 1.24vw, 25px)/1.65 var(--serif);
+  letter-spacing: 0.63em;
+  text-indent: 0.63em;
+  color: #f5e6cc;
+  text-shadow: 0 1px 4px #160e0c;
+}
+.harbour-continue {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  translate: -50% 0;
+  color: #f9dfb7;
+  border: 1px solid #f9dfb76e;
+  border-radius: 50%;
+  background: #0f070943;
+  visibility: hidden;
+  transition: background-color 0.28s;
+}
+.harbour-continue svg {
+  transition: transform 0.3s var(--ease);
+}
+.harbour-continue:is(:hover, :focus-visible) {
+  background-color: #601321b8;
+}
+.harbour-continue:is(:hover, :focus-visible) svg {
+  transform: translateY(3px);
+}
+[data-covered] .harbour-passage {
+  pointer-events: auto;
+  mask-image: none;
+}
+[data-covered] .harbour-continue {
+  visibility: visible;
+}
+.hero-viewport[data-covered]
+  > :is(.hero-foot, .portrait, .silk, .vignette, .footlights, .veranda, .passing-pins) {
+  visibility: hidden;
+}
+@media (max-width: 540px) {
+  .harbour-inscription {
+    top: 35%;
+  }
+  .harbour-inscription div {
+    font-size: 14.45vw;
+  }
+  .harbour-inscription span:last-child {
+    letter-spacing: 0.48em;
+    text-indent: 0.48em;
+  }
+  .harbour-continue {
+    bottom: 10%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .harbour-inscription {
+    top: 28%;
+  }
+  .harbour-inscription div {
+    font-size: 14svh;
+    margin: 1.1svh 0;
+  }
+  .harbour-continue {
+    bottom: 4%;
+  }
+}

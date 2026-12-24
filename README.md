@@ -13,10 +13,13 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 
 - Open `http://127.0.0.1:5176/` for English or `http://127.0.0.1:5176/?lang=zh` for Traditional Chinese. Sound starts off. The pause button and the system’s reduced motion preference suppress automatic motion.
 - The opening curtain tracks four milestones. They are the decoded harbour background, the decoded portrait, the mounted portfolio and the signature font. Failed assets settle their step too. Interaction dismisses the curtain, and a 3.5-second ceiling after mount covers stalled responses. Shared links and reduced motion skip it. The 3D portrait can arrive later.
+- Scroll past the Java and Dart pins to bring up the fluted glass. Select the down arrow to enter the theatre. A still image covers missing WebGL, shader failure and context loss. Direct film links skip this sequence.
 - **Ask Patrick** stays at the bottom as the visitor scrolls. Try “What has Patrick built in Java?”, “the second one” or “點用螢幕取字？”. A project opens its film or case study. GitHub icons lead to public repositories. Escape minimises the conversation and the reset button clears it.
 - Tap either cheek to make Patrick lean back, grin and flash a peace sign, then sit straight again. Drag a cheek for a pinch, or tap the glasses to take them off or put them back on. The portrait only poses on cue and stays still as the visitor scrolls. Use Enter or Space on a focused control. Only product devices rotate. Drag them, use the arrow keys or press Home to reset their angle.
 - **Code stickers** accepts up to three language badges. Tap one to place or peel it, or drag it onto the forehead or a cheek. The link in the sheet finds matching work. **Meet Patrick** at the desk shows the same glasses and stickers. With reduced motion or without WebGL, a tap briefly shows a still of the same pose. Visitors can change glasses, place stickers and use the video timeline and chapters.
 - The swallow lands on the lapel, over the stage, among the language pins, on the index ribbon, at the desk, beside the career heading and on the seal. Click the seal to open the contact card.
+- The camera follows each film’s three steps. Dragging or using an arrow key takes over until the next selection. Home and the reset button bring the device back to a front view. Pausing motion leaves the video controls available.
+- In **Experience**, open an employer to see the role, highlights and related systems. The cover date follows the red bookmark. The compact layout keeps the dates on the pages.
 - The Java pin opens the Adobe AEM case at Omniwe. The Dart pin describes Flutter work on iOS and Android. Each smaller badge opens the index filtered by language.
 - Open **All projects** to search in both languages. The index starts on All with eight projects per page. Readers can expand the full list or filter by employer, independent work and academic work. The featured order in `content/projects.ts` prioritises recent commerce and operations work. Entries without shareable footage open a written case study. Nine personal projects link to public GitHub repositories.
 - Use `/?lang=zh#work/pos` for a written case study or `/#work/notchhub` for a product film. Former links to individual product and social modules open their combined systems. The original `#work/donut` link still opens the planning system. Use **CC** to toggle the current language’s captions and the chapter controls to jump to a specific action. **Try demo** starts an independent example with sample data. Closing it clears the session.
@@ -32,6 +35,7 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 | Published answers and bilingual aliases | `content/answers.ts` |
 | Sample products and post metrics shared by the films and interactive examples | `content/launch.ts` |
 | Loading sequence, chapter transitions and language pins | `components/entrance.ts`, `components/Hero.tsx`, `styles/transitions.css`, `components/Languages.tsx` |
+| Fluted glass, product camera cues and the career book | `components/Harbour.tsx`, `components/scene/harbour.ts`, `components/scene/shots.ts`, `components/Career.tsx` |
 | Portrait, gaze, gestures, lighting, silk and device geometry | `components/scene/` |
 | Language badges and face placement | `content/stickers.ts`, `components/StickerBook.tsx`, `components/scene/decals.ts` |
 | Swallow flight and landing positions | `components/Journey.tsx`, `components/scene/swallow.ts`, `styles/journey.css` |
@@ -41,7 +45,9 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 
 Keep each project ID stable so shared links and résumé links still work. Use the employer as the primary credit and add the client separately when applicable. POS and CRM belong to Omniwe. Only add links to repositories that are already public. When changing the domain, update the portfolio URL in `constants.ts`, the QR in `public/qrcode.png`, the social metadata in `index.html` and both PDFs.
 
-Each of the 18 product films has three four-second chapters. Six workplace demonstrations use reconstructed interfaces with sample records. Twelve personal demonstrations use real app interfaces from two screen recordings and ten sets of stills. The pointer, magnification and example actions guide the viewer. The 30-second reel features ten systems. The player uses the same bilingual captions as the embedded MP4 tracks. Edit the captions alongside the relevant project, then rebuild its movie.
+Each of the 18 product films has three four-second chapters. Give each film ID a camera track in `components/scene/shots.ts`. Each cue specifies horizontal aim, vertical aim and how far to move in. Keep the action readable through each hold and check the device edges with the camera tests.
+
+Six workplace demonstrations use reconstructed interfaces with sample records. Twelve personal demonstrations use real app interfaces from two screen recordings and ten sets of stills. The pointer, magnification and example actions guide the viewer. The 30-second reel features ten systems. The player uses the same bilingual captions as the embedded MP4 tracks. Edit the captions alongside the relevant project, then rebuild its movie.
 
 The subtitle recording used the app’s interface and a sample clip processed by local Whisper. A test adapter handled the file picker and export destination. The OCR film illustrates Control + Shift + 2, area selection and pasting the recognised text. The ten hands-on examples work entirely in the browser with prepared data. They never read a visitor’s desktop or audio, make bookings, issue purchases or write to business systems.
 
@@ -52,6 +58,8 @@ The private walkthrough in `studio/.private/Portfolio-tour.mp4` covers the portr
 The two private `Patrick-Ho-Works-*.mp4` interview copies each play all 18 product films in full with chapter markers. The steps and captions are part of the picture, clear of the original UI. These silent copies work offline without a subtitle menu.
 
 The editable portrait and its facial expressions were modelled in Blender from Patrick’s photo and a stylised concept. The timing of the hand, grin and seated movement in `components/scene/photo.ts` follows his filmed gesture. The source video stays private. The web version uses a compressed GLB and custom shaders. The stage artwork and instrumental music were generated for this portfolio. The original selfie, source résumé, reference contacts, credentials and company source code do not belong in the site.
+
+Blender renders the gold PH signet from the same monogram as the website. Keep the editable file `studio/.private/Patrick-Ho-Signet.blend` and the 75-frame transparent ProRes clip `studio/images/native/signet.mov` with the other production inputs. The site reuses the small still `public/media/signet.avif` on the curtain, cover and visiting card. The reel includes the animated signet.
 
 **Keep a private backup of the production inputs.** Git ignores `studio/.private/` (Blender sources, language pin artwork, uncompressed GLB, music master and interview exports), `studio/avatar/*.py`, `studio/avatar/concept.png` and `studio/images/` (clean screen captures, artwork and portrait clip). A fresh clone can build the website with the exported media. Recreating the films or model requires the corresponding private inputs. Never publish that backup.
 
@@ -69,17 +77,18 @@ npm run cv
 
 - `npm run model` rebuilds the private master and publishes a simplified meshopt GLB. It uses Blender 5.3 and gltfpack. Set `BLENDER` to the executable if it is outside PATH. To repack an edited master, export it to `.private/Patrick-Ho.glb` and run `npm run model -- --pack-only`.
 - `npm run capture` renders six WebP fallbacks (front, three-quarter and peace-sign portraits with and without glasses) and the showreel introduction via Chrome. Append `-- --stills` to skip the clip.
+- Run `node refraction.mjs` in `studio/` with Node 24 and Chrome to regenerate the WebP fallback after changing the glass shader. The closing shot of the reel uses the same shader and requires WebGL2 for rendering.
 - `npm run studio` previews the Remotion compositions. `npm run films` exports all 19 H.264 MP4s and matching WebP posters to `public/media/films/`. It requires FFmpeg with AAC and cwebp. Set `CHROME_PATH` to a compatible Chrome executable or let Remotion manage its browser. Rebuild the reel after changing a featured screen or title.
 - `npm run showcase -- --proof` checks every caption and exports stills for both interview copies under `.cache/guides/`. Run `npm run showcase` for 1920 × 1080 exports under `.private/`. It uses Chrome, local CJK fonts, FFmpeg and the finished public films.
 - `npm run cv` uses Chrome to generate English and Chinese A4 PDFs and `public/media/social.jpg`. The PDFs link to the public domain even when generated locally. Rebuild the website after updating public media.
 
 ## Verify changes
 
-From the repository root, run the type check, static build and API tests. The question tests use public data only and run offline.
+From the repository root, run the type check, static build, API and camera tests. The offline tests use public data and project the actual device geometry at different viewport ratios.
 
 ```sh
 npm run build
-bun test studio/chat.test.ts
+bun test studio/*.test.ts
 npm run preview -- --host 127.0.0.1 --port 4198 --strictPort
 ```
 

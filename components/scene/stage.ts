@@ -41,13 +41,14 @@ function softBoxes(renderer: THREE.WebGLRenderer) {
   return environment
 }
 
+export const stageFov = 31
+
 export function makeStage(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.82
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 50)
-  camera.position.z = 10.8
+  const camera = new THREE.PerspectiveCamera(stageFov, 1, 0.1, 50)
   const environment = softBoxes(renderer)
   scene.environment = environment.texture
   scene.environmentIntensity = 0.47

@@ -198,7 +198,9 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
             <div className="chat-body" id="patrick-chat">
               <div className="chat-bar">
                 <span className="chat-photo">
-                  <img alt="" src="/media/portrait.webp" width="49" height="57" />
+                  {(open || history.length > 0) && (
+                    <img alt="" src="/media/portrait.webp" width="49" height="57" />
+                  )}
                 </span>
                 <div>
                   <strong>{label}</strong>

@@ -1,6 +1,6 @@
 .work {
   color: var(--ivory);
-  background: #250409;
+  background: linear-gradient(#130306, #250409 26%);
   position: relative;
   isolation: isolate;
   scroll-margin-top: -2px;
@@ -368,6 +368,7 @@
 .chapters [aria-current] {
   color: white;
 }
+.chapters button:before,
 .chapters button:after {
   content: '';
   position: absolute;
@@ -378,14 +379,22 @@
   background: var(--gold);
   transform-origin: left;
   scale: 0 1;
-  transition: scale 0.56s var(--ease);
+  transition: scale 0.24s linear;
+}
+.chapters button:before {
+  opacity: 0.35;
+  transition: scale 0.32s var(--ease);
 }
 .chapters button {
   position: relative;
 }
-.chapters button[aria-current]:after,
-.chapters button:hover:after {
+.chapters button:is([aria-current], :hover):before {
   scale: 1 1;
+}
+.chapters button[aria-current]:after {
+  scale: var(--played) 1;
+  background: linear-gradient(90deg, #efca8a 75%, #ffebca);
+  box-shadow: 1px 0 6px #fed981ba;
 }
 .demo-notice {
   position: absolute;
@@ -674,7 +683,7 @@
     width: 99%;
   }
   .mac .device-stage {
-    width: 107%;
+    width: 103%;
   }
   .tablet .device-stage {
     width: 98%;
@@ -746,6 +755,7 @@
   .chapters button span {
     font-size: 15px;
   }
+  .chapters button:before,
   .chapters button:after {
     width: 56%;
     left: 22%;
@@ -1044,6 +1054,7 @@
   .chapters button span {
     font-size: 14px;
   }
+  .chapters button:before,
   .chapters button:after {
     bottom: -3px;
   }

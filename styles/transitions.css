@@ -23,14 +23,16 @@
 html[data-motion='on'] {
   .work:not(:focus-within) .showroom {
     clip-path: inset(
-      calc(var(--arrival, 0) * 9%) calc(var(--arrival, 0) * 21%) 0 round calc(var(--arrival, 0) * 10vw)
+      0 calc(var(--arrival, 0) * 15%) 0 round calc(var(--arrival, 0) * 10vw) calc(var(--arrival, 0) * 10vw) 0
+        0
     );
   }
   .work .exhibit-bg {
     scale: calc(1 + var(--arrival, 0) * 0.29 + var(--exit, 0) * 0.095);
   }
   .work:not(:focus-within) .exhibit-title {
-    transform: translateY(calc(var(--arrival, 0) * -112px));
+    transform: translateY(calc(var(--arrival, 0) * 6svh));
+    opacity: clamp(0, 1.36 - var(--arrival, 0) * 1.7, 1);
   }
   .work:not(:focus-within) .device-stage {
     transform: translateY(calc(var(--arrival, 0) * 88px)) scale(calc(1 - var(--arrival, 0) * 0.14));
@@ -86,21 +88,14 @@ html[data-motion='on'] {
   .biography .about-text {
     translate: 0 calc(var(--arrival, 0) * 9svh);
   }
-  .career .career-heading {
-    translate: 0 calc(var(--arrival, 0) * 6svh);
-  }
-  .career details:not(:focus-within) {
-    translate: 0 calc(var(--arrival, 0) * 13svh);
-  }
-  .career details:nth-of-type(even):not(:focus-within) {
-    translate: 0 calc(var(--arrival, 0) * 18svh);
-  }
   .first-light .contact-set {
-    transform: scale(calc(1 + 0.27 * var(--arrival, 0)));
+    transform: scale(calc(1 + 0.13 * var(--arrival, 0)));
   }
-  .first-light:not(:focus-within) {
-    clip-path: inset(
-      calc(var(--arrival, 0) * 6svh) calc(var(--arrival, 0) * 17%) 0 round calc(var(--arrival, 0) * 14vw)
-    );
+  .first-light {
+    --twilight: clamp(0, var(--arrival, 0) * 1.54 - 0.12, 1);
+  }
+  .first-light .sunrise {
+    transform: translateY(calc(var(--twilight) * 9%));
+    opacity: calc(1 - var(--twilight));
   }
 }

@@ -70,7 +70,7 @@
         justify-items: center;
         align-content: center;
         position: relative;
-        width: min(69vw, 300px);
+        width: min(81vw, 324px);
         aspect-ratio: 1;
         background: radial-gradient(closest-side, #36030e 52%, #410612c9 78%, transparent);
         font:
@@ -95,10 +95,100 @@
         mask: radial-gradient(closest-side, transparent 97%, black 98%);
         animation: thread-turn 1.9s linear infinite;
       }
-      #entry img {
-        width: 75px;
-        height: auto;
-        margin-bottom: 20px;
+      #entry .initials {
+        width: clamp(110px, 37vw, 145px);
+        aspect-ratio: 1;
+        margin-bottom: 12px;
+        position: relative;
+      }
+      #entry .initials::after,
+      #entry .initials svg {
+        position: absolute;
+        inset: 25% 16.8% 26.8% 19%;
+        width: 64.2%;
+        height: 48.2%;
+      }
+      #entry:not([hidden]) .initials::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: url('/media/signet.avif') center/contain no-repeat;
+        filter: drop-shadow(0 7px 7px #1e010b8f);
+        animation: strike 0.58s cubic-bezier(0.31, 0, 0.21, 1) both;
+      }
+      #entry.unveiled .initials::before {
+        animation-duration: 0.25s;
+      }
+      @keyframes strike {
+        0%,
+        32% {
+          opacity: 0;
+          transform: perspective(450px) rotateY(-25deg) scale(0.81);
+        }
+        74% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 1;
+          transform: perspective(450px) rotateY(0deg) scale(1);
+        }
+      }
+      #entry .initials svg {
+        stroke-dasharray: 1;
+        animation: trace-gold 0.49s cubic-bezier(0.34, 0.05, 0.24, 1) both;
+        filter: drop-shadow(0 0 3px #ffc27691);
+      }
+      #entry .initials::after {
+        content: '';
+        mask: url('/monogram.svg') center / contain no-repeat;
+        background: linear-gradient(109deg, #aa6e3a, #ffdfa1 23%, #fff8ea 48%, #db9a50 65%, #fff0c8);
+        background-size: 230% 100%;
+        animation:
+          gild 0.48s ease-out both,
+          glint 2.7s ease-in-out infinite alternate;
+      }
+      #entry.unveiled .initials::after {
+        animation: set-gold 0.14s both;
+        background-position: 48% 50%;
+      }
+      @keyframes trace-gold {
+        from {
+          stroke-dashoffset: 1;
+        }
+        71% {
+          opacity: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+          opacity: 0;
+        }
+      }
+      @keyframes gild {
+        from {
+          opacity: 0.13;
+          clip-path: inset(0 100% 0 0);
+        }
+        42% {
+          opacity: 0.62;
+        }
+        to {
+          opacity: 1;
+          clip-path: inset(0);
+        }
+      }
+      @keyframes glint {
+        to {
+          background-position: 100% 50%;
+        }
+      }
+      @keyframes set-gold {
+        from {
+          filter: brightness(1.4);
+        }
+        to {
+          filter: brightness(1);
+        }
       }
       #entry progress {
         appearance: none;
@@ -125,7 +215,7 @@
         animation: depart 0.61s both;
       }
       #entry.unveiled .seal-mark {
-        animation: fade-seal 0.19s ease-out both;
+        animation: fade-seal 0.21s 0.066s ease-in both;
       }
       #entry.unveiled::before,
       #entry.unveiled::after {
@@ -166,7 +256,19 @@
   <body>
     <div id="entry" hidden>
       <div class="seal-mark">
-        <img src="/monogram.svg" alt="Patrick Ho" width="68" height="51" />
+        <div class="initials" role="img" aria-label="Patrick Ho">
+          <svg
+            viewBox="0 0 68 51"
+            fill="none"
+            stroke="#fff1c3"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path pathLength="1" d="M3 45H21M12.7 45V8H4M12.7 8H22C39 8 40 28.5 22 28.5H13" />
+            <path pathLength="1" d="M24 45H41M32 45V26M32 32.1H54M46 18H62M54 18V45H45M54 45H63" />
+          </svg>
+        </div>
         <span>Hong Kong</span>
         <progress max="4" value="0" aria-label="Loading portfolio"></progress>
       </div>

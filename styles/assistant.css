@@ -534,7 +534,9 @@ body:has(dialog[open], .sticker-book[data-open='true']) .assistant {
     bottom: 2.6%;
   }
 }
-@media (min-height: 566px) and (max-aspect-ratio: 5/4), (min-height: 566px) and (max-width: 980px) {
+@media (min-height: 566px) and (max-aspect-ratio: 5/4),
+  (min-height: 566px) and (max-width: 980px),
+  (max-width: 567px) {
   .hero .hero-foot {
     bottom: calc(var(--hero-edge) + 71px);
   }
@@ -568,7 +570,7 @@ body:has(dialog[open], .sticker-book[data-open='true']) .assistant {
     width: min(429px, 76vw);
   }
 }
-@media (max-width: 570px) and (min-height: 566px) {
+@media (max-width: 570px) and (min-height: 566px), (max-width: 567px) {
   .hero .hero-viewport .sticker-book .book-toggle {
     font-size: 0;
     gap: 3px;
@@ -604,7 +606,7 @@ body:has(dialog[open], .sticker-book[data-open='true']) .assistant {
     gap: 10px;
   }
 }
-@media (max-width: 384px) and (min-height: 566px) {
+@media (max-width: 384px) {
   .hero .hero-viewport .sticker-fan img {
     width: 29px;
   }
@@ -627,7 +629,7 @@ body:has(dialog[open], .sticker-book[data-open='true']) .assistant {
     font-size: clamp(12px, 3.57vw, 13px);
   }
 }
-@media (max-height: 565px) {
+@media (max-height: 565px) and (min-width: 568px) {
   .assistant[data-expanded='false'] {
     width: min(35vw, 320px);
   }
@@ -751,6 +753,78 @@ body:has(dialog[open], .sticker-book[data-open='true']) .assistant {
     --hint-top: -9px;
   }
   .hero .intro-copy .role {
+    font-size: 10px;
+  }
+}
+
+/* On compact phones the two rows of controls must be reachable before
+   the sticky opening gives way to the next chapter. */
+@media (max-width: 567px) and (max-height: 565px) {
+  .topbar:not(.topbar-down) .shell {
+    height: 52px;
+  }
+  .topbar .monogram img {
+    width: 37px;
+  }
+  .hero .hero-viewport {
+    min-height: 320px;
+    --hero-edge: max(8px, env(safe-area-inset-bottom));
+  }
+  .hero .hero-viewport .portrait {
+    --hint-top: -4px;
+    top: 69px;
+    height: clamp(156px, calc(136svh - 310px), 448px);
+  }
+  .hero .portrait button .face-hint {
+    font-size: 11px;
+  }
+  .hero .hero-viewport .intro-copy {
+    top: auto;
+    bottom: calc(var(--hero-edge) + 113px);
+  }
+  .hero .hero-viewport .intro-copy h1 {
+    font-size: min(16vw, 11.4svh);
+  }
+  .hero .hero-viewport .intro-copy .role {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    margin-top: 0;
+  }
+  .hero .hero-viewport .hero-foot,
+  .hero .hero-viewport .sticker-book:not([data-open='true']) {
+    bottom: calc(var(--hero-edge) + 61px);
+  }
+  .hero .hero-foot .scroll-down {
+    top: calc(100% + 33px);
+  }
+  .assistant[data-expanded='false'] {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .hero .sticker-book[data-open='true'] {
+    top: auto;
+    bottom: 12px;
+    translate: -50% 0;
+  }
+  .hero .sticker-sheet {
+    translate: 0;
+  }
+  .hero .sticker-set button {
+    height: min(9svh, 44px);
+  }
+  .hero .sticker-set button img {
+    width: min(8svh, 40px);
+  }
+}
+@media (max-width: 567px) and (max-height: 400px) {
+  .hero .hero-viewport .intro-copy .role {
+    display: none;
+  }
+  .hero .hero-viewport .portrait {
+    top: 50px;
+    --hint-top: 4px;
+  }
+  .hero .portrait button .face-hint {
+    height: 22px;
     font-size: 10px;
   }
 }

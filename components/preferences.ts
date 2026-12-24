@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Language } from '../content/projects'
 
 const key = 'ph-language'
@@ -40,8 +40,25 @@ export function useMotion() {
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
   }, [])
-  useEffect(() => {
-    document.documentElement.dataset.motion = motion ? 'on' : 'off'
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement
+    // The sticky opening occupies extra scroll distance only with motion enabled.
+    // Anchor the current chapter when that distance is added or removed.
+    const intro = dataset.motion && scrollY > 0 ? document.getElementById('intro') : null
+    const height = intro?.offsetHeight ?? 0
+    const y = scrollY
+    dataset.motion = motion ? 'on' : 'off'
+    if (!intro) return
+    const delta = intro.offsetHeight - height
+    if (!delta) return
+    const reading = height - y <= innerHeight * 0.55
+    const atGlass = intro.querySelector('[data-covered]') !== null
+    const work =
+      intro.offsetHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
+    // Keep a partly scrolled portrait in view. If the current glass title
+    // disappears, its natural destination is the start of the work section.
+    const top = reading ? y + delta : !motion && atGlass ? work : 0
+    window.scrollTo({ top, behavior: 'instant' })
   }, [motion])
   return { motion, toggleMotion: () => setMotion((value) => !value) }
 }

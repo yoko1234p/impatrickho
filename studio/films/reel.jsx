@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useLayoutEffect, useRef } from 'react'
 import {
   Img,
   OffthreadVideo,
@@ -10,6 +10,8 @@ import {
   cancelRender,
 } from 'remotion'
 import portrait from '../images/native/entrance.mp4'
+import signet from '../images/native/signet.mov'
+import { harbour } from '../../components/scene/harbour'
 import signature from '../../public/fonts/pinyon-script.woff2'
 import mark from '../../public/monogram.svg'
 import display from '../../public/fonts/cormorant-garamond.woff2'
@@ -145,6 +147,59 @@ function Product({ project, index, t, view }) {
   )
 }
 
+function ClosingCard() {
+  const t = useCurrentFrame() / useVideoConfig().fps
+  const canvas = useRef(null)
+  const light = useRef(null)
+  useLayoutEffect(() => {
+    const rig = harbour(canvas.current)
+    if (!rig) return cancelRender(new Error('WebGL2 is required for the closing shot'))
+    rig.resize(1600, 900, 13)
+    light.current = rig
+    return () => rig.dispose()
+  }, [])
+  useLayoutEffect(() => {
+    light.current?.draw(0.08 + t * 0.129, 0.44 + 0.56 * ease(t, 0, 0.88), ease(t, 0.18, 2.54), 0.08)
+  }, [t])
+  return (
+    <div style={{ ...full, background: '#130409', textAlign: 'center' }}>
+      <canvas ref={canvas} style={full} />
+      <div
+        style={{
+          ...full,
+          background:
+            'radial-gradient(ellipse 32% 33% at 50% 48%, #120a12e0 22%, #120a1270 73%, transparent)',
+        }}
+      />
+      <OffthreadVideo muted transparent src={signet} style={{ ...at(706, 72), width: 188, height: 188 }} />
+      <div
+        style={{
+          ...at(0, 275),
+          width: '100%',
+          fontFamily: 'Pinyon',
+          fontSize: 154,
+          lineHeight: 1.3,
+          clipPath: 'inset(0 ' + (1 - ease(t, 0.12, 0.8)) * 74 + '% 0 0)',
+        }}
+      >
+        {profile.name}
+      </div>
+      <div
+        style={{
+          ...at(0, 493),
+          width: '100%',
+          fontSize: 31,
+          letterSpacing: 1.25,
+          opacity: ease(t, 0.15, 0.42),
+          textShadow: '0 2px 8px #180410',
+        }}
+      >
+        {profile.email}
+      </div>
+    </div>
+  )
+}
+
 export function Reel({ views }) {
   const [wait] = useState(() => delayRender('Loading the local typefaces'))
   useEffect(() => {
@@ -201,21 +256,9 @@ export function Reel({ views }) {
           <Product project={project} view={views[project.id]} index={index} t={t} />
         </Sequence>
       ) : (
-        <div
-          style={{
-            ...full,
-            display: 'grid',
-            placeContent: 'center',
-            justifyItems: 'center',
-            background: 'radial-gradient(ellipse at 50% 38%, #660814, #230003)',
-          }}
-        >
-          <Img src={mark} style={{ width: 90, marginBottom: 42 }} />
-          <div style={{ fontFamily: 'Pinyon', fontSize: 156, lineHeight: 1.3, marginBottom: 19 }}>
-            {profile.name}
-          </div>
-          <div style={{ fontSize: 29, opacity: ease(t, 0.08, 0.42) }}>{profile.email}</div>
-        </div>
+        <Sequence from={index * shotSeconds * fps} durationInFrames={shotSeconds * fps} layout="none">
+          <ClosingCard />
+        </Sequence>
       )}
       {index > 0 && (
         <div

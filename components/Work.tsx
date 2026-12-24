@@ -1,5 +1,5 @@
 import { Perch } from './Journey'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Grid2X2, Maximize2, Pause, Play, RefreshCw } from 'lucide-react'
 import {
   chapterSeconds,
@@ -264,6 +264,11 @@ export function Work({ language, project, select, motion, paused, catalog, tryDe
             {project.chapters.map((label, i) => (
               <button
                 key={label.en}
+                style={
+                  current === i
+                    ? ({ '--played': Math.max(0.025, elapsed / chapterSeconds - i) } as CSSProperties)
+                    : undefined
+                }
                 type="button"
                 aria-current={current === i ? 'step' : undefined}
                 disabled={failed}

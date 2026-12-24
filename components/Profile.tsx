@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Check, Command, Copy, IdCard, MessageCircle, Plus } from 'lucide-react'
-import { education, experience, profile, type Employer } from '../constants'
-import { employerExamples, projects, projectGroup, type Language, type Project } from '../content/projects'
+import { education, profile } from '../constants'
+import type { Language } from '../content/projects'
 import { Perch } from './Journey'
 import { Portrait, type PortraitProps } from './Portrait'
 import '../styles/profile.css'
@@ -68,80 +68,6 @@ export function Biography({ language, paused, motion, appearance, toggleGlasses 
   )
 }
 
-export function Career({
-  language,
-  showGroup,
-  select,
-}: {
-  language: Language
-  select: (project: Project) => void
-  showGroup: (company: Employer) => void
-}) {
-  const zh = language === 'zh'
-  return (
-    <section className="section career" id="experience" aria-labelledby="experience-title">
-      <div className="act">{zh ? '第四幕　一路走來' : 'IV　Through the years'}</div>
-      <Perch place="career" />
-      <div className="career-heading" data-reveal="">
-        <h2 className="section-heading" id="experience-title">
-          {zh ? '工作經驗' : 'Experience'}
-        </h2>
-        <a className="underlink" href={'/resume?lang=' + language}>
-          {zh ? '完整履歷' : 'View résumé'}
-          <ArrowUpRight size={17} />
-        </a>
-      </div>
-      {experience.map((job, i) => (
-        <details key={job.company} open={i === 0}>
-          <summary>
-            <span className="job-date">{job.period[language]}</span>
-            <strong>{job.company}</strong>
-            <span className="job-role">{job.role[language]}</span>
-            <Plus size={22} />
-          </summary>
-          <div className="job-detail">
-            <div className="job-notes">
-              {job.highlights.map((line) => (
-                <p key={line.en}>{line[language]}</p>
-              ))}
-              <p>{job.tech.join('  /  ')}</p>
-              {!!job.links.length && (
-                <div className="job-sites">
-                  {job.links.map((link) => (
-                    <a
-                      href={link.href}
-                      className="underlink"
-                      key={link.href}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {link.title}
-                      <ArrowUpRight size={15} />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="job-cases">
-              <h3 className="kicker">{zh ? '精選項目' : 'Selected projects'}</h3>
-              {employerExamples(job.company).map((p) => (
-                <button key={p.id} type="button" onClick={() => select(p)}>
-                  {p.title[language]} <ArrowUpRight size={16} />
-                </button>
-              ))}
-              <button type="button" className="job-projects" onClick={() => showGroup(job.company)}>
-                {zh ? '全部項目' : 'All projects'} (
-                {projects.filter((p) => projectGroup(p) === job.company).length})
-                <ArrowUpRight size={15} />
-              </button>
-            </div>
-          </div>
-        </details>
-      ))}
-    </section>
-  )
-}
-
 export function CopyEmail({ language }: { language: Language }) {
   const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
   const zh = language === 'zh'
@@ -195,6 +121,7 @@ export function Contact({ language, card, assistant, commands }: ContactProps) {
           <source media="(max-aspect-ratio: 1/1)" srcSet="/media/ferry.webp" />
           <img className="contact-set" src="/media/dawn.webp" loading="lazy" alt="" />
         </picture>
+        <div aria-hidden="true" className="sunrise" />
         <div className="envelope" data-reveal="">
           <div className="fold" aria-hidden="true" />
           <div className="invitation">

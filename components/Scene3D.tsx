@@ -49,7 +49,7 @@ export function Scene3D({ language, project, video, motion, visible, paused, tog
   useEffect(() => {
     setScreen(false)
     if (!stage || !video) return
-    stage.select(project.device, video)
+    stage.select(project, video)
     return () => stage.clear()
   }, [stage, video, project])
 

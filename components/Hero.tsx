@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpRight, Menu, Pause, Play, Volume2 } from 'lucide-react'
 import { PassingPins } from './Languages'
 import { Silk } from './Silk'
+import { Harbour } from './Harbour'
 import { Portrait, type PortraitProps } from './Portrait'
 import { StickerBook, type StickerBookProps } from './StickerBook'
 import { Modal } from './Modal'
@@ -283,7 +284,11 @@ export function Hero({
 }: Options & PortraitProps & Pick<StickerBookProps, 'onChange' | 'browse'>) {
   const zh = language === 'zh'
   const stage = useRef<HTMLDivElement>(null)
-  const [leaving, setLeaving] = useState(false)
+  const progress = useRef(0)
+  const [unfolded, unfold] = useState(false)
+  const [scene, setScene] = useState<'opening' | 'crossing' | 'glass' | 'past'>('opening')
+  const covered = scene === 'glass' || scene === 'past'
+  const inLight = scene === 'crossing' || scene === 'glass'
   const [showBackdrop, setShowBackdrop] = useState(() => !location.hash || location.hash === '#intro')
   useEffect(() => {
     if (showBackdrop) return
@@ -293,40 +298,79 @@ export function Hero({
         setShowBackdrop(true)
         observer.disconnect()
       },
-      { threshold: 0.12 },
+      {
+        threshold: 0.12,
+        rootMargin:
+          '-' + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 'px 0px 0px',
+      },
     )
     observer.observe(stage.current!)
     return () => observer.disconnect()
   }, [showBackdrop])
   const motionTitle = motion ? (zh ? '暫停動畫' : 'Pause motion') : zh ? '開啟動畫' : 'Enable motion'
   useEffect(() => {
-    if (!motion) return
+    if (!motion) {
+      setScene('opening')
+      unfold(false)
+      return
+    }
     const view = stage.current!
-    let raf = 0,
-      last = -1
+    const hero = view.closest('section')!
+    let length = 1,
+      end = 0,
+      raf = 0,
+      last = -1,
+      mounted = false
+    let previous: typeof scene | undefined
     const draw = () => {
       raf = 0
-      const t = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.88)))
-      if (t !== last) {
-        // Give the two pins a head start before they enter at 21% of the scroll.
-        if ((last <= 0 || last === 1) && t > 0 && t < 1) setLeaving(true)
-        last = t
-        view.style.setProperty('--departure', String(t))
-        view.toggleAttribute('data-departed', t >= 0.34)
+      const y = Math.max(0, scrollY)
+      const p = y / length
+      if (p === last) return
+      last = p
+      const next = y >= end ? 'past' : p >= 0.62 ? 'glass' : p > 0.4 ? 'crossing' : 'opening'
+      if (next === 'past' && previous === 'past') return
+      progress.current = p
+      if (next !== 'past' && p > 0.05 && !mounted) {
+        unfold(true)
+        mounted = true
       }
+      if (next !== previous) {
+        previous = next
+        setScene(next)
+        view.toggleAttribute('data-covered', next === 'glass' || next === 'past')
+      }
+      const departure = Math.min(1, p * 1.32)
+      view.style.setProperty('--departure', String(departure))
+      view.style.setProperty('--crossing', String(Math.min(1, Math.max(0, (p - 0.415) / 0.295))))
+      view.toggleAttribute('data-departed', departure >= 0.34)
     }
-    function update() {
+    const update = () => {
       if (!raf) raf = requestAnimationFrame(draw)
     }
+    const resize = () => {
+      const height = hero.offsetHeight
+      length = Math.max(1, height - view.offsetHeight)
+      // At #work only the fixed navigation overlaps the introduction.
+      // Do not create its effects or run the shader behind that header.
+      const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+      end = height - header - 1
+      last = -1
+      update()
+    }
+    const observer = new ResizeObserver(resize)
+    observer.observe(hero)
+    observer.observe(view)
     window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    draw()
+    resize()
     return () => {
+      observer.disconnect()
       window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
       cancelAnimationFrame(raf)
+      view.style.removeProperty('--crossing')
       view.style.removeProperty('--departure')
       view.removeAttribute('data-departed')
+      view.removeAttribute('data-covered')
     }
   }, [motion])
   return (
@@ -350,11 +394,12 @@ export function Hero({
         <Portrait
           language={language}
           motion={motion}
-          paused={paused}
+          deferred={!showBackdrop}
+          paused={paused || (motion && covered)}
           appearance={appearance}
           toggleGlasses={toggleGlasses}
         />
-        {motion && <Silk motion={motion} paused={paused} />}
+        {motion && showBackdrop && <Silk motion={motion} paused={paused || covered} />}
         <div className="vignette" aria-hidden="true" />
         <div className="intro-copy">
           <h1 lang="en">
@@ -362,7 +407,10 @@ export function Hero({
           </h1>
           <Role language={language} />
         </div>
-        {motion && leaving && <PassingPins />}
+        {motion && unfolded && <PassingPins />}
+        {motion && unfolded && (
+          <Harbour language={language} progress={progress} paused={paused} active={inLight} />
+        )}
         <StickerBook labels={appearance.labels} {...{ language, onChange, browse }} />
         <div className="shell hero-foot">
           <button

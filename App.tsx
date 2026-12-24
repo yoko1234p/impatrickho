@@ -10,7 +10,8 @@ import { blankLabels, stickers, type Appearance } from './content/stickers'
 import { Assistant } from './components/AIChatWidget'
 import { Film } from './components/Film'
 import { Modal } from './components/Modal'
-import { Biography, Career, Contact } from './components/Profile'
+import { Biography, Contact } from './components/Profile'
+import { Career } from './components/Career'
 import { BusinessCardOverlay } from './components/BusinessCardOverlay'
 import { CommandPalette } from './components/CommandPalette'
 import {
@@ -204,7 +205,7 @@ export default function App() {
           paused={paused}
           motion={options.motion}
         />
-        <Career language={language} showGroup={showGroup} select={select} />
+        <Career motion={options.motion} language={language} showGroup={showGroup} select={select} />
       </main>
       <Contact
         language={language}

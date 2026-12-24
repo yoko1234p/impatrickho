@@ -660,8 +660,16 @@ async function chat(page) {
 }
 
 async function shortScreen(page) {
+  const introAssets = []
+  page.on('request', (request) => {
+    const pathname = new URL(request.url()).pathname
+    if (/(pin-java|pin-dart|portrait|veranda|terrace)\.webp|patrick\.glb|\/harbour-.*\.js/.test(pathname))
+      introAssets.push(pathname)
+  })
   await page.goto('/?lang=zh#work/booking')
   await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  assert.equal(await page.locator('.harbour-passage,.passing-pins').count(), 0)
+  assert.deepEqual(introAssets, [], 'A direct film link started offscreen scenes')
   for (const name of ['.track button:last-child', '.caption-rail span', '.chapters button:last-child']) {
     const rect = await page.locator(name).boundingBox()
     assert.ok(rect.y > 0 && rect.y + rect.height <= page.viewportSize().height + 1, name + ' below the fold')
@@ -760,6 +768,25 @@ async function transitions(page) {
   await page.waitForFunction(
     () => Number(getComputedStyle(document.querySelector('.passing-pins')).opacity) > 0.9,
   )
+  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }))
+  const glass = page.locator('.harbour-passage canvas')
+  // The shader may already be warm behind the pins. Wait for the scroll
+  // handler to reveal the title before checking its final opacity.
+  await page.waitForSelector(
+    '.hero-viewport[data-covered] .harbour-passage canvas:is([data-lit],[data-still])',
+  )
+  assert.equal(
+    await page.locator('.harbour-inscription').evaluate((n) => Number(getComputedStyle(n).opacity)),
+    1,
+  )
+  assert.equal(await page.locator('.hero .cheek-hit.left').isVisible(), false)
+  if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))))
+    assert.equal(await glass.getAttribute('data-lit'), '')
+  await page.locator('.harbour-continue').press('Enter')
+  await page.waitForURL('**/#work')
+  await page.waitForFunction(
+    () => Math.abs(document.getElementById('work').getBoundingClientRect().top - 70) < 3,
+  )
   await page
     .locator('#languages')
     .evaluate((el) =>
@@ -787,6 +814,92 @@ async function transitions(page) {
   await page.locator('html[data-motion=off] #languages').waitFor()
   assert.equal(await page.locator('#entry').isVisible(), false)
   assert.equal(await page.locator('.passing-pins').count(), 0)
+  assert.equal(await page.locator('.harbour-passage').count(), 0)
+  await noOverflow(page)
+}
+
+async function compactIntro(page) {
+  // A failed shader can leave an opaque black context over a perfectly good still.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      const gl = original.call(this, type, ...args)
+      if (type === 'webgl2' && gl && this.closest('.harbour-passage')) {
+        const read = gl.getProgramParameter.bind(gl)
+        gl.getProgramParameter = (program, key) => (key === gl.LINK_STATUS ? false : read(program, key))
+      }
+      return gl
+    }
+  })
+  await page.goto('/')
+  await page.locator('html[data-motion=off] .motion-toggle').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const selector of [
+    '.reel-button',
+    '.motion-toggle',
+    '.sound',
+    '.book-toggle',
+    '.assistant form',
+    '.scroll-down',
+  ]) {
+    assert.ok(
+      await page.locator(selector).evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return box.top >= 0 && box.bottom <= innerHeight && el.contains(hit)
+      }),
+      selector + ' unreachable on a compact phone',
+    )
+  }
+  await page.evaluate(() => scrollTo({ top: 40, behavior: 'instant' }))
+  await click(page, '.motion-toggle')
+  await page.locator('html[data-motion=on]').waitFor()
+  assert.ok((await page.evaluate(() => scrollY)) < 50, 'Enabling motion skipped the portrait')
+  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }))
+  const canvas = page.locator('.harbour-passage canvas[data-still]')
+  await canvas.waitFor({ state: 'attached' })
+  assert.equal(await canvas.evaluate((n) => getComputedStyle(n).opacity), '0')
+  assert.match(
+    await page.locator('.harbour-passage').evaluate((n) => getComputedStyle(n).backgroundImage),
+    /refraction\.webp/,
+  )
+  await page.getByRole('heading', { name: 'Patrick Ho', level: 1 }).waitFor()
+  await noOverflow(page)
+}
+
+async function ledger(page) {
+  await page.goto('/?lang=en#experience')
+  const book = page.locator('#experience')
+  await page.locator('.career details[open] .job-notes').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(() => document.querySelector('.career .signet')?.naturalWidth > 0)
+  const second = book.locator('details').nth(1)
+  const heading = second.locator('summary')
+  await heading.press('Enter')
+  await second.locator('.job-cases').waitFor()
+  await second.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'start' }))
+  await page.waitForFunction(
+    () => document.querySelector('.career details[data-current] strong')?.textContent === 'Omniwe',
+  )
+  await noOverflow(page)
+  await axe(page, 'Experience')
+  const anchor = async () => (await heading.boundingBox()).y
+  const y = await anchor()
+  for (const [reducedMotion, state] of [
+    ['reduce', 'off'],
+    ['no-preference', 'on'],
+  ]) {
+    await page.emulateMedia({ reducedMotion })
+    await page.waitForSelector('html[data-motion=' + state + ']')
+    assert.ok(Math.abs((await anchor()) - y) < 2, 'Reading position changed with motion preference')
+    assert.ok(await second.locator('.job-cases').isVisible())
+  }
+  await heading.press('Space')
+  await second.locator('.job-detail').waitFor({ state: 'hidden' })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await book.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await page.locator('.topbar .lang').click()
+  await page.locator('.career-heading h2').filter({ hasText: '工作經驗' }).waitFor()
   await noOverflow(page)
 }
 async function curtain(page) {
@@ -863,6 +976,12 @@ async function fallback(page) {
   assert.equal(await page.locator('.hero .portrait-still').evaluate((n) => getComputedStyle(n).opacity), '1')
   await cheek.press('Enter')
   await page.locator('.hero .posed .portrait-pose[src$="/pose-bare.webp"]').waitFor()
+  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }))
+  await page.locator('.harbour-passage canvas[data-still]').waitFor()
+  assert.match(
+    await page.locator('.harbour-passage').evaluate((el) => getComputedStyle(el).backgroundImage),
+    /refraction\.webp/,
+  )
   await page.goto('/#work/substudio')
   await page.waitForSelector('.device-stage .retry-film')
   block = false
@@ -1013,6 +1132,8 @@ try {
   browser = await browsers[engine].launch(options)
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
+  await scenario('reading the career book', desktop, true, ledger)
+  await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)
   await scenario('bounded chat and project jump', mobile, true, chat)
   await scenario('landscape player and bilingual captions', { width: 667, height: 375 }, true, shortScreen)
   await scenario('portrait and motion preferences', desktop, true, curtain)

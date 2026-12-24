@@ -197,7 +197,7 @@
   color: #f3d3a6;
   transition: color 0.32s;
 }
-.floor-guide:is([data-location='directory'], [data-location='experience']) {
+.floor-guide[data-location='directory'] {
   color: #7a2832;
 }
 .floor-guide a {
@@ -271,10 +271,11 @@
 [data-motion='on'] .hero:after {
   content: '';
   display: block;
-  height: 34svh;
+  height: 116svh;
 }
 .hero-viewport {
   --departure: 0;
+  --crossing: 0;
   position: sticky;
   top: 0;
   overflow: clip;

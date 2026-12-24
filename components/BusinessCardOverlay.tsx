@@ -27,7 +27,7 @@ export function BusinessCardOverlay({ language, onClose }: { language: Language;
       <button type="button" onClick={() => setBack(!back)} className="visiting-card">
         <span className={back ? 'turned' : ''}>
           <span className="card-front" aria-hidden={back}>
-            <img src="/monogram.svg" alt="" width={50} height={38} />
+            <img src="/media/signet.avif" alt="" width={68} height={68} />
             <span className="card-name">{profile.name}</span>
             <span>
               {profile.role[language]}　/　{profile.location[language]}

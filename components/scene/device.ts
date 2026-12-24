@@ -210,8 +210,11 @@ export function makeDevice(device: Device, video: HTMLVideoElement) {
     if (device === 'tablet') return Math.min(1.09, 0.889 * aspect)
     return Math.min(1.19, 0.79 * aspect)
   }
+  const pitch = device === 'mac' ? 0.135 : 0.016
+  group.rotation.set(pitch, 0, 0, 'YXZ')
   return {
     group,
+    pitch,
     fit,
     dispose() {
       texture.dispose()

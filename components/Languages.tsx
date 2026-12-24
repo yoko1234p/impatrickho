@@ -87,7 +87,8 @@ export function Languages({ language, browse, select }: Props) {
         setNear(true)
         observer.disconnect()
       },
-      { rootMargin: '420px 0px' },
+      // Leave bandwidth to a directly linked film until the language chapter is visible.
+      { rootMargin: location.hash.startsWith('#work') ? '0px' : '420px 0px' },
     )
     observer.observe(section.current!)
     return () => observer.disconnect()
