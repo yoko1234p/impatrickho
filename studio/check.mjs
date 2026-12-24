@@ -1073,6 +1073,18 @@ async function touchPassage(page) {
   await page.locator('#entry').waitFor({ state: 'hidden' })
   await page.evaluate(() => scrollTo({ top: innerHeight * 0.92, behavior: 'instant' }))
   await page.locator('.harbour-passage').waitFor()
+  // The compositor can commit one more pan after the page locks and
+  // before the first animation frame, including after the finger lifts.
+  await page.evaluate(() => {
+    const root = document.documentElement
+    const lastPan = new MutationObserver(() => {
+      if (root.dataset.passage) {
+        const direction = root.dataset.passage === 'opening' ? 1 : -1
+        scrollTo({ top: scrollY + 36 * direction, behavior: 'instant' })
+      }
+    })
+    lastPan.observe(root, { attributes: true, attributeFilter: ['data-passage'] })
+  })
   const session = await page.context().newCDPSession(page)
   const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
   try {
@@ -1094,6 +1106,16 @@ async function touchPassage(page) {
     for (const y of [534, 485, 452]) await touch('touchMove', { x: 28, y })
     await touch('touchEnd')
     await page.waitForFunction(() => document.getElementById('work').getBoundingClientRect().top < 0)
+    // Return across the title just after release. A late frame must neither
+    // leave the curtain half open nor prevent the user scrolling again.
+    await page.evaluate(() => scrollTo({ top: innerHeight * 1.48, behavior: 'instant' }))
+    await page.locator('#work[data-docking]').waitFor()
+    await touch('touchStart', { x: 50, y: 482 })
+    await touch('touchEnd')
+    await page.evaluate(() => scrollTo({ top: innerHeight * 1.29, behavior: 'instant' }))
+    await page.waitForFunction(() => !document.documentElement.dataset.passage && scrollY === 0, null, {
+      timeout: 3500,
+    })
   } finally {
     await session.detach()
   }

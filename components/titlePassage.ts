@@ -3,6 +3,7 @@ import { nativeControls, pageWheelDelta } from './wheelInput'
 // The title is a hand-off in both directions. While it is moving, the
 // timeline is the only writer of the document position.
 const wheelGap = 220
+const touchMomentumWindow = 700
 const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01
 
 export function titlePassage(title: { down: number; up: number }) {
@@ -13,6 +14,7 @@ export function titlePassage(title: { down: number; up: number }) {
   let frame = 0
   let navigating = false
   let touching = false
+  let liftedAt = -Infinity
   let lastWheel = -Infinity
   let heldKey = ''
   let direction = 0
@@ -34,7 +36,7 @@ export function titlePassage(title: { down: number; up: number }) {
     cancelAnimationFrame(frame)
     frame = 0
     unlock()
-    lastWheel = -Infinity
+    liftedAt = lastWheel = -Infinity
     heldKey = ''
     pending.length = 0
   }
@@ -57,17 +59,27 @@ export function titlePassage(title: { down: number; up: number }) {
     direction = Math.sign(to - from)
     const duration = (direction > 0 ? 1450 : 1180) * Math.min(1, Math.abs(to - from) / (innerHeight * 0.88))
     const began = performance.now()
+    let firstPanFrame = touching || began - liftedAt < touchMomentumWindow
     root.dataset.passage = direction > 0 ? 'opening' : 'returning'
     pending.length = 0
     window.addEventListener('touchmove', blockPan, { capture: true, passive: false, signal })
     pending.push(from)
     function step(now: number) {
-      // Honour explicit position changes such as an assistive navigation jump.
-      if (match(scrollY) < 0) {
-        navigate()
-        paint()
-        return
+      // A native flick can advance one last frame as overflow locks.
+      // Continue from that position, but yield to jumps or later changes.
+      const current = scrollY
+      if (match(current) < 0) {
+        const advance = direction * (current - from)
+        const limit = Math.min(innerHeight * 0.25, Math.abs(to - from))
+        if (!firstPanFrame || advance <= 0 || advance >= limit) {
+          navigate()
+          paint()
+          return
+        }
+        from = current
+        pending.push(current)
       }
+      firstPanFrame = false
       const t = Math.min(1, Math.max(0, (now - began) / duration))
       // Enter at speed and ease to rest. Starting at zero velocity here
       // would produce a second apparent stop just as the title arrives.
@@ -89,10 +101,11 @@ export function titlePassage(title: { down: number; up: number }) {
   }
 
   function wheel(event: WheelEvent) {
-    if (!frame && !navigating && lastWheel === -Infinity) return
+    if (!frame && !navigating && lastWheel === -Infinity && liftedAt === -Infinity) return
     const delta = pageWheelDelta(event)
     if (!delta) return
     navigating = false
+    liftedAt = -Infinity
     const now = performance.now()
     // A trackpad's inertia may outlast the animation. Measure silence
     // from the last tick. A deliberate reversal can leave immediately.
@@ -118,6 +131,7 @@ export function titlePassage(title: { down: number; up: number }) {
     passive,
   )
   function lift() {
+    if (touching) liftedAt = performance.now()
     touching = false
     if (!frame) unlock()
   }
@@ -132,7 +146,7 @@ export function titlePassage(title: { down: number; up: number }) {
     if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' '].includes(key)) return
     if (key === ' ' && target instanceof Element && target.closest('button, summary')) return
     navigating = false
-    lastWheel = -Infinity
+    liftedAt = lastWheel = -Infinity
     if (frame || (event.repeat && heldKey === key)) {
       heldKey = key
       return event.preventDefault()
