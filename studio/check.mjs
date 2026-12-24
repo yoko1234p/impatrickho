@@ -1190,7 +1190,9 @@ async function ledger(page) {
   await page.locator('.topbar .lang').click()
   await page.locator('.career-heading h2').filter({ hasText: '工作經驗' }).waitFor()
   await noOverflow(page)
-  await page.goto('/?lang=zh#experience')
+  // The language switch has already updated the URL. A fragment navigation
+  // can keep the open book mounted instead of replaying its entrance.
+  await page.reload()
   const cover = book.locator('.book-cover')
   await cover.waitFor()
   await page.evaluate(() => document.fonts.ready)

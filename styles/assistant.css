@@ -177,7 +177,8 @@ body:has(dialog[open], .sticker-book[data-open='true']) .assistant {
   text-shadow: none;
 }
 .assistant[data-expanded='true'] .glass-surface {
-  --shade: rgb(21 21 31 / 0.73);
+  /* Keep replies legible over the ivory CV even when WebKit skips the blur. */
+  --shade: rgb(29 28 40 / 0.97);
   background-image:
     radial-gradient(ellipse at 8% -33%, #b2eaff47, transparent 63%),
     linear-gradient(135deg, #fff1, transparent 32% 76%, #eed1fc16);
