@@ -19,7 +19,8 @@ export function Scene3D({ language, project, video, motion, visible, paused, tog
   const control = useRef<HTMLButtonElement>(null)
   const [screen, setScreen] = useState(false)
   const [stage, setStage] = useState<ReturnType<typeof turntable>>()
-  const [activated, setActivated] = useState(false)
+  // Prepare the lighting during the intro. Film data is still loaded on approach.
+  const [activated, setActivated] = useState(() => motion && (!location.hash || location.hash === '#intro'))
   const zh = language === 'zh'
   useEffect(() => {
     if (visible) setActivated(true)
@@ -34,7 +35,8 @@ export function Scene3D({ language, project, video, motion, visible, paused, tog
     import('./scene/turntable')
       .then(({ turntable }) => {
         if (disposed) return
-        instance = turntable(el, button, setScreen)
+        const work = el.closest('#work')
+        instance = turntable(el, button, setScreen, () => !!work?.hasAttribute('data-obscured'))
         setStage(instance)
       })
       .catch(() => setScreen(false))

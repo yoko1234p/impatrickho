@@ -1,9 +1,16 @@
 import { gsap } from 'gsap/gsap-core'
 import { pageWheelDelta } from './wheelInput'
 
+// The title can take the wheel away between input and a queued GSAP frame.
+export type WheelHandoff = {
+  stop?: () => void
+  limit?: (from: number, to: number) => number
+  paint?: () => void
+}
+
 // Keep the real document as the scroll container. Sticky chapters, fragment
 // links and the fixed chat bar all read the same position as the browser.
-export function smoothWheel(paint: () => boolean | undefined) {
+export function smoothWheel(handoff: WheelHandoff) {
   const events = new AbortController()
   const { signal } = events
   const cursor = { top: 0 }
@@ -17,12 +24,12 @@ export function smoothWheel(paint: () => boolean | undefined) {
     onUpdate() {
       // The scrollbar, keyboard or a link may have moved the viewport in the meantime.
       if (lastWrite === undefined || Math.abs(scrollY - lastWrite) > 1) return stop()
-      const top = Math.round(cursor.top)
+      const next = Math.round(cursor.top)
+      const top = handoff.limit?.(lastWrite, next) ?? next
       if (top === lastWrite) return
       lastWrite = top
       window.scrollTo({ top, behavior: 'instant' })
-      // The title can take over on this exact frame, mid-tween.
-      if (paint()) stop()
+      handoff.paint?.()
     },
   })
   function stop() {
@@ -61,6 +68,7 @@ export function smoothWheel(paint: () => boolean | undefined) {
     move(destination, cursor.top)
   }
 
+  handoff.stop = stop
   const resize = new ResizeObserver(measure)
   resize.observe(document.body)
   measure()
@@ -71,6 +79,7 @@ export function smoothWheel(paint: () => boolean | undefined) {
   }
   document.addEventListener('visibilitychange', stop, { signal })
   return () => {
+    delete handoff.stop
     events.abort()
     resize.disconnect()
     move.tween.kill()

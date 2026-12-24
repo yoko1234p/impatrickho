@@ -1,7 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { silk } from './scene/silk'
 
-export function Silk({ motion, paused }: { motion: boolean; paused: boolean }) {
+export function Silk({
+  motion,
+  paused,
+  position,
+}: {
+  motion: boolean
+  paused: boolean
+  position: RefObject<number>
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const active = useRef(false)
   const refresh = useRef<() => void>()
@@ -39,7 +47,9 @@ export function Silk({ motion, paused }: { motion: boolean; paused: boolean }) {
       if (active.current) schedule()
     }
     function motionScroll() {
-      return active.current ? Math.min(1, Math.max(0, window.scrollY / hero.offsetHeight)) : 0
+      return active.current
+        ? Math.min(1, Math.max(0, (position.current ?? window.scrollY) / hero.offsetHeight))
+        : 0
     }
     function schedule() {
       if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw)
@@ -99,6 +109,6 @@ export function Silk({ motion, paused }: { motion: boolean; paused: boolean }) {
       resize.disconnect()
       cloth?.dispose()
     }
-  }, [])
+  }, [position])
   return <canvas className="silk" ref={ref} aria-hidden="true" />
 }

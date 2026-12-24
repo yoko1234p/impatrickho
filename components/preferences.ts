@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Language } from '../content/projects'
+import type { WheelHandoff } from './wheel'
 
 const key = 'ph-language'
 function initialLanguage(): Language {
@@ -34,7 +35,7 @@ export function useLanguage() {
 
 // Touch-only devices and reduced motion do not need the animation bundle.
 export function useWheelScroll(enabled: boolean) {
-  const afterMove = useRef<() => boolean>()
+  const wheel = useRef<WheelHandoff>({}).current
   useEffect(() => {
     if (!enabled) return
     const fine = matchMedia('(any-pointer: fine)')
@@ -48,7 +49,7 @@ export function useWheelScroll(enabled: boolean) {
       }
       void import('./wheel')
         .then(({ smoothWheel }) => {
-          if (active && fine.matches && !remove) remove = smoothWheel(() => afterMove.current?.())
+          if (active && fine.matches && !remove) remove = smoothWheel(wheel)
         })
         .catch(() => {
           /* Leave native scrolling intact if the optional chunk fails. */
@@ -61,8 +62,8 @@ export function useWheelScroll(enabled: boolean) {
       fine.removeEventListener('change', sync)
       remove?.()
     }
-  }, [enabled])
-  return afterMove
+  }, [enabled, wheel])
+  return wheel
 }
 
 export function useMotion() {

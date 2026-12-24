@@ -25,17 +25,21 @@ export function Harbour({ language, active, paused, progress }: ChapterProps) {
     let pending = 0,
       previous = 0,
       elapsed = 0,
+      lastTravel = -1,
       pan = 0,
       goal = 0
     function paint(now: number) {
       pending = 0
       if (!rig || !playing.current || document.hidden) return
-      if (!previous || now - previous > 31) {
+      const travel = progress.current
+      if (travel === null) return schedule()
+      // Match the moving title up to 60 fps. Idle reflections can run at 30.
+      if (!previous || now - previous > (travel === lastTravel ? 31 : 14)) {
+        lastTravel = travel
         const dt = Math.min(0.07, (now - previous) / 1000)
         elapsed += dt
         previous = now
         pan += (goal - pan) * (1 - Math.exp(-8 * dt))
-        const travel = progress.current ?? 0
         const depth = Math.min(1, Math.max(0, (travel - 0.49) * 3.45))
         const phase = elapsed / 10.6 + (travel - 0.56) * 0.61
         const warmth = 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI)

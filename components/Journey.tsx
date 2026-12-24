@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { drawSwallow } from './scene/swallow'
 import '../styles/journey.css'
 
@@ -95,7 +95,12 @@ function locate(stops: Stop[], s: number): Position {
   }
 }
 
-function glide(canvas: HTMLCanvasElement, trail: SVGPathElement, glow: SVGPathElement) {
+function glide(
+  canvas: HTMLCanvasElement,
+  trail: SVGPathElement,
+  glow: SVGPathElement,
+  position: RefObject<number>,
+) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const pen = ctx
@@ -118,7 +123,7 @@ function glide(canvas: HTMLCanvasElement, trail: SVGPathElement, glow: SVGPathEl
       stops = measure()
       dirty = false
     }
-    const s = Math.max(0, scrollY)
+    const s = Math.max(0, position.current ?? scrollY)
     const { x, y, bank, size, flight, place } = locate(stops, s)
     const previous = points[points.length - 1]
     if (previous && Math.hypot(x - previous.x, y - previous.y) > innerHeight * 0.43) points = []
@@ -153,7 +158,7 @@ function glide(canvas: HTMLCanvasElement, trail: SVGPathElement, glow: SVGPathEl
       line.setAttribute('d', path)
       line.style.opacity = String(activity * 0.82)
     }
-    if (now < until || points.length) frame = requestAnimationFrame(paint)
+    if (position.current !== null || now < until || points.length) frame = requestAnimationFrame(paint)
   }
   function update() {
     if (!frame) frame = requestAnimationFrame(paint)
@@ -185,13 +190,21 @@ function glide(canvas: HTMLCanvasElement, trail: SVGPathElement, glow: SVGPathEl
   }
 }
 
-export function Journey({ motion, paused }: { motion: boolean; paused: boolean }) {
+export function Journey({
+  motion,
+  paused,
+  position,
+}: {
+  motion: boolean
+  paused: boolean
+  position: RefObject<number>
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const trail = useRef<SVGPathElement>(null)
   const glow = useRef<SVGPathElement>(null)
   useEffect(() => {
-    if (motion && !paused) return glide(canvas.current!, trail.current!, glow.current!)
-  }, [motion, paused])
+    if (motion && !paused) return glide(canvas.current!, trail.current!, glow.current!, position)
+  }, [motion, paused, position])
   if (!motion) return null
   return (
     <div className="journey" aria-hidden="true">

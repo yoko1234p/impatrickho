@@ -337,7 +337,9 @@ export function Hero({
           appearance={appearance}
           toggleGlasses={toggleGlasses}
         />
-        {motion && showBackdrop && <Silk motion={motion} paused={paused || covered} />}
+        {motion && showBackdrop && (
+          <Silk motion={motion} paused={paused || covered} position={passage.position} />
+        )}
         <div className="vignette" aria-hidden="true" />
         <div className="intro-copy">
           <h1 lang="en">

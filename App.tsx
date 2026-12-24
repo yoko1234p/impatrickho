@@ -221,7 +221,7 @@ export default function App() {
         assistant={() => setLayer('assistant')}
         commands={() => setLayer('commands')}
       />
-      <Journey motion={options.motion} paused={paused} />
+      <Journey motion={options.motion} paused={paused} position={passage.position} />
       <Assistant
         language={language}
         motion={options.motion}

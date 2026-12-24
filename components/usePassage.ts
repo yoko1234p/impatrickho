@@ -9,9 +9,10 @@ const coveredAt = 0.64
 const titleAt = 0.7
 
 export function usePassage(motion: boolean, paused: boolean) {
-  const afterWheel = useWheelScroll(motion && !paused)
+  const wheel = useWheelScroll(motion && !paused)
   const stage = useRef<HTMLDivElement>(null)
-  const progress = useRef(0)
+  const progress = useRef<number | null>(0)
+  const position = useRef<number | null>(null)
   const [unfolded, unfold] = useState(false)
   const [scene, setScene] = useState<Scene>('opening')
   const title = useRef({ down: Infinity, up: 0 })
@@ -20,13 +21,13 @@ export function usePassage(motion: boolean, paused: boolean) {
   // A modal pauses the glide without dropping the stage behind it.
   useEffect(() => {
     if (!motion || paused) return
-    const glide = titlePassage(title.current)
+    const glide = titlePassage(title.current, position, wheel)
     auto.current = glide
     return () => {
       glide.dispose()
       auto.current = null
     }
-  }, [motion, paused])
+  }, [motion, paused, wheel])
 
   useEffect(() => {
     if (!motion) {
@@ -45,25 +46,30 @@ export function usePassage(motion: boolean, paused: boolean) {
       end = 0,
       raf = 0
     let last = -1
+    let lastScroll = -1
     let previous: Scene | undefined
     let mounted = false
     const draw = (source: 'scroll' | 'glide' = 'scroll') => {
       if (source === 'scroll' && auto.current?.moving) return
-      const y = Math.max(0, scrollY)
-      if (y === last) return
-      const from = last
+      const actual = Math.max(0, scrollY)
+      const atWork = actual >= end - 2.5
+      if (source === 'scroll' && last >= 0) {
+        // Only a real crossing can start a passage. Never re-arm from the
+        // playhead's own frames or a direct jump to the work chapter.
+        if (last < edges.down && actual >= edges.down && !atWork)
+          auto.current?.start(actual, end, () => draw('glide'))
+        else if (last > edges.up && actual <= edges.up && actual > start)
+          auto.current?.start(actual, 0, () => draw('glide'))
+      }
+      const y = position.current ?? actual
+      if (y === last && actual === lastScroll) return
+      lastScroll = actual
       last = y
       const p = Math.max(0, (y - start) / length)
-      const next: Scene =
-        y >= end - 2.5 ? 'past' : y >= edges.down ? 'glass' : p > 0.4 ? 'crossing' : 'opening'
+      // Release the pinned stage only after the document has landed.
+      const landed = position.current === null && atWork
+      const next: Scene = landed ? 'past' : y >= edges.down ? 'glass' : p > 0.4 ? 'crossing' : 'opening'
       if (next === 'past' && previous === 'past') return
-      if (source === 'scroll' && from >= 0) {
-        // The title is fully visible between these edges. Enter the band
-        // from either side once, never re-arm from the animation's own writes.
-        if (from < edges.down && next === 'glass') auto.current?.start(y, end, () => draw('glide'))
-        else if (from > edges.up && y <= edges.up && y > start) auto.current?.start(y, 0, () => draw('glide'))
-      }
-      progress.current = p
       if (next !== 'past' && p > 0.02 && !mounted) {
         unfold(true)
         mounted = true
@@ -82,13 +88,18 @@ export function usePassage(motion: boolean, paused: boolean) {
       portrait.toggleAttribute('inert', crossing >= coveredAt)
       view.toggleAttribute('data-departed', departure >= 0.34)
 
-      // Only lift the painted stage. The section and its fragment target stay
-      // in document space for links, keyboard navigation and the chapter rail.
+      // Move the glass with the playhead, and pin the theatre to the real
+      // document offset. The fragment target stays in normal flow.
       const open = clamp((y - edges.up) / (end - edges.up))
       view.style.setProperty('--part', String(open))
-      view.toggleAttribute('data-parting', open >= 0.14)
+      view.style.setProperty('--travel', String(clamp((y - edges.down) / (end - edges.down))))
+      // The glass mask fully clears the viewport once its gap reaches 50%.
+      progress.current = open >= 0.9 ? null : p
+      const parting = open >= 0.14
+      view.toggleAttribute('data-parting', parting)
+      work.toggleAttribute('data-obscured', next === 'glass' && !parting)
       if (next === 'glass') {
-        work.style.setProperty('--stage-lift', y - end + 'px')
+        work.style.setProperty('--stage-lift', actual - end + 'px')
         work.style.setProperty('--veil', String(1 - open))
       } else {
         work.style.removeProperty('--stage-lift')
@@ -96,9 +107,7 @@ export function usePassage(motion: boolean, paused: boolean) {
       }
     }
     const update = () => {
-      // The glide already painted this position. A delayed notification
-      // would rewind the scene just before the next frame.
-      if (auto.current?.acknowledge(scrollY)) return
+      if (auto.current?.moving) return
       if (!raf)
         raf = requestAnimationFrame(() => {
           raf = 0
@@ -120,30 +129,28 @@ export function usePassage(motion: boolean, paused: boolean) {
       last = -1
       update()
     }
-    // Match the stage lift to GSAP's write in the same frame as the viewport.
-    afterWheel.current = () => {
-      draw()
-      return !!auto.current?.moving
-    }
+    // Read the new position in the same frame as a wheel or finger movement.
+    wheel.paint = draw
     const observer = new ResizeObserver(measure)
     observer.observe(hero)
     observer.observe(view)
     window.addEventListener('scroll', update, { passive: true })
     measure()
     return () => {
-      afterWheel.current = undefined
+      delete wheel.paint
       observer.disconnect()
       window.removeEventListener('scroll', update)
       cancelAnimationFrame(raf)
       portrait.removeAttribute('inert')
-      for (const prop of ['--covered-at', '--crossing', '--departure', '--part'])
+      for (const prop of ['--covered-at', '--crossing', '--departure', '--part', '--travel'])
         view.style.removeProperty(prop)
       for (const attr of ['data-covered', 'data-departed', 'data-past', 'data-parting'])
         view.removeAttribute(attr)
       work.removeAttribute('data-docking')
+      work.removeAttribute('data-obscured')
       work.style.removeProperty('--stage-lift')
       work.style.removeProperty('--veil')
     }
-  }, [motion, afterWheel])
-  return { stage, progress, unfolded, scene }
+  }, [motion, wheel])
+  return { stage, progress, position, unfolded, scene }
 }

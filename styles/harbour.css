@@ -10,6 +10,10 @@ html[data-passage] {
      oversized moving mask can slide its trailing edge back into view. */
   --dissolve: clamp(0, var(--crossing) / var(--covered-at), 1);
   --inscription: clamp(0, (var(--crossing) - var(--covered-at)) / (1 - var(--covered-at)), 1);
+  /* The text and refraction keep moving between the title's two scroll
+     thresholds, before the two halves of the glass can separate. */
+  --flight: var(--travel, 0);
+  --approach: calc(1 - var(--inscription));
   /* Keep one viewport-sized surface as mobile browser controls retract. */
   position: fixed;
   inset: 0;
@@ -39,9 +43,9 @@ html[data-passage] {
   top: 32%;
   width: 100%;
   text-align: center;
-  translate: 0 calc(-50% + 9svh * (1 - var(--inscription)));
+  translate: 0 calc(-50% + 9svh * var(--approach) * (0.2 + 0.8 * var(--approach)) - 9svh * var(--flight));
   opacity: calc(var(--inscription) * clamp(0, 1 - var(--part) * 4.2, 1));
-  scale: calc(1 + var(--part) * 0.3);
+  scale: calc(1 + var(--flight) * 0.19);
   display: grid;
   justify-items: center;
   pointer-events: none;
@@ -163,7 +167,7 @@ main:has(> .hero) {
   left: calc(50% + var(--gap) + 4.5%);
 }
 [data-covered] .harbour-passage canvas {
-  scale: calc(1 + var(--part) * 0.48);
+  scale: calc(1 + var(--flight) * 0.48);
 }
 [data-covered]:not([data-past], [data-parting]) .harbour-continue {
   visibility: visible;

@@ -9,6 +9,7 @@ export function turntable(
   canvas: HTMLCanvasElement,
   button: HTMLButtonElement,
   onScreen: (ready: boolean) => void,
+  obscured: () => boolean,
 ) {
   const stage = makeStage(canvas)
   const { camera, scene, renderer } = stage
@@ -54,7 +55,9 @@ export function turntable(
     group.rotation.z = device === 'phone' ? -Math.sin(yaw) * 0.11 + entering * settling * 0.12 : 0
     group.position.y = -(0.29 * settling)
     group.scale.setScalar(current.fit(camera.aspect) * (1 - 0.12 * settling))
-    renderer.render(scene, camera)
+    // Keep the camera moving behind the closed glass. Only the first
+    // frame and the resting pose need to reach the GPU until it opens.
+    if (!drawn || settling === 0 || !obscured()) renderer.render(scene, camera)
     if (!drawn) {
       drawn = true
       onScreen(true)
@@ -123,6 +126,11 @@ export function turntable(
     const { signal } = connections
     current = makeDevice(kind, video)
     scene.add(current.group)
+    if (!visible && !video.hasAttribute('src')) {
+      // Warm up the device shaders behind the curtain, without playing the clip.
+      frameDevice(camera, device, focus, 0)
+      renderer.render(scene, camera)
+    }
     elapsed = motion ? 0 : 1.12
     goal = yaw = 0
     framing = motion ? 1 : 0
