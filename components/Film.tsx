@@ -51,7 +51,12 @@ export function Film({ language, title, id, startAt = 0, muted = true, captions 
       }
     }
   }, [id, language, captions])
-  const close = () => onClose(ref.current?.currentTime ?? startAt)
+  function close() {
+    const video = ref.current
+    // Closing while metadata is in flight should keep the preview at its chapter.
+    if (!video || (video.readyState === 0 && video.currentTime === 0)) onClose(startAt)
+    else onClose(video.currentTime)
+  }
   const src = '/media/films/' + id
   return (
     <Modal language={language} className="cinema" title={title} onClose={close}>
@@ -67,7 +72,9 @@ export function Film({ language, title, id, startAt = 0, muted = true, captions 
         aria-label={title}
         src={src + '.mp4'}
         onLoadedMetadata={(event) => {
-          if (startAt) event.currentTarget.currentTime = startAt
+          // A seek made while the movie was loading takes precedence over the preview.
+          const video = event.currentTarget
+          if (startAt && !video.seeking && video.currentTime === 0) video.currentTime = startAt
         }}
         onError={() => setFailed(true)}
       />

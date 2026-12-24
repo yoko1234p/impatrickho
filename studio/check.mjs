@@ -687,6 +687,50 @@ async function shortScreen(page) {
   await noOverflow(page)
 }
 
+async function earlyPlayback(page) {
+  await page.goto('/?lang=zh#work/substudio')
+  const preview = page.locator('.device-stage video')
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  await click(page, '.chapters button:last-child')
+  await page.waitForFunction(() => document.querySelector('.device-stage video').currentTime >= 8)
+  await click(page, '.track button:first-child')
+  await page.waitForFunction(() => document.querySelector('.device-stage video').paused)
+  const before = await preview.evaluate((v) => v.currentTime)
+  // Use the first microtask after the click to reproduce an input before metadata arrives.
+  await page.evaluate(async () => {
+    document.querySelector('.track button:last-child').click()
+    await Promise.resolve()
+    document.querySelector('.cinema .close').click()
+  })
+  await page.locator('.cinema').waitFor({ state: 'detached' })
+  assert.ok(
+    Math.abs((await preview.evaluate((v) => v.currentTime)) - before) < 0.2,
+    'Closing reset the preview',
+  )
+  await page.evaluate(async () => {
+    document.querySelector('.track button:last-child').click()
+    await Promise.resolve()
+    const player = document.querySelector('.cinema video')
+    player.pause()
+    player.currentTime = 5.3
+  })
+  await page.waitForFunction(() => {
+    const player = document.querySelector('.cinema video')
+    const active = Array.from(player.textTracks).find((t) => t.mode === 'showing')
+    return player.readyState >= 2 && !player.seeking && active?.activeCues?.length === 1
+  })
+  const [position, caption] = await page
+    .locator('.cinema video')
+    .evaluate((v) => [
+      v.currentTime,
+      Array.from(v.textTracks).find((t) => t.mode === 'showing').activeCues[0].text,
+    ])
+  assert.ok(Math.abs(position - 5.3) < 0.15, 'Metadata overwrote the chosen time')
+  assert.equal(caption, films.find((f) => f.id === 'substudio').chapters[1].caption.zh)
+  await close(page)
+  assert.ok(Math.abs((await preview.evaluate((v) => v.currentTime)) - 5.3) < 0.15)
+}
+
 async function transitions(page) {
   let release
   const hold = new Promise((resolve) => {
@@ -967,6 +1011,7 @@ async function examples(page) {
 
 try {
   browser = await browsers[engine].launch(options)
+  await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
   await scenario('bounded chat and project jump', mobile, true, chat)
   await scenario('landscape player and bilingual captions', { width: 667, height: 375 }, true, shortScreen)
