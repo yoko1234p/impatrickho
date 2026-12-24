@@ -12,15 +12,27 @@ function followThrough() {
   let frame = 0
   let touching = false
   let released: (() => void) | undefined
+  // iOS may report an earlier position after scrollTo returns a newer one.
+  // Track the last acknowledgement and any writes still in flight.
+  const pending: number[] = []
+  const match = (y: number) => pending.findIndex((position) => Math.abs(y - position) <= 1)
+  function acknowledge(y: number) {
+    const index = match(y)
+    if (index < 0) return false
+    if (!frame && index === pending.length - 1) pending.length = 0
+    else pending.splice(0, index)
+    return true
+  }
   const events = new AbortController()
   const options = { passive: true, signal: events.signal }
   function cancel() {
     clearTimeout(wait)
     cancelAnimationFrame(frame)
     frame = wait = 0
+    pending.length = 0
     released = undefined
   }
-  function settle(y: number, end: number, paint: () => void) {
+  function settle(y: number, end: number, paint: (source: 'glide') => void) {
     if (frame || document.hidden) return
     clearTimeout(wait)
     // A finger can stop on the title without a final momentum scroll event.
@@ -32,19 +44,19 @@ function followThrough() {
       if (Math.abs(scrollY - y) > 1 || document.hidden || document.querySelector('dialog[open]')) return
       const duration = 920 + 920 * Math.min(1, (end - y) / innerHeight)
       const start = performance.now()
-      let expected = y
+      pending.push(y)
       function glide(now: number) {
         // Scrollbars and assistive scrolling can move the document without
         // sending a wheel, keyboard or pointer event to the page.
-        if (Math.abs(scrollY - expected) > 1) return cancel()
+        if (match(scrollY) < 0) return cancel()
         const t = clamp((now - start) / duration)
         const top = y + (end - y) * t * t * (3 - 2 * t)
         const finished = end - top <= 3
         window.scrollTo({ top: finished ? end : top, behavior: 'instant' })
-        expected = scrollY
+        pending.push(scrollY)
         frame = finished ? 0 : requestAnimationFrame(glide)
         // Apply the matching stage translation before this frame is painted.
-        paint()
+        paint('glide')
       }
       frame = requestAnimationFrame(glide)
     }, 740)
@@ -67,6 +79,7 @@ function followThrough() {
   return {
     settle,
     cancel,
+    acknowledge,
     dispose: () => {
       cancel()
       events.abort()
@@ -111,7 +124,7 @@ export function usePassage(motion: boolean, paused: boolean) {
     let last = -1
     let previous: Scene | undefined
     let mounted = false
-    const draw = () => {
+    const draw = (source: 'scroll' | 'glide' = 'scroll') => {
       const y = Math.max(0, scrollY)
       if (y === last) return
       const forward = last >= 0 && y > last
@@ -119,8 +132,10 @@ export function usePassage(motion: boolean, paused: boolean) {
       const p = Math.max(0, (y - start) / length)
       const next: Scene = y >= end - 2.5 ? 'past' : p >= 0.7 ? 'glass' : p > 0.4 ? 'crossing' : 'opening'
       if (next === 'past' && previous === 'past') return
-      if (forward && next === 'glass') auto.current?.settle(y, end, draw)
-      else auto.current?.cancel()
+      if (source === 'scroll') {
+        if (forward && next === 'glass') auto.current?.settle(y, end, draw)
+        else auto.current?.cancel()
+      }
       progress.current = p
       if (next !== 'past' && p > 0.02 && !mounted) {
         unfold(true)
@@ -154,6 +169,9 @@ export function usePassage(motion: boolean, paused: boolean) {
       }
     }
     const update = () => {
+      // The glide already painted this position. A delayed notification
+      // would rewind the scene and restart the pause before the next frame.
+      if (auto.current?.acknowledge(scrollY)) return
       if (!raf)
         raf = requestAnimationFrame(() => {
           raf = 0

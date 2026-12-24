@@ -976,6 +976,39 @@ async function slowPassage(page) {
   assert.equal(after.height, before.height, 'Glass changed height during handoff')
 }
 
+async function delayedScroll(page) {
+  await page.goto('/?lang=zh')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.64, behavior: 'instant' }))
+  await page.locator('.harbour-passage').waitFor({ state: 'attached' })
+  // iOS can report an older scroll position after an instant scrollTo.
+  // Replay that update before the next frame, then let the compositor catch up
+  // unless the page has already submitted a newer position.
+  await page.evaluate(() => {
+    const move = window.scrollTo.bind(window)
+    move({ top: innerHeight * 1.06, behavior: 'instant' })
+    let last = scrollY
+    window.scrollTo = (options) => {
+      const before = last
+      move(options)
+      const after = scrollY
+      last = after
+      if (after - before <= 2) return
+      queueMicrotask(() => {
+        move({ top: before, behavior: 'instant' })
+        document.documentElement.dataset.replayed = ''
+        requestAnimationFrame(() => {
+          if (last === after) move({ top: after, behavior: 'instant' })
+        })
+      })
+    }
+  })
+  await page.waitForSelector('html[data-replayed]', { state: 'attached' })
+  await page.waitForSelector('.hero-viewport[data-past]', { state: 'attached', timeout: 4000 })
+  await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+  assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2)
+}
+
 async function compactIntro(page) {
   // A failed shader can leave an opaque black context over a perfectly good still.
   await page.addInitScript(() => {
@@ -1346,6 +1379,7 @@ try {
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
   await scenario('slow portrait to glass transition', mobile, true, slowPassage)
+  await scenario('delayed mobile scroll updates', mobile, true, delayedScroll)
   await scenario('studio playback and retry', mobile, true, studioVisit)
   await scenario('reading the career book', desktop, true, ledger)
   await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)
