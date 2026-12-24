@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useWheelScroll } from './preferences'
 
 type Scene = 'opening' | 'crossing' | 'glass' | 'past'
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
@@ -88,6 +89,7 @@ function followThrough() {
 }
 
 export function usePassage(motion: boolean, paused: boolean) {
+  const afterWheel = useWheelScroll(motion && !paused)
   const stage = useRef<HTMLDivElement>(null)
   const progress = useRef(0)
   const [unfolded, unfold] = useState(false)
@@ -191,12 +193,15 @@ export function usePassage(motion: boolean, paused: boolean) {
       last = -1
       update()
     }
+    // Match the stage lift to GSAP's write in the same frame as the viewport.
+    afterWheel.current = draw
     const observer = new ResizeObserver(measure)
     observer.observe(hero)
     observer.observe(view)
     window.addEventListener('scroll', update, { passive: true })
     measure()
     return () => {
+      afterWheel.current = undefined
       observer.disconnect()
       window.removeEventListener('scroll', update)
       cancelAnimationFrame(raf)
@@ -209,6 +214,6 @@ export function usePassage(motion: boolean, paused: boolean) {
       work.style.removeProperty('--stage-lift')
       work.style.removeProperty('--veil')
     }
-  }, [motion])
+  }, [motion, afterWheel])
   return { stage, progress, unfolded, scene }
 }

@@ -10,7 +10,7 @@ import {
   type Language,
 } from '../content/projects'
 import { blankLabels, stickerArt, stickers } from '../content/stickers'
-import { useLanguage, useMotion } from './preferences'
+import { useLanguage, useMotion, useWheelScroll } from './preferences'
 import { Portrait } from './Portrait'
 import '../styles/base.css'
 import '../styles/resume.css'
@@ -20,9 +20,12 @@ const languages = stickers.map((name) => ({
   count: projects.filter((p) => matchesProject(p, name)).length,
 }))
 
-function PortraitFrame({ language }: { language: Language }) {
+function PortraitFrame({
+  language,
+  motion,
+  toggleMotion,
+}: { language: Language } & ReturnType<typeof useMotion>) {
   const [glassesOff, setGlassesOff] = useState(false)
-  const { motion, toggleMotion } = useMotion()
   const zh = language === 'zh'
   return (
     <div className="cv-frame">
@@ -50,6 +53,8 @@ function PortraitFrame({ language }: { language: Language }) {
 
 export default function Resume() {
   const { language, toggleLanguage } = useLanguage()
+  const options = useMotion()
+  useWheelScroll(options.motion)
   const zh = language === 'zh'
   const root = '/?lang=' + language
   const link = (id: string) => root + '#work/' + id
@@ -126,7 +131,7 @@ export default function Resume() {
                 alt={zh ? '掃描瀏覽作品集' : 'Portfolio QR code'}
               />
             </a>
-            <PortraitFrame language={language} />
+            <PortraitFrame language={language} {...options} />
           </div>
         </header>
         <div className="cv-width cv-body">

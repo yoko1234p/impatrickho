@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Language } from '../content/projects'
 
 const key = 'ph-language'
@@ -30,6 +30,39 @@ export function useLanguage() {
     setLanguage(next)
   }
   return { language, toggleLanguage }
+}
+
+// Touch-only devices and reduced motion do not need the animation bundle.
+export function useWheelScroll(enabled: boolean) {
+  const afterMove = useRef<() => void>()
+  useEffect(() => {
+    if (!enabled) return
+    const fine = matchMedia('(any-pointer: fine)')
+    let active = true
+    let remove: (() => void) | undefined
+    const sync = () => {
+      if (!fine.matches) {
+        remove?.()
+        remove = undefined
+        return
+      }
+      void import('./wheel')
+        .then(({ smoothWheel }) => {
+          if (active && fine.matches && !remove) remove = smoothWheel(() => afterMove.current?.())
+        })
+        .catch(() => {
+          /* Leave native scrolling intact if the optional chunk fails. */
+        })
+    }
+    sync()
+    fine.addEventListener('change', sync)
+    return () => {
+      active = false
+      fine.removeEventListener('change', sync)
+      remove?.()
+    }
+  }, [enabled])
+  return afterMove
 }
 
 export function useMotion() {

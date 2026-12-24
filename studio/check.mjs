@@ -986,6 +986,54 @@ async function transitions(page) {
   await noOverflow(page)
 }
 
+async function wheelScrolling(page) {
+  await page.goto('/?lang=en#directory', { waitUntil: 'networkidle' })
+  await page.locator('#directory-title').waitFor()
+  if (!(await page.evaluate(() => matchMedia('(any-pointer: fine)').matches))) return
+  const start = await page.evaluate(() => scrollY)
+  const wheel = (init, selector = 'main') =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate(
+        (node, options) =>
+          !node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...options })),
+        init,
+      )
+  assert.equal(await wheel({ deltaY: 1, ctrlKey: true }), false)
+  assert.equal(await wheel({ deltaY: 5, deltaX: 40 }), false)
+  assert.equal(await wheel({ deltaY: 80, shiftKey: true }), false)
+  assert.equal(await wheel({ deltaY: 120 }), true)
+  await page.waitForFunction((y) => scrollY > y && scrollY < y + 120, start)
+  await page.waitForFunction((y) => Math.abs(scrollY - y - 120) < 1, start)
+  // Never push against a reverse gesture, keyboard action or scrollbar jump.
+  await wheel({ deltaY: 420 })
+  await page.waitForFunction((y) => scrollY > y + 135, start)
+  const pivot = await page.evaluate(() => {
+    document.body.dispatchEvent(new WheelEvent('wheel', { deltaY: -48, bubbles: true, cancelable: true }))
+    return scrollY
+  })
+  await page.waitForFunction((y) => Math.abs(scrollY - y + 48) < 1, pivot)
+  assert.equal(await wheel({ deltaMode: 1, deltaY: 3 }), true)
+  await page.waitForFunction((y) => scrollY > y, pivot)
+  await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), start)
+  await page.waitForTimeout(360)
+  assert.ok(Math.abs((await page.evaluate(() => scrollY)) - start) < 1)
+  await click(page, '#directory .underlink')
+  await page.locator('dialog.catalog[open]').waitFor()
+  assert.equal(await wheel({ deltaY: 60 }, '.catalog-list'), false)
+  await close(page)
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+  const bottom = await page.evaluate(() => scrollY)
+  assert.equal(await wheel({ deltaY: 200 }), true, 'The edge handed off to native bounce')
+  await page.mouse.move(260, 380)
+  await page.mouse.wheel(0, -120)
+  await page.waitForFunction((end) => Math.abs(scrollY - end + 120) < 1, bottom)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('html[data-motion=off]').waitFor()
+  assert.equal(await wheel({ deltaY: 120 }), false)
+}
+
 async function slowPassage(page) {
   await page.goto('/?lang=zh')
   await page.locator('#entry').waitFor({ state: 'hidden' })
@@ -1507,6 +1555,7 @@ try {
   browser = await browsers[engine].launch(options)
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
   await scenario('loading and scroll scenes', desktop, true, transitions)
+  await scenario('wheel and trackpad scrolling', desktop, true, wheelScrolling)
   await scenario('slow portrait to glass transition', mobile, true, slowPassage)
   await scenario('delayed mobile scroll updates', mobile, true, delayedScroll)
   await scenario('studio playback and retry', mobile, true, studioVisit)
