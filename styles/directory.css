@@ -101,7 +101,11 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
+  background: linear-gradient(155deg, #fffdf49e, #fdedd950);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 2px #a273483b,
+    0 2px 6px #642c161a;
   transition:
     background 0.3s,
     color 0.3s;
@@ -173,8 +177,8 @@
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 1px;
-  background: var(--wine);
+  height: 2px;
+  background: linear-gradient(90deg, #b9905d, var(--wine) 22%, #a77157 68%, transparent);
   transform-origin: 0 0;
   scale: 0 1;
   transition: scale 0.65s var(--ease);
@@ -183,13 +187,31 @@
   scale: 1 1;
 }
 .credit-list {
-  border-top: 1px solid var(--line);
   animation: enter 0.66s var(--ease) both;
 }
 .project-item {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--line);
+  background: var(--paper-crease);
+  position: relative;
+  isolation: isolate;
+}
+.project-item::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0 0;
+  z-index: -1;
+  background: linear-gradient(115deg, transparent, #e9cda14a 14%, #ffe6be47 62%, transparent);
+  opacity: 0;
+  scale: 0.83 1;
+  transform-origin: left;
+  transition:
+    opacity 0.32s,
+    scale 0.46s var(--ease);
+}
+.project-item:focus-within::before {
+  opacity: 1;
+  scale: 1;
 }
 .project-row {
   min-width: 0;
@@ -332,6 +354,10 @@
   color: var(--wine);
 }
 @media (hover: hover) {
+  .project-item:hover::before {
+    opacity: 1;
+    scale: 1;
+  }
   .project-row:hover {
     padding-left: 14px;
     color: var(--wine);
@@ -363,13 +389,17 @@
 }
 .switcher button[aria-pressed='true'] {
   color: var(--wine);
-  border-color: currentColor;
+  background: var(--underline) center bottom / 100% 2px no-repeat;
   font-weight: 670;
 }
 .directory-search {
   margin: 17px 0 0;
   gap: 12px;
-  background: #f0eae2;
+  background: linear-gradient(#ede6dc, #f7f0e7);
+  box-shadow:
+    inset 0 2px 5px #511e0b12,
+    0 1px 0 white;
+  border-radius: 8px;
   padding: 10px 18px;
   color: var(--wine);
   font-size: 13px;
@@ -456,7 +486,7 @@
   margin-top: 8px;
 }
 .project-detail .case-intro {
-  border-top: 1px solid var(--line);
+  background: var(--paper-crease);
   margin: 24px 0 15px;
   padding-top: 21px;
   color: var(--wine);
@@ -475,13 +505,18 @@
 }
 .case-actions .action {
   color: var(--ivory);
-  background: var(--wine);
+  background: linear-gradient(123deg, #fff0c41a, transparent 53%, #2c00144f), var(--wine);
+  box-shadow:
+    inset 0 1px 1px #ffdfb47a,
+    inset 0 -1px 2px #28010d5c,
+    0 3px 7px #5c0b121a;
+  border-radius: 4px;
   min-height: 44px;
   padding: 0 16px;
   gap: 8px;
 }
 .case-actions .action:hover {
-  background: #30020c;
+  background-color: #30020c;
 }
 .case-actions .underlink {
   font-size: 13px;

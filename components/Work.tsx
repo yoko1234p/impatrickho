@@ -260,7 +260,7 @@ export function Work({
               disabled={failed}
               aria-label={zh ? '示範進度' : 'Demo timeline'}
               aria-valuetext={number(Math.floor(elapsed)) + (zh ? ' 秒' : ' seconds')}
-              style={{ backgroundSize: (100 * elapsed) / duration + '% 2px, 100% 1px' }}
+              style={{ backgroundSize: (100 * elapsed) / duration + '% 2px, 100% 3px' }}
               onChange={(e) => seek(e.target.valueAsNumber)}
             />
             <span>0:{number(duration)}</span>

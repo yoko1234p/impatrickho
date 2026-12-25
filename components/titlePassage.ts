@@ -9,11 +9,44 @@ const restTolerance = 2
 const touchMomentumWindow = 700
 const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01
 
-export function titlePassage(
-  title: { start: number; readable: number; down: number; up: number; end: number },
-  position: { current: number | null },
-  handoff: WheelHandoff,
-) {
+type TitleEdges = { start: number; readable: number; down: number; up: number; end: number }
+export const revealAt = 0.14
+// Finish fading just before the centre of the glass separates.
+export const titleFade = 0.095
+
+function opening(title: TitleEdges, from: number) {
+  // Give the title its own reading time even when touch inertia has
+  // already carried it near the seam. Never rewind an open curtain.
+  const part = (from - title.up) / (title.end - title.up)
+  const arrive = 300 * Math.max(0, (title.down - from) / (title.down - title.readable))
+  const visible = Math.min(1, Math.max(0, 1 - (part - revealAt) / titleFade))
+  const read = 1300 * visible
+  const reveal = 2080 * Math.min(1, (1 - part) / (1 - revealAt))
+  return (elapsed: number) => {
+    if (elapsed < arrive) {
+      const t = elapsed / arrive
+      return from + (title.down - from) * t * (2 - t)
+    }
+    const seam = part < revealAt ? title.up + (title.end - title.up) * revealAt : from
+    if (elapsed < arrive + read) {
+      const start = Math.max(from, title.down)
+      const t = (elapsed - arrive) / read
+      return start + (seam - start) * t * (1.55 - 0.55 * t)
+    }
+    const t = Math.min(1, (elapsed - arrive - read) / reveal)
+    return seam + (title.end - seam) * t * t * (3 - 2 * t)
+  }
+}
+
+function returning(from: number) {
+  const duration = 1180 * Math.min(1, from / (innerHeight * 0.88))
+  return (elapsed: number) => {
+    const t = Math.min(1, elapsed / duration)
+    return from - from * t * (1 + t * (1 - t))
+  }
+}
+
+export function titlePassage(title: TitleEdges, position: { current: number | null }, handoff: WheelHandoff) {
   const root = document.documentElement
   const events = new AbortController()
   const { signal } = events
@@ -162,8 +195,7 @@ export function titlePassage(
     // Mobile browser chrome can change the target mid-reveal. Keep the
     // same clock and interpolate towards the measured chapter position.
     const target = () => (direction > 0 ? title.end : 0)
-    const duration =
-      (direction > 0 ? 1450 : 1180) * Math.min(1, Math.abs(target() - from) / (innerHeight * 0.88))
+    const positionAt = toward > 0 ? opening(title, from) : returning(from)
     let elapsed = 0
     pinned = actual
     position.current = from
@@ -206,9 +238,8 @@ export function titlePassage(
       // Bound the visual step when the browser is compiling a shader.
       elapsed += Math.max(0, Math.min(42, now - previous))
       previous = now
-      const t = Math.min(1, elapsed / duration)
       const to = target()
-      const y = from + (to - from) * t * (1 + t * (1 - t))
+      const y = positionAt(elapsed)
       if (Math.abs(to - y) > 0.5) {
         position.current = y
         paint()
@@ -306,12 +337,18 @@ export function titlePassage(
       return event.preventDefault()
     }
     heldKey = ''
-    // A native page scroll can keep moving the compositor even after
-    // overflow is locked. End that key's travel at the title itself.
+    // Stop the browser's smooth scroll at the first readable frame.
+    // Firefox can deliver its first movement after our rest delay, so
+    // once text is visible the playhead must own the remaining fade.
     const up = key.endsWith('Up') || (key === ' ' && event.shiftKey)
     const distance = key.startsWith('Arrow') ? 40 : innerHeight * 0.875
-    const stop = up ? Math.floor(title.up) : Math.ceil(title.down)
-    const remaining = (stop - scrollY) * (up ? -1 : 1)
+    const y = scrollY
+    const stop = up ? Math.floor(title.up) : Math.ceil(title.readable)
+    if (!up && y >= title.readable && y < title.down && !zoomed()) {
+      event.preventDefault()
+      return start(y, 1, () => handoff.paint?.())
+    }
+    const remaining = (stop - y) * (up ? -1 : 1)
     if (remaining > 0 && remaining <= distance && !zoomed()) {
       event.preventDefault()
       window.scrollTo({ top: stop, behavior: 'smooth' })

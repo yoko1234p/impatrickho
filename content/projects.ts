@@ -72,8 +72,8 @@ export const films: FilmProject[] = [
     device: 'mac',
     collection: 'company',
     overview: copy(
-      'Check a figure’s details and store pickup instructions, then add it to the bag without leaving the release list.',
-      '喺發售清單放大睇公仔，睇埋門市取貨安排，揀好就即場加入購物袋。',
+      'I built Quick view in Shopify Liquid so shoppers can check pickup and add a figure without leaving the list.',
+      '我用 Shopify Liquid 做快速預覽，顧客喺發售清單就可以睇門市取貨安排，再將公仔加入購物袋。',
     ),
     detail: copy(
       'I shared Liquid templates between the design preview and the Shopify theme. The team could check the catalogue, pickup details and running subtotal together before launch. I made the rabbit figure for this demo.',

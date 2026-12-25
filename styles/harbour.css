@@ -45,7 +45,9 @@ html[data-passage] {
   width: 100%;
   text-align: center;
   translate: 0 calc(-50% + 9svh * var(--approach) * (0.2 + 0.8 * var(--approach)) - 9svh * var(--flight));
-  opacity: calc(var(--inscription) * clamp(0, 1 - var(--part) * 4.2, 1));
+  opacity: calc(
+    var(--inscription) * clamp(0, 1 - (var(--part) - var(--read-through)) / var(--title-fade), 1)
+  );
   scale: calc(1 + var(--flight) * 0.19);
   display: grid;
   justify-items: center;
@@ -77,12 +79,40 @@ html[data-passage] {
   margin: 2.1svh 0.12em 1.45svh 0;
   white-space: nowrap;
 }
+.harbour-inscription strong {
+  font-weight: inherit;
+  --foil: #fff5e3;
+  --light: #edc58a;
+}
 .harbour-inscription em {
   display: inline-block;
+  --foil: #f2c990;
+  --light: #fffcef;
   font: 400 1.1em/1 var(--script);
   letter-spacing: -0.038em;
   color: #f2c990;
   clip-path: inset(-25% calc(100% - var(--inscription) * 130%) -30% -22%);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    [data-passage='opening'] .harbour-inscription :is(strong, em) {
+      /* Leave room for the script's overhanging capitals and ascenders. */
+      padding: 0.16em 0.21em;
+      margin: -0.16em -0.21em;
+      color: transparent;
+      background: linear-gradient(108deg, var(--foil) 36%, var(--light) 48%, #fffdf6 51%, var(--foil) 64%)
+        100% 50% / 285% 100% text;
+      animation: theatre-foil 1.02s 0.04s both;
+    }
+    [data-passage='opening'] .harbour-inscription em {
+      animation-delay: 0.51s;
+    }
+  }
+}
+@keyframes theatre-foil {
+  to {
+    background-position-x: 0;
+  }
 }
 .harbour-inscription span:last-child {
   font: 470 clamp(14px, 1.24vw, 25px) / 1.65 var(--serif);

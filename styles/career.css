@@ -119,8 +119,11 @@
   content: '';
   height: 1px;
   width: min(2.2vw, 41px);
-  background: currentColor;
-  opacity: 0.56;
+  background: linear-gradient(90deg, transparent, currentColor);
+  opacity: 0.8;
+}
+.career-heading .act:after {
+  scale: -1 1;
 }
 .career-heading .signet {
   display: block;
@@ -158,7 +161,6 @@
 .career-heading .underlink {
   color: var(--ivory);
   font-size: 14px;
-  border-color: #f6c889ba;
 }
 .career-heading .underlink:hover {
   color: var(--gold);
@@ -205,13 +207,14 @@
 }
 .career details {
   --inset: clamp(37px, 4.1vw, 74px);
-  --line: #774f322f;
   background: var(--stationery);
   padding-inline: var(--inset) clamp(25px, 3.18vw, 58px);
   position: relative;
-  border-top: 1px solid #fef4de;
-  border-bottom: 1px solid #d0bda2;
-  box-shadow: 0 2px 4px #3d140b21;
+  box-shadow:
+    inset 0 1px 1px #fffdf2,
+    inset 0 -1px 1px #94653861,
+    inset 0 -5px 9px -7px #4b22134d,
+    0 3px 6px #3d140b21;
 }
 .career details:first-child {
   border-top-right-radius: 5px;
@@ -274,7 +277,7 @@
   content: '';
   width: 23px;
   height: 1px;
-  background: #be9361;
+  background: linear-gradient(90deg, #be9361, transparent);
 }
 .career summary strong {
   grid-area: company;
@@ -315,7 +318,7 @@
   display: flex;
   flex-direction: column;
   align-self: start;
-  border-left: 1px solid var(--line);
+  background: radial-gradient(ellipse 7px 68% at 0% 50%, #70451a21, transparent);
   padding-left: clamp(16px, 1.98vw, 36px);
 }
 .job-cases h3 {
@@ -336,7 +339,7 @@
   line-height: 1.46;
   padding-block: 12px;
   min-height: 46px;
-  border-top: 1px solid var(--line);
+  background: var(--paper-crease);
   transition: color 0.25s;
 }
 .job-cases button.job-projects {
@@ -901,7 +904,7 @@
   .job-cases {
     margin-top: 25px;
     padding: 0;
-    border-left: 0;
+    background: none;
   }
   .job-cases button {
     padding-block: 10px;

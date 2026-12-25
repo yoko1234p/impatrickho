@@ -628,6 +628,70 @@ async function indexTour(page) {
   await close(page)
 }
 
+async function chatLauncher(page) {
+  await page.goto('/?lang=en#work')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  const glass = page.locator('.topbar-down ~ .assistant .glass-surface')
+  const input = glass.locator('input')
+  await glass.waitFor()
+  await page.waitForFunction(() => !document.querySelector('.assistant').getAnimations().length)
+  const before = await page.evaluate(() => scrollY)
+  // Hover the label away from the send button. Moving light should never
+  // move the hit target, focus the composer or pause the film by itself.
+  const hasPointer = await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)
+  if (hasPointer) {
+    await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
+    await input.hover()
+    await page.waitForFunction(
+      () => Number(getComputedStyle(document.querySelector('.glass-surface'), '::before').opacity) > 0.9,
+    )
+    assert.equal(await page.locator('.assistant[data-expanded=true]').count(), 0)
+    assert.ok(await page.locator('.device-stage video').evaluate((video) => !video.paused))
+    await page.mouse.down()
+    assert.equal(await page.locator('.assistant[data-expanded=true]').count(), 0, 'Moved before release')
+    await page.mouse.up()
+  } else await glass.click({ position: { x: 21, y: 27 } })
+  await page.locator('.assistant[data-expanded=true]').waitFor()
+  assert.ok(await input.evaluate((node) => document.activeElement === node))
+  // Filling the field directly would restore focus and mask a lost keystroke.
+  await page.keyboard.type('How did Patrick use Java?')
+  await page.keyboard.press('Escape')
+  await page.locator('.assistant[data-expanded=false]').waitFor()
+  await glass.locator('button[type=submit]').click()
+  await page.locator('.assistant[data-expanded=true]').waitFor()
+  assert.equal(await input.inputValue(), 'How did Patrick use Java?')
+  assert.equal(await page.locator('.conversation article').count(), 0, 'Reopening sent a draft')
+  await click(page, '.minimise')
+  assert.ok(Math.abs((await page.evaluate(() => scrollY)) - before) < 2)
+  if (hasPointer) {
+    await page.mouse.move(110, 192)
+    await page.locator('#directory').evaluate((node) => node.scrollIntoView({ behavior: 'instant' }))
+    await page.locator('.topbar .link-directory[aria-current]').waitFor()
+    const folded = () =>
+      page.waitForFunction(() => {
+        const launcher = document.querySelector('.assistant')
+        return launcher.offsetWidth < 54 && !launcher.getAnimations().length
+      })
+    await folded()
+    const icon = glass.locator('.question-icon')
+    const origin = await icon.boundingBox()
+    const x = origin.x + origin.width / 2
+    const y = origin.y + origin.height / 2
+    await page.mouse.move(x, y)
+    await page.waitForFunction(() => {
+      const label = document.querySelector('.compact-label')
+      return label.offsetWidth > 0 && Number(getComputedStyle(label).opacity) > 0.95
+    })
+    const hover = await icon.boundingBox()
+    assert.ok(Math.abs(hover.x + hover.width / 2 - x) < 4, 'The bubble left the pointer')
+    assert.ok(await input.evaluate((node, point) => node === document.elementFromPoint(...point), [x, y]))
+    assert.equal(await page.locator('.assistant[data-expanded=true]').count(), 0)
+    await page.mouse.move(110, 192)
+    await folded()
+  }
+  await noOverflow(page)
+}
+
 async function chat(page) {
   const requests = []
   await page.route('**/api/chat', (route) => route.fulfill({ json: { available: true, mode: 'portfolio' } }))
@@ -997,6 +1061,8 @@ async function transitions(page) {
   await noOverflow(page)
 }
 
+const openingTimeout = 5200
+
 async function titleControl(page) {
   await page.goto('/?lang=zh', { waitUntil: 'networkidle' })
   await page.locator('#entry').waitFor({ state: 'hidden' })
@@ -1012,7 +1078,9 @@ async function titleControl(page) {
       if (root.dataset.passage === 'returning')
         window.titleStarts.push(scrollY - (view.parentElement.offsetHeight - view.offsetHeight))
     }).observe(root, { attributeFilter: ['data-passage'] })
-    scrollTo({ top: innerHeight * 0.92, behavior: 'instant' })
+    // Start below the readable threshold so the wheel, not the idle
+    // timer on a slower compositor, initiates this part of the test.
+    scrollTo({ top: innerHeight * 0.87, behavior: 'instant' })
     return end
   })
   await page.locator('.harbour-passage').waitFor()
@@ -1020,12 +1088,13 @@ async function titleControl(page) {
   await page.mouse.wheel(0, 1800)
   await page.locator('html[data-passage="opening"]').waitFor({ timeout: 1200 })
   // A live trackpad can keep sending input through the entire reveal.
-  const crossing = await page.evaluate(async () => {
+  const crossing = await page.evaluate(async (timeout) => {
     const seen = []
     let samples = 0
     const root = document.documentElement
     const work = document.querySelector('.showroom')
     const title = document.querySelector('.harbour-inscription')
+    const view = document.querySelector('.hero-viewport')
     const start = performance.now()
     const original = window.scrollTo
     let writes = 0
@@ -1033,7 +1102,19 @@ async function titleControl(page) {
       writes++
       original(...args)
     }
-    while (root.dataset.passage && performance.now() - start < 2600) {
+    let brightSince
+    let readable = 0,
+      parting = 0,
+      clear = 0
+    while (root.dataset.passage && performance.now() - start < timeout) {
+      const now = performance.now() - start
+      if (Number(getComputedStyle(title).opacity) >= 0.95) {
+        brightSince ??= now
+        readable = now - brightSince
+      } else brightSince = undefined
+      const opening = Number(view.style.getPropertyValue('--part'))
+      if (!parting && opening >= 0.24) parting = now
+      if (!clear && opening >= 0.89) clear = now
       const box = title.getBoundingClientRect()
       seen.push([scrollY, work.getBoundingClientRect().top, performance.now() - start, box.top, box.width])
       const event = new WheelEvent('wheel', {
@@ -1061,6 +1142,8 @@ async function titleControl(page) {
     tick(-1, 1)
     return {
       frames: seen.length,
+      readable,
+      separation: clear - parting,
       writes,
       firstMotion: seen.find(
         ([, , , top, width]) => Math.abs(top - seen[0][3]) + Math.abs(width - seen[0][4]) > 1,
@@ -1072,8 +1155,10 @@ async function titleControl(page) {
       locked: !!root.dataset.passage,
       y: landing,
     }
-  })
+  }, openingTimeout)
   assert.ok(crossing.frames > 4 && !crossing.backtrack && !crossing.locked)
+  assert.ok(crossing.readable >= 1100, 'The title faded in ' + crossing.readable + 'ms')
+  assert.ok(crossing.separation >= 1000, 'The glass parted in ' + crossing.separation + 'ms')
   assert.ok(crossing.firstMotion < 165, 'The title froze for ' + crossing.firstMotion + 'ms')
   assert.ok(
     crossing.span < 2 && crossing.writes === 1,
@@ -1109,8 +1194,8 @@ async function titleControl(page) {
   const starts = await page.evaluate(() => window.titleStarts)
   assert.equal(starts.length, 2, 'An input burst replayed the transition')
   assert.ok(starts[0] < 0.002 && Math.abs(starts[1]) < 2, 'Wheel overshot the title')
-  // Page keys have their own compositor animation. It must also end at the title.
-  await page.evaluate(() => scrollTo({ top: innerHeight * 0.92, behavior: 'instant' }))
+  // Page Down on a partially readable title must not start a second scroll.
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.93, behavior: 'instant' }))
   await page.keyboard.press('PageDown')
   await page.waitForFunction(
     (end) => !document.documentElement.dataset.passage && Math.abs(scrollY - end) < 2,
@@ -1125,7 +1210,7 @@ async function titleControl(page) {
 async function coastToTitle(page) {
   await page.goto('/?lang=zh')
   await page.locator('#entry').waitFor({ state: 'hidden' })
-  const playback = await page.evaluate(async () => {
+  const playback = await page.evaluate(async (timeout) => {
     const view = document.querySelector('.hero-viewport')
     const root = document.documentElement
     const height = view.offsetHeight
@@ -1153,14 +1238,29 @@ async function coastToTitle(page) {
     const early = stages.length
     const rest = Number(view.style.getPropertyValue('--travel'))
     let rewound = false
-    while (!view.hasAttribute('data-past') && performance.now() - began < 3950) {
+    let brightSince
+    let readable = 0
+    const title = document.querySelector('.harbour-inscription')
+    const settled = performance.now()
+    while (!view.hasAttribute('data-past') && performance.now() - settled < timeout) {
       await next()
+      if (root.dataset.passage && Number(getComputedStyle(title).opacity) >= 0.95) {
+        brightSince ??= performance.now()
+        readable = performance.now() - brightSince
+      } else brightSince = undefined
       if (Number(view.style.getPropertyValue('--travel')) < rest - 0.002) rewound = true
     }
     record.disconnect()
-    return { early, stages, rewound, top: document.querySelector('#work').getBoundingClientRect().top }
-  })
+    return {
+      early,
+      stages,
+      readable,
+      rewound,
+      top: document.querySelector('#work').getBoundingClientRect().top,
+    }
+  }, openingTimeout)
   assert.ok(Math.abs(playback.top - 60) < 2, 'Native momentum stranded the title at ' + playback.top)
+  assert.ok(playback.readable >= 1100, 'Momentum consumed the reading time')
   assert.equal(playback.early, 0, 'The opening competed with native momentum')
   assert.equal(playback.rewound, false, 'The title moved backwards at handoff')
   assert.deepEqual(playback.stages, ['opening', 'released'])
@@ -1188,7 +1288,7 @@ async function settledTitle(page) {
     )
     await touch('touchEnd')
     await page.locator('html[data-passage="opening"]').waitFor({ timeout: 950 })
-    await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+    await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: openingTimeout })
     assert.ok(
       Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2,
       'A short swipe needed another gesture',
@@ -1207,7 +1307,7 @@ async function settledTitle(page) {
     await page.waitForTimeout(220)
     assert.equal(await page.locator('html[data-passage]').count(), 0, 'The braking finger lost control')
     await touch('touchEnd')
-    await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+    await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: openingTimeout })
     assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2, 'The glass stayed half open')
   } finally {
     await session.detach()
@@ -1222,7 +1322,7 @@ async function resizeTitle(page) {
   await page.locator('.hero-viewport').evaluate((node) => {
     node.style.height = node.offsetHeight - 42 + 'px'
   })
-  await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+  await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: openingTimeout })
   assert.ok(
     Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2,
     'The viewport resize stranded the title',
@@ -1428,7 +1528,7 @@ async function lostLanding(page) {
       window.scrollTo = move
     }
   })
-  await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: 3200 })
+  await page.locator('.hero-viewport[data-past]').waitFor({ state: 'attached', timeout: openingTimeout })
   assert.ok(Math.abs((await page.locator('#work').boundingBox()).y - 60) < 2)
 }
 
@@ -1461,7 +1561,7 @@ async function delayedScroll(page) {
     }
   })
   await page.waitForSelector('html[data-replayed]', { state: 'attached' })
-  await page.waitForSelector('.hero-viewport[data-past]', { state: 'attached', timeout: 4000 })
+  await page.waitForSelector('.hero-viewport[data-past]', { state: 'attached', timeout: openingTimeout })
   await page.waitForFunction(() => document.querySelector('.device-stage video')?.currentTime > 0)
   const replayed = await page.evaluate(() => window.replayedStage)
   assert.ok(Math.abs(replayed - 60) < 2, 'The stage jumped to ' + replayed + 'px on a delayed scroll')
@@ -1887,6 +1987,7 @@ try {
   await scenario('studio playback and retry', mobile, true, studioVisit)
   await scenario('reading the career book', desktop, true, ledger)
   await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)
+  await scenario('Ask Patrick hover, focus and draft recovery', desktop, true, chatLauncher)
   await scenario('bounded chat and project jump', mobile, true, chat)
   await scenario('provider notice, replies and cancellation', mobile, true, providerChat)
   await scenario('landscape player and bilingual captions', { width: 667, height: 375 }, true, shortScreen)

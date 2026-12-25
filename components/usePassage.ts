@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWheelScroll } from './preferences'
-import { titlePassage } from './titlePassage'
+import { revealAt, titleFade, titlePassage } from './titlePassage'
 
 type Scene = 'opening' | 'crossing' | 'glass' | 'past'
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
@@ -42,6 +42,8 @@ export function usePassage(motion: boolean, paused: boolean) {
     const work = document.getElementById('work')!
     const portrait = view.querySelector<HTMLElement>('.portrait')!
     view.style.setProperty('--covered-at', String(coveredAt))
+    view.style.setProperty('--read-through', String(revealAt))
+    view.style.setProperty('--title-fade', String(titleFade))
     const edges = title.current
     let length = 1,
       raf = 0
@@ -92,7 +94,7 @@ export function usePassage(motion: boolean, paused: boolean) {
       view.style.setProperty('--travel', String(clamp((y - edges.down) / (edges.end - edges.down))))
       // The glass mask fully clears the viewport once its gap reaches 50%.
       progress.current = open >= 0.9 ? null : p
-      const parting = open >= 0.14
+      const parting = open >= revealAt
       view.toggleAttribute('data-parting', parting)
       work.toggleAttribute('data-obscured', next === 'glass' && !parting)
       if (next === 'glass') {
@@ -128,7 +130,7 @@ export function usePassage(motion: boolean, paused: boolean) {
       update()
     }
     // Read the new position in the same frame as a wheel or finger movement.
-    wheel.paint = () => draw('control')
+    wheel.paint = () => draw(auto.current?.moving ? 'glide' : 'control')
     const observer = new ResizeObserver(measure)
     observer.observe(hero)
     observer.observe(view)
@@ -140,7 +142,15 @@ export function usePassage(motion: boolean, paused: boolean) {
       window.removeEventListener('scroll', update)
       cancelAnimationFrame(raf)
       portrait.removeAttribute('inert')
-      for (const prop of ['--covered-at', '--crossing', '--departure', '--part', '--travel'])
+      for (const prop of [
+        '--covered-at',
+        '--read-through',
+        '--title-fade',
+        '--crossing',
+        '--departure',
+        '--part',
+        '--travel',
+      ])
         view.style.removeProperty(prop)
       for (const attr of ['data-covered', 'data-departed', 'data-past', 'data-parting'])
         view.removeAttribute(attr)

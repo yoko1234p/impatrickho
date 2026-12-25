@@ -383,7 +383,21 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
 
   return (
     <aside ref={root} className="assistant" data-expanded={open} aria-label={label} hidden={hidden}>
-      <div className="glass-surface">
+      <div
+        className="glass-surface"
+        onPointerMove={(event) => {
+          if (!motion || open || event.pointerType === 'touch') return
+          const glass = event.currentTarget
+          const bounds = glass.getBoundingClientRect()
+          glass.style.setProperty('--glint-x', Math.round(event.clientX - bounds.left) + 'px')
+          glass.style.setProperty('--glint-y', Math.round(event.clientY - bounds.top) + 'px')
+        }}
+        onClick={(event) => {
+          // The lens and its rim extend beyond the text field on the cover.
+          if (!open && event.target instanceof Element && !event.target.closest('button'))
+            input.current?.focus({ preventScroll: true })
+        }}
+      >
         <div
           className="dialog-fold"
           aria-hidden={!open}
@@ -517,7 +531,12 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
               </Beam>
             </Suspense>
           )}
-          <MessageCircle className="question-icon" size={20} strokeWidth={1.6} aria-hidden="true" />
+          <span className="question-icon" aria-hidden="true">
+            <MessageCircle size="100%" strokeWidth={1.6} />
+            <i />
+            <i />
+            <i />
+          </span>
           <input
             ref={input}
             type="text"
@@ -550,7 +569,11 @@ export function Assistant({ language, motion, open, hidden, onChange, select }: 
                 lastFocus.current = e.relatedTarget
               onChange(true)
             }}
-            onClick={() => onChange(true)}
+            onMouseDown={(event) => {
+              // Wait for the click before moving the field out from under
+              // the pointer. WebKit can otherwise blur it on release.
+              if (!open && event.button === 0) event.preventDefault()
+            }}
           />
           <span className="compact-label" aria-hidden="true">
             {label}

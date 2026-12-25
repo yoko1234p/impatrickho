@@ -201,9 +201,12 @@
   pointer-events: none;
 }
 .face-hint:after {
-  height: 1px;
+  height: 11px;
+  translate: 0 -50%;
   width: min(8svh, 5.7vw);
-  background: linear-gradient(to right, #efddb366, #efddb3);
+  background:
+    linear-gradient(90deg, transparent, #efddb3c9) center / 100% 1px no-repeat,
+    radial-gradient(ellipse 85% 52% at 100% 50%, #ffda8f3d, transparent);
 }
 .face-hint:before {
   margin-left: min(8svh, 5.7vw);

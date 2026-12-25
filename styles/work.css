@@ -137,22 +137,31 @@
 }
 .work-steps button {
   pointer-events: auto;
-  border: 1px solid #ffefd362;
+  border: 0;
   width: 58px;
   height: 58px;
-  background: linear-gradient(146deg, #ffebca15, #26010030 53%);
-  box-shadow:
-    inset 0 1px 1px #fff0d324,
-    0 5px 22px #1503093d;
+  background: var(--lens), #22040a40;
+  box-shadow: var(--lens-depth);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+  transition:
+    scale 0.35s var(--ease),
+    box-shadow 0.35s,
+    background-color 0.35s;
 }
 .work-steps svg {
   transition: translate 0.5s var(--ease);
 }
-.work-steps button:hover {
-  background: #650d1f;
+.work-steps button:is(:hover, :focus-visible) {
+  background: var(--lens), #650d1f94;
+  box-shadow:
+    var(--lens-depth),
+    0 0 24px #ffca8b45;
   color: var(--ivory);
-  border-color: var(--gold);
+  scale: 1.06;
+}
+.work-steps button:active {
+  scale: 0.95;
 }
 .work-steps button:first-child:hover svg {
   translate: -4px;
@@ -312,13 +321,16 @@
   bottom: 10%;
   width: min(610px, 55vw);
   z-index: 3;
-  background: linear-gradient(167deg, #39151cbe 0%, #1b080ecc 51%, #2c0b11d9);
+  background:
+    radial-gradient(ellipse 43% 67% at 32% -20%, #fff3d93b, transparent),
+    linear-gradient(167deg, #511f25be, #1b080ecc 51%, #350f18cb);
   box-shadow:
-    inset 0 1px 0 #ffdfa946,
-    inset 0 -1px 0 #e9b58a24,
+    inset 0 1px 1px #ffdfa969,
+    inset 0 -1px 2px #e9b58a36,
     0 6px 22px #1003084a;
   padding: 0 7px;
   border-radius: 36px;
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   gap: 8px;
   font-size: 12px;
@@ -330,8 +342,15 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
+  border-radius: 50%;
+  transition: background-color 0.24s;
+}
+.track button:is(:hover, :focus-visible) {
+  background-color: #fff4de1a;
 }
 .track input {
+  --thumb: radial-gradient(circle at 37% 30%, #fffcef 7%, #ffda9d 49%, #a1643f);
+  --halo: 0 1px 2px #080406a3, 0 0 9px #f7bf7770;
   margin-inline: 6px;
   border: 0;
   cursor: pointer;
@@ -340,22 +359,24 @@
   height: 34px;
   appearance: none;
   background:
-    linear-gradient(var(--gold), var(--gold)) left center no-repeat,
-    linear-gradient(#d8b9a1a6, #b1a49c) left center no-repeat;
+    linear-gradient(90deg, #ca8950, #feeaca 96%, #fffaf1) left center no-repeat,
+    linear-gradient(#060103bd, #e3c5ac7a 60%, #ebc6a577) left center no-repeat;
 }
 .track input::-webkit-slider-thumb {
   appearance: none;
   height: 10px;
   width: 10px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--thumb);
+  box-shadow: var(--halo);
 }
 .track input::-moz-range-thumb {
   height: 10px;
   width: 10px;
   border-radius: 50%;
   border: 0;
-  background: var(--gold);
+  background: var(--thumb);
+  box-shadow: var(--halo);
 }
 
 .gallery-foot {
@@ -399,6 +420,7 @@
   transition: scale 0.24s linear;
 }
 .chapters button:before {
+  background: var(--underline);
   opacity: 0.35;
   transition: scale 0.32s var(--ease);
 }
@@ -422,11 +444,25 @@
 .product-story .demo-notice {
   display: none;
 }
+/* On shallow screens the assistant docks beside the chapter list. Keep
+   the demo attribution with the description wherever space runs out. */
+@media (max-width: 840px), (max-height: 808px) {
+  .gallery-foot .demo-notice {
+    display: none;
+  }
+  .product-story .demo-notice {
+    position: static;
+    display: block;
+    margin: 0 0 7px;
+  }
+}
 .exhibit-caption {
   padding: 23px clamp(24px, 8vw, 180px) 27px;
   gap: 36px;
   min-height: 112px;
-  background: linear-gradient(180deg, #200307, #300307);
+  background:
+    radial-gradient(ellipse 70% 65% at 50% 100%, #9c3c2b1f, transparent),
+    linear-gradient(180deg, #200307, #300307);
 }
 .product-story {
   max-width: 610px;
@@ -444,15 +480,24 @@
 }
 .work-actions .underlink {
   min-height: 42px;
-  border-color: #f6dbb599;
 }
 .try-demo.action {
   min-height: 47px;
   gap: 13px;
   background-color: #f9eacf;
+  background-image: linear-gradient(118deg, #ffe2b68a, #fffdf4a6 42%, #ffdaa36b 71%, #f2ba7547);
+  box-shadow:
+    inset 0 1px 1px #fffdf6,
+    inset 0 -2px 3px #a763233d,
+    0 4px 13px #15020354;
+  border-radius: 4px;
 }
-.try-demo:hover {
-  background-color: #f6d5af;
+.try-demo.action:is(:hover, :focus-visible) {
+  background-color: #f6c88e;
+  transform: translateY(-2px);
+}
+.try-demo.action:active {
+  transform: translateY(1px);
 }
 .try-demo:hover svg {
   transform: translate(2px, -2px);
@@ -657,13 +702,7 @@
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
-  .gallery-foot .demo-notice {
-    display: none;
-  }
   .product-story .demo-notice {
-    position: static;
-    display: block;
-    margin: 0 0 7px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
@@ -979,14 +1018,8 @@
     right: auto;
     translate: -50% 0;
   }
-  .gallery-foot .demo-notice,
   .showroom .prologue > span:last-child {
     display: none;
-  }
-  .product-story .demo-notice {
-    display: block;
-    position: static;
-    margin-bottom: 8px;
   }
 }
 /* Landscape phones have space beside the model for the whole chapter menu. */
@@ -1059,14 +1092,8 @@
     width: min(16svh, 72px);
   }
   .showroom .prologue > span:last-child,
-  .gallery-foot .demo-notice,
   .rotate-guide {
     display: none;
-  }
-  .product-story .demo-notice {
-    display: block;
-    position: static;
-    margin-bottom: 8px;
   }
   .gallery-foot {
     bottom: 3%;

@@ -85,7 +85,7 @@ export function Navigation({
   const stops = [
     ['intro', zh ? '開場' : 'Introduction'],
     ['work', zh ? '精選作品' : 'Selected work'],
-    ['languages', zh ? '程式語言' : 'Languages'],
+    ['languages', zh ? '開發技術' : 'Tech stack'],
     ['directory', zh ? '作品目錄' : 'Project index'],
     ['about', zh ? '關於我' : 'About'],
     ['experience', zh ? '工作經驗' : 'Experience'],

@@ -74,7 +74,9 @@
     z-index: 6;
     background: linear-gradient(109deg, #210c12, #130c13 75%, #230e15);
     color: var(--ivory);
-    border-bottom: 1px solid #f8ce933b;
+    box-shadow:
+      inset 0 -1px 2px #f8ce932b,
+      0 5px 20px #3520121c;
   }
   .resume nav .cv-width,
   .resume nav a,
@@ -137,7 +139,9 @@
       linear-gradient(102deg, #36040ff5, #4d0616d9 39%, #1309129e 77%, #09071673),
       url('/media/harbour.webp') center 86% / cover;
     color: var(--ivory);
-    border-bottom: 3px double #c0a57e;
+    box-shadow:
+      inset 0 -2px 2px #f1c8877d,
+      0 6px 13px #631f0d1f;
   }
   .cv-identity {
     padding: clamp(65px, 7vw, 100px) 0 clamp(59px, 6.5vw, 94px);
@@ -300,9 +304,11 @@
   }
   .resume h2:after {
     content: '';
-    height: 1px;
+    height: 4px;
     flex: 1;
-    background: linear-gradient(90deg, #bc995d98, #bc995d33);
+    background:
+      linear-gradient(90deg, #bc995daf, transparent) center / 100% 1px no-repeat,
+      radial-gradient(ellipse 70% 2px at 18% 83%, white, transparent);
   }
   .position {
     display: grid;
@@ -318,7 +324,7 @@
     padding-bottom: 0;
   }
   .position + .position {
-    border-top: 1px solid var(--line);
+    background: var(--paper-crease);
   }
   .position-info {
     padding: 0 10px 0 33px;
@@ -329,7 +335,8 @@
     top: 0;
     bottom: 0;
     left: 9px;
-    border-left: 1px solid #b0936375;
+    width: 3px;
+    background: linear-gradient(90deg, #bd9a6a33, #b0936375 38%, #fffeec 80%);
   }
   .cv-date {
     font-size: 0.92em;
@@ -348,10 +355,11 @@
     width: 9px;
     height: 9px;
     rotate: 45deg;
-    background: #7b1023;
+    background: linear-gradient(150deg, #bb5560, #7b1023 47%, #4b0812);
     box-shadow:
-      0 0 0 3px #f9f3e8,
-      0 0 0 4px #a27846;
+      0 0 0 2px #f9f3e8,
+      0 0 0 3px #bd8a46,
+      2px 2px 6px #5b200b57;
   }
   .position h3 {
     margin: 0.45em 0 0.34em;
@@ -394,11 +402,12 @@
   .cv-work a {
     font-weight: 620;
     font-size: 0.875em;
-    border-bottom: 1px solid #96334055;
+    background: var(--underline) center bottom / 76% 1px no-repeat;
+    transition: background-size 0.32s var(--ease);
     line-height: 2.4;
   }
   .cv-work a:hover {
-    border-color: currentColor;
+    background-size: 100% 1px;
   }
   .cv-education {
     display: grid;
@@ -406,7 +415,7 @@
     gap: 30px;
   }
   .cv-education section {
-    border-left: 1px solid var(--spine);
+    background: linear-gradient(transparent, var(--spine) 22% 64%, transparent) left / 2px 100% no-repeat;
     padding-left: 26px;
   }
   .cv-education h3 {
@@ -516,7 +525,7 @@
     gap: 18px;
   }
   .cv-skills dl > div + div {
-    border-top: 1px solid var(--line);
+    background: var(--paper-crease);
   }
   .cv-skills dd {
     color: #5e504a;

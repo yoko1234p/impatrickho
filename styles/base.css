@@ -32,6 +32,22 @@
   --stationery: linear-gradient(109deg, #f6ead8ee, #fffbf3f2 52%, #faefdfeb), var(--grain), #f6e4cf;
   --line: rgb(58 41 30 / 0.21);
   --pale-line: rgb(255 247 235 / 0.33);
+  /* A shallow impression in paper and the corresponding highlight on lacquer. */
+  --paper-crease:
+    radial-gradient(ellipse 60% 1.35px at 45% 0.5px, #66331052, transparent) top / 100% 1px no-repeat,
+    radial-gradient(ellipse 58% 1.4px at 45% 1.6px, #fffeef, transparent) top / 100% 3px no-repeat,
+    radial-gradient(ellipse 58% 7px at 45% 0%, #6c350807, transparent) top / 100% 8px no-repeat;
+  --gilt:
+    linear-gradient(90deg, transparent, #eeb07542 18%, #ffedd799 49%, #f4ae7542 78%, transparent) center /
+      100% 1px no-repeat,
+    radial-gradient(ellipse 49% 100%, #f7b07824, transparent) center / 100% 100% no-repeat;
+  --lens:
+    radial-gradient(ellipse 74% 53% at 36% 0%, #fff1d841, transparent),
+    radial-gradient(ellipse 100% 78% at 68% 113%, #ffbe8330, transparent),
+    linear-gradient(140deg, #ffdab71c, #40101b32 58%, #f7c2720f);
+  --lens-depth:
+    inset 0 1px 1.5px #fff3d68c, inset 0 -1px 2px #edb57b4d, inset 0 0 0 1px #ecd0a62b, 0 4px 12px #1701083b;
+  --underline: linear-gradient(90deg, transparent, currentColor 29% 67%, transparent);
   --serif: Cormorant, 'Baskerville', Georgia, 'Songti TC', 'Noto Serif CJK TC', serif;
   --sans: Manrope, -apple-system, BlinkMacSystemFont, 'PingFang HK', 'Microsoft JhengHei', Arial, sans-serif;
   --side: clamp(32px, 5.2vw, 112px);
@@ -204,17 +220,17 @@ svg {
   font-size: 14px;
   font-weight: 580;
   min-height: 39px;
-  border-bottom: 1px solid currentColor;
+  background: var(--underline) bottom / 100% 1px no-repeat;
   transition:
     color 0.3s,
-    border-color 0.3s;
+    background-size 0.42s var(--ease);
 }
 @media (hover: hover) {
   .action:hover {
-    background: var(--gold);
+    background-color: var(--gold);
   }
   .underlink:hover {
-    border-color: transparent;
+    background-size: 44% 1px;
   }
   .action:hover svg {
     transform: translateY(3px);

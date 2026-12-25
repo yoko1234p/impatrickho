@@ -100,7 +100,9 @@
 .education {
   margin-top: clamp(28px, 2.8vw, 58px);
   padding-top: clamp(24px, 2.1vw, 36px);
-  border-top: 1px solid #efca9363;
+  background:
+    linear-gradient(90deg, #efca9399, #be774052 47%, transparent) top / 100% 1px no-repeat,
+    radial-gradient(ellipse 61% 11px at 25% 0%, #ec9f5015, transparent);
   font-size: 15px;
 }
 .education h3 {
@@ -299,8 +301,8 @@
   content: '';
   width: 35px;
   height: 1px;
-  background: currentColor;
-  opacity: 0.52;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: 0.75;
 }
 .invitation .section-heading {
   font-size: clamp(40px, 11.5cqw, 86px);
@@ -324,9 +326,9 @@
   letter-spacing: -0.022em;
   font-weight: 560;
   gap: 0.53em;
-  border-bottom: 1px solid #6c303538;
+  background: var(--underline) center bottom / 72% 1px no-repeat;
   padding-bottom: 0.13em;
-  transition: border-color 0.3s;
+  transition: background-size 0.45s var(--ease);
 }
 .email svg {
   width: 1.05em;
@@ -334,7 +336,7 @@
   transition: transform 0.32s;
 }
 .email:hover {
-  border-color: currentColor;
+  background-size: 100% 1px;
 }
 .email:hover svg {
   transform: translate(3px, -3px);
@@ -492,8 +494,9 @@
 }
 .copy-address {
   min-width: 220px;
-  border: 1px solid var(--pale-line);
-  background: transparent;
+  background: var(--lens);
+  box-shadow: var(--lens-depth);
+  border-radius: 4px;
   color: inherit;
   padding: 6px;
 }
@@ -502,7 +505,13 @@
   gap: 13px;
   padding: 14px max(0px, 85px - var(--side)) 14px 0;
   color: #f6eadd;
-  border-top: 1px solid var(--pale-line);
+  background: var(--gilt);
+  background-size:
+    100% 1px,
+    100% 10px;
+  background-position:
+    center 4px,
+    center top;
   font-size: 13px;
 }
 .visiting-card {
@@ -837,7 +846,7 @@
   text-align: left;
   outline-offset: -3px;
   font-size: 15px;
-  border-bottom: 1px solid var(--line);
+  background: var(--paper-crease);
 }
 .results button:hover,
 .results button:focus {

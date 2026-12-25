@@ -121,7 +121,7 @@ export function Harbour({ language, active, paused, progress }: ChapterProps) {
       <div className="harbour-inscription" aria-hidden="true">
         <span>{zh ? '第一幕' : 'Act I'}</span>
         <div lang="en">
-          Selected <em>Work</em>
+          <strong>Selected</strong> <em>Work</em>
         </div>
         <span lang="zh-HK">精選作品</span>
       </div>
