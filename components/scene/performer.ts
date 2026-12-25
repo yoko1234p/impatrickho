@@ -150,6 +150,7 @@ export async function perform(
     const glance = Math.sin(Math.PI * easeGlasses)
     actor.draw({
       ...pose,
+      sidelight: profile ? 0 : 0.16 * Math.sin(elapsed * 0.52) + 0.06 * eyeX,
       eyeX: 0.85 * eyeX + 0.24 * glance - (profile ? 0.3 : 0),
       eyeY: 0.74 * eyeY - 0.58 * glance,
       blink: Math.max(blink, 0.21 * squeeze),

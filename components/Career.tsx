@@ -146,6 +146,7 @@ export function Career({ language, motion, select, showGroup }: CareerProps) {
             if (event.animationName === 'read-ledger') finish()
           }}
         >
+          <canvas className="relief" aria-hidden="true" />
           <div className="leather">
             <div className="career-heading">
               <div className="act">{zh ? '第四幕　一路走來' : 'IV　Through the years'}</div>

@@ -29,6 +29,21 @@ npm run dev -- --host 127.0.0.1 --port 5176 --strictPort
 - Use `/?lang=zh#work/pos` for a written case study or `/#work/notchhub` for a product film. Older links to pickup, production forecasting, product publishing and social modules open the merged projects. The original `#work/donut` link still opens the planning system. Use **CC** to toggle the current language’s captions and the chapter controls to jump to a specific action. **Try demo** starts an independent example with sample data. Closing it clears the session.
 - Command-K or Control-K opens search. **Résumé** opens the printable page at `/resume` with links to each employer’s selected systems and language filters such as `/?lang=zh#skill/C%2B%2B`. The two single-page A4 PDFs link to the public portfolio through project links and a QR code. The routes `/privacy` and `/terms` retain the Nexus app policies.
 
+## Materials and lighting
+
+The résumé at `/resume` keeps the original harbour cover and portrait lighting. On the homepage, only the book, letter, envelope and two faces of the visiting card use the new paper stock. The card can open independently from search. Its white QR area stays above the light pass.
+
+| Local material in `public/media/` | Source | Use |
+| --- | --- | --- |
+| `paper-height.webp` | [ambientCG Paper 001](https://ambientcg.com/view?id=Paper001), 1K displacement estimated from colour | Paper grain and relief |
+| `leather-height.webp` | [Leather Red 02](https://polyhaven.com/a/leather_red_02) by Rob Tuytel, 1K displacement | Book binding |
+| `velvet-height.webp` | [Velour Velvet](https://polyhaven.com/a/velour_velvet) by colormass and Rico Cilliers, 1K displacement | Curtain and pin display |
+| `walnut.webp` | [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer) by Jenelle van Heerden, 1K diffuse | Writing desk |
+
+Each WebP is served locally under CC0. See the [ambientCG licence](https://docs.ambientcg.com/license/) and [Poly Haven licence](https://polyhaven.com/license). The bundled maps use widths of 768, 768, 384 and 896 pixels respectively.
+
+`components/useLighting.ts` loads materials near their chapters and pauses continuous effects outside the viewport, behind dialogs and in hidden tabs. The moving light on the book and envelope uses local surface normals in `components/scene/relief.frag.glsl`. Keep the paper coordinates and folds aligned with `styles/career.css` and `styles/profile.css` when changing the layout. The underlying HTML, texture and controls remain usable with reduced motion or without WebGL. Device lighting uses the existing player clock, leaving screens and captions independently readable.
+
 ## Update content
 
 | Change | Source |

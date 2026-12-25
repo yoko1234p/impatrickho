@@ -9,21 +9,43 @@
   color: #281a15;
   background:
     linear-gradient(#1e0c12 0, transparent 15%, transparent 86%, #170e17),
-    radial-gradient(ellipse at 33% 35%, #69251c83, transparent 66%),
-    repeating-linear-gradient(
-      2.2deg,
-      #25121460,
-      transparent 2px 6px,
-      #19061040 9px 10px,
-      transparent 13px 16px
-    ),
+    radial-gradient(ellipse at 33% 35%, #962b1d4d, transparent 66%),
+    var(--wood, none) center top / max(100%, 1180px) auto repeat,
     linear-gradient(132deg, #321512, #481c17 53%, #251013);
+  background-blend-mode: normal, normal, soft-light, normal;
+}
+.career[data-stock] {
+  --wood: url('/media/walnut.webp');
+}
+.career::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: -12%;
+  width: 106%;
+  height: min(100%, 130svh);
+  background: radial-gradient(ellipse closest-side at 38% 40%, #ffba6150, #ff914320 67%, transparent);
+  pointer-events: none;
+  animation: desk-lamp 6.16s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes desk-lamp {
+  from {
+    transform: translate(-8%, -13%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translate(31%, -17%);
+    opacity: 1;
+  }
 }
 .book-stage {
   --binding: 33%;
 }
 .ledger {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: var(--binding) minmax(0, 1fr);
   border-radius: 12px 9px 8px 14px;
@@ -81,9 +103,9 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  opacity: 0.33;
+  opacity: 0.5;
   mix-blend-mode: overlay;
-  background: var(--grain);
+  background: var(--leather-map, var(--grain)) 0 0 / var(--hide-size) auto repeat;
 }
 .leather:after {
   inset: 17px 27px 17px 17px;
@@ -97,6 +119,8 @@
 }
 .career-heading {
   position: sticky;
+  z-index: 3;
+  text-shadow: 0 1px 2px #25010aab;
   top: max(85px, calc(50svh - 260px));
   margin: 0 clamp(40px, 3.1vw, 65px) 0 clamp(30px, 2.4vw, 46px);
   min-height: min(598px, 48vw);
@@ -173,12 +197,16 @@
   opacity: 0.81;
 }
 .leaves {
+  --page-inset: 6px;
   position: relative;
   z-index: 1;
   display: grid;
-  margin: 6px 10px 9px 0;
+  margin: var(--page-inset) 10px 9px 0;
   border-radius: 0 5px 4px 0;
-  background: linear-gradient(90deg, #bd9e7b, #e3c9a3 1.4%, #e9d5ba 3%, #f4dfbf 27%, #e9d4b1);
+  background: var(--stationery);
+  background-position:
+    0 0,
+    0 calc(-1 * var(--page-inset));
   box-shadow:
     1px 1px #988064,
     2px 3px #ebd3ae,
@@ -207,7 +235,7 @@
 }
 .career details {
   --inset: clamp(37px, 4.1vw, 74px);
-  background: var(--stationery);
+  background: linear-gradient(#fffef550, transparent 22px, transparent calc(100% - 22px), #b97f3e0e);
   padding-inline: var(--inset) clamp(25px, 3.18vw, 58px);
   position: relative;
   box-shadow:
@@ -444,8 +472,19 @@
   justify-content: center;
   padding-inline: 6cqw 5cqw;
   border-radius: 0 1.1cqw 1.1cqw 0;
-  background: linear-gradient(90deg, #92684e, #f5e7ce 6%, #fff9eb 55%, #f7ecd6);
+  background:
+    linear-gradient(90deg, #78472fbb, transparent 8%, transparent 92%, #dbb5894f), var(--stationery);
   text-align: left;
+}
+.contents-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left;
+  background: linear-gradient(91deg, #330f0ada, #52220daf 54%, #5626104d 80%, transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 .contents-page > span {
   display: grid;
@@ -517,7 +556,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, #21060044, transparent 25%, #c8905521 70%, #360a052e);
+  background: linear-gradient(100deg, #21060080, transparent 25%, #fff5b377 70%, #360a0555);
   opacity: 0;
   border-radius: inherit;
 }
@@ -604,7 +643,8 @@
 }
 .endpaper {
   transform: rotateY(180deg) translateZ(1px);
-  background: linear-gradient(90deg, #781523, #500816 90%, #290009);
+  background: var(--paper-texture), linear-gradient(90deg, #781523, #500816 90%, #290009);
+  background-blend-mode: soft-light;
   border: 0.65cqw solid #5c091b;
   border-radius: 2cqw 0 0 2cqw;
   outline: 1px solid #f7c47685;
@@ -626,15 +666,20 @@
     animation: open-board var(--turn) both;
   }
   .paper-two {
+    --lift: 220ms;
     --leaf-angle: -178.6deg;
-    animation: turn-leaf var(--turn) 220ms both;
+    animation: turn-leaf var(--turn) var(--lift) both;
   }
   .paper-one {
-    animation: turn-leaf var(--turn) 470ms both;
+    --lift: 470ms;
+    animation: turn-leaf var(--turn) var(--lift) both;
   }
   .flyleaf:after,
   .front-board:after {
-    animation: page-light var(--turn) both;
+    animation: page-light var(--turn) var(--lift, 0ms) both;
+  }
+  .contents-page::after {
+    animation: leaf-shadow var(--turn) 470ms both;
   }
   .book-cover {
     animation: fly-in var(--turn) both;
@@ -679,12 +724,29 @@
 }
 @keyframes page-light {
   0%,
-  72%,
+  55%,
   100% {
     opacity: 0;
   }
-  44% {
+  31% {
     opacity: 1;
+  }
+}
+/* As the last leaf stands upright its shadow recedes to the gutter. */
+@keyframes leaf-shadow {
+  0%,
+  17% {
+    transform: scaleX(1);
+    opacity: 0.8;
+  }
+  37% {
+    transform: scaleX(0.34);
+    opacity: 0.59;
+  }
+  56%,
+  100% {
+    transform: scaleX(0.05);
+    opacity: 0;
   }
 }
 @keyframes fly-in {
@@ -847,7 +909,11 @@
     opacity: 0.6;
   }
   .leaves {
-    margin: 0 5px 0;
+    --page-inset: 5px;
+    margin: 0 var(--page-inset);
+    background-position:
+      0 0,
+      calc(-1 * var(--page-inset)) 0;
     border-radius: 0 0 4px 6px;
   }
   .leaves:after {

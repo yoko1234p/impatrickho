@@ -9,7 +9,7 @@ uniform bool hasDecals;
 uniform sampler2D decal;
 #endif
 uniform float gloss;
-uniform float lights;
+uniform vec2 lights;
 varying vec3 base;
 varying vec3 eye;
 varying vec3 norm;
@@ -50,10 +50,10 @@ vec3 iris(vec2 p) {
 void main() {
   vec3 n = normalize(norm) * (gl_FrontFacing?1.:-1.);
   vec3 v = normalize(eye);
-  vec3 key = normalize(vec3(-.56+lights,.743,.749));
+  vec3 key = normalize(vec3(-.56+lights.x,.743,.749));
   vec3 fill = normalize(vec3(.73,.21,.66));
-  vec3 rim = normalize(vec3(-.819,.633,-.474));
-  vec3 back = normalize(vec3(.874,.21,-.493));
+  vec3 rim = normalize(vec3(-.819,.633+lights.y,-.474-lights.y*.47));
+  vec3 back = normalize(vec3(.874,.21-lights.y,-.493+lights.y*.48));
   float fresnel = pow(1.-sat(dot(n,v)),2.9);
   float left = sat(dot(n,rim));
   float right = sat(dot(n,back));
@@ -105,7 +105,7 @@ void main() {
     result += (honey*left+cool*right)*fresnel*(.39-.18*fine);
   } else if(surface == 4 || surface == 5) {
     vec3 r=reflect(-v,n);
-    float strip = smoothstep(.84,.978,abs(r.x+.25*r.y));
+    float strip = smoothstep(.84,.978,abs(r.x+.25*r.y-.62*lights.y));
     float panel = smoothstep(.59,.79,r.y+.038*r.x);
     vec3 room = vec3(.165,.102,.085)+cream*(.35+panel*1.21+strip*2.23);
     result = base*room + (surface==4 ? .1*room : vec3(.009,.007,.008));
@@ -114,10 +114,10 @@ void main() {
     result += (honey*left+cool*right)*fresnel*.78;
   } else if(surface == 6) {
     vec3 r = reflect(-v,n);
-    float strip = abs(r.x+r.y*.31);
+    float strip = abs(r.x+r.y*.31-lights.y*.86);
     float beam = .105*smoothstep(.31,.53,strip)*(.4+.6*sat(r.y*2.7));
     float windowLight = (1.-smoothstep(.006,.054,abs(strip-.425)))*smoothstep(.02,.28,r.y);
-    alpha = .012+beam+.19*fresnel+.085*windowLight;
+    alpha = .012+beam+.19*fresnel+(.085+.22*abs(lights.y))*windowLight;
     result = mix(vec3(.67,.79,.94),vec3(.95,.847,.721),sat(.45-r.x));
   } else if(surface == 7) {
     float repeatCount = 76.;

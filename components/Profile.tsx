@@ -229,12 +229,16 @@ export function Contact({ language, card, assistant, commands }: ContactProps) {
   return (
     <footer id="contact" className="contact">
       <div className="first-light">
-        <picture aria-hidden="true">
-          <source media="(max-aspect-ratio: 1/1)" srcSet="/media/ferry.webp" />
-          <img className="contact-set" src="/media/dawn.webp" loading="lazy" alt="" />
-        </picture>
+        <div className="contact-set" aria-hidden="true">
+          <picture>
+            <source media="(max-aspect-ratio: 1/1)" srcSet="/media/ferry.webp" />
+            <img src="/media/dawn.webp" loading="lazy" alt="" />
+          </picture>
+          <canvas className="reflections" width="960" height="96" />
+        </div>
         <div aria-hidden="true" className="sunrise" />
         <div className="envelope" data-reveal="">
+          <canvas className="relief" aria-hidden="true" />
           <div className="fold" aria-hidden="true" />
           <div className="invitation">
             <div className="act">{zh ? '尾聲　維港初曉' : 'V　First light on Victoria Harbour'}</div>

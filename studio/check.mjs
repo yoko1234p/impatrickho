@@ -233,11 +233,15 @@ async function flipCard(page) {
   const back = page.locator('.card-back')
   const hidden = { state: 'hidden', timeout: 2500 }
   await front.waitFor()
+  for (const face of [front, back]) {
+    assert.match(await face.evaluate((el) => getComputedStyle(el).backgroundImage), /paper-height\.webp/)
+  }
   await back.waitFor(hidden)
   await click(page, '.visiting-card')
   await page.waitForSelector('.visiting-card .turned')
   await front.waitFor(hidden)
   await back.waitFor()
+  await back.locator('img').evaluate((img) => img.decode())
   await click(page, '.visiting-card')
   await back.waitFor(hidden)
   await front.waitFor()
@@ -581,6 +585,16 @@ async function stickerJourney(page) {
 }
 
 async function resumeLayout(page) {
+  assert.deepEqual(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .filter((entry) => /\/(paper-height|leather-height|velvet-height|walnut)\.webp/.test(entry.name))
+        .map((entry) => entry.name),
+    ),
+    [],
+    'The résumé must keep the original cover without portfolio materials',
+  )
   assert.equal(
     await page.locator('.resume nav').evaluate((n) => getComputedStyle(n).position),
     'sticky',
@@ -1617,6 +1631,63 @@ async function compactIntro(page) {
   await noOverflow(page)
 }
 
+async function materialLighting(page) {
+  // Count real GPU submissions. A hidden canvas must stop drawing, even
+  // when part of its section is still visible under the navigation bar.
+  await page.addInitScript(() => {
+    const gl = window.WebGL2RenderingContext?.prototype
+    if (!gl) return
+    const draw = gl.drawArrays
+    gl.drawArrays = function (...args) {
+      draw.apply(this, args)
+      if (this.canvas.classList?.contains('relief'))
+        this.canvas.lightFrames = (this.canvas.lightFrames || 0) + 1
+    }
+  })
+  const requests = []
+  page.on('request', (request) => {
+    if (/\/(paper-height|leather-height|velvet-height|walnut)\.webp|\/relief-[\w-]+\.js/.test(request.url()))
+      requests.push(request.url())
+  })
+  await page.goto('/?lang=en')
+  await page.locator('#entry').waitFor({ state: 'hidden' })
+  await page.locator('.hero-viewport[data-lamp]').waitFor()
+  assert.deepEqual(requests, [], 'Materials should wait until their chapters approach')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?lang=zh#experience')
+  await page.locator('html[data-motion=off] .book-stage[data-binding=read]').waitFor()
+  await page.waitForFunction(() =>
+    getComputedStyle(document.querySelector('.leaves')).backgroundImage.includes('paper-height.webp'),
+  )
+  assert.ok(!requests.some((url) => url.includes('/relief-')), 'Static reading should not load the shader')
+  assert.equal(await page.locator('[data-lamp]').count(), 0)
+  const available = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('.career[data-lamp]').waitFor()
+  if (available) await page.waitForFunction(() => document.querySelector('.ledger .relief').lightFrames >= 3)
+  await page.locator('#contact').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  const letter = page.locator('.envelope .relief')
+  const frames = (el) => el.lightFrames
+  await page.locator('.first-light[data-lamp] .envelope.entering').waitFor()
+  if (available)
+    await page.waitForFunction(() => document.querySelector('.envelope .relief').lightFrames >= 3)
+  await click(page, '.seal')
+  await page.locator('.card-modal[open]').waitFor()
+  await page.waitForFunction(() => !document.querySelector('[data-lamp]'))
+  const paused = await letter.evaluate(frames)
+  await flipCard(page)
+  assert.equal(await letter.evaluate(frames), paused, 'Hidden letter kept rendering')
+  await close(page)
+  await page.locator('.first-light[data-lamp]').waitFor()
+  if (!available) return
+  await page.waitForFunction((n) => document.querySelector('.envelope .relief').lightFrames > n, paused)
+  await page.locator('#directory').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await page.locator('.directory[data-lamp]').waitFor()
+  const stopped = await letter.evaluate(frames)
+  await page.waitForTimeout(170)
+  assert.equal(await letter.evaluate(frames), stopped, 'Offscreen letter kept rendering')
+}
+
 async function ledger(page) {
   await page.goto('/?lang=en#experience')
   const book = page.locator('#experience')
@@ -1986,6 +2057,7 @@ try {
   await scenario('delayed mobile scroll updates', mobile, true, delayedScroll)
   await scenario('studio playback and retry', mobile, true, studioVisit)
   await scenario('reading the career book', desktop, true, ledger)
+  await scenario('material lighting and static reading', mobile, true, materialLighting)
   await scenario('compact intro and failed glass shader', { width: 320, height: 480 }, false, compactIntro)
   await scenario('Ask Patrick hover, focus and draft recovery', desktop, true, chatLauncher)
   await scenario('bounded chat and project jump', mobile, true, chat)

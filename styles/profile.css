@@ -38,9 +38,58 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background: radial-gradient(ellipse 73% 74% at 53% 43%, transparent 57%, #10081269 100%);
+}
+/* Keep the lamp under the shade and the cooler monitor bounce on the desk. */
+.desk-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background:
-    radial-gradient(ellipse 24% 34% at 85% 53%, #ffa33b24, transparent),
-    radial-gradient(ellipse 73% 74% at 53% 43%, transparent 57%, #10081269 100%);
+    radial-gradient(ellipse 6% 3% at 87% 52%, #fff3cd6e, transparent),
+    radial-gradient(ellipse 22% 13% at 79% 73%, #f79a2752, transparent),
+    conic-gradient(from 158deg at 88% 49%, transparent, #ffa13930 19deg, #ffab5529 45deg, transparent 74deg);
+  mask-image: radial-gradient(ellipse 32% 36% at 80% 62%, black 38%, transparent);
+  mix-blend-mode: screen;
+  animation: brass-lamp 4.6s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes brass-lamp {
+  0% {
+    opacity: 0.34;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.69;
+  }
+}
+.desk-picture::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 23% 14% at 57% 61%, #89d1ff46, transparent),
+    radial-gradient(ellipse 11% 14% at 40% 45%, #79adff45, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: monitor-glow 5.2s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes monitor-glow {
+  0%,
+  31%,
+  88% {
+    opacity: 0.26;
+  }
+  18%,
+  63%,
+  100% {
+    opacity: 0.87;
+  }
 }
 .desk-scene video {
   opacity: 0;
@@ -168,14 +217,26 @@
   pointer-events: none;
   z-index: -2;
 }
-.first-light > picture {
+.contact-set img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.contact-set .reflections {
+  top: 70%;
+  height: 11%;
+}
+.contact-set::after {
+  content: '';
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  z-index: -2;
-}
-.contact-set {
-  object-fit: fill;
+  background:
+    radial-gradient(ellipse 8% 21% at 6.5% 21%, #ffeac474, #ff9c462b 38%, transparent),
+    radial-gradient(ellipse 8% 21% at 94.5% 21%, #ffefcd79, #ff9c462b 38%, transparent);
+  animation: lanterns 6.1s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+  mix-blend-mode: screen;
 }
 .first-light {
   overflow: clip;
@@ -193,9 +254,30 @@
     radial-gradient(ellipse 33% 41% at 82% 56%, #ffb15666, transparent),
     radial-gradient(ellipse 5% 13% at 85% 75%, #ffb65156, transparent);
   mix-blend-mode: screen;
+  transform-origin: 82% 56%;
+  animation: dawn-halo 7s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes dawn-halo {
+  from {
+    scale: 0.83 0.9;
+  }
+  to {
+    scale: 1.23 1.13;
+  }
 }
 @media (max-aspect-ratio: 1/1) {
+  .contact-set .reflections {
+    top: 42%;
+    height: 11.5%;
+  }
+  .contact-set::after {
+    background:
+      radial-gradient(ellipse 11% 12% at 9% 13%, #ffda8675, transparent),
+      radial-gradient(ellipse 11% 12% at 91% 13%, #ffda8675, transparent);
+  }
   .sunrise {
+    transform-origin: 78% 34%;
     background: radial-gradient(ellipse 40% 24% at 78% 34%, #ffca857a, transparent);
   }
 }
@@ -228,6 +310,12 @@
     0 10px 11px -4px #21050bad,
     0 2px 1px #480917;
 }
+.envelope .relief {
+  top: -56%;
+  height: 156%;
+  z-index: 3;
+  transition-delay: 0.63s;
+}
 .envelope:before,
 .fold,
 .pocket,
@@ -244,10 +332,11 @@
   bottom: auto;
   height: 56%;
   z-index: -1;
-  transform: translateY(-99%);
+  transform: translateY(-100%);
   background:
-    linear-gradient(152deg, transparent 29%, #ffb66f29 50%, transparent 52%),
-    radial-gradient(ellipse at 74% 2%, #c95037ed, #8f1c29e8 51%, #420917f5), var(--grain), #721426;
+    var(--paper-texture), linear-gradient(152deg, transparent 29%, #ffb66f29 50%, transparent 52%),
+    radial-gradient(ellipse at 74% 2%, #bc422c, #811223 51%, #390514);
+  background-blend-mode: soft-light, normal, normal;
   clip-path: polygon(0 100%, 50% 0, 100% 100%);
 }
 .fold {
@@ -255,7 +344,8 @@
   bottom: auto;
   height: 63%;
   transform-origin: 50% 0;
-  background: linear-gradient(135deg, #47010ef1, #ae2736e6 50%, #720212ed), var(--grain), #7d1723;
+  background: var(--paper-texture), linear-gradient(135deg, #47010e, #9f1d2c 50%, #710212);
+  background-blend-mode: soft-light;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   /* The front face is only present for the first half of the fold.
      A clipped back face can stay visible in WebKit, covering the letter. */
@@ -270,7 +360,7 @@
   top: -38%;
   background:
     radial-gradient(ellipse at 95% 5%, #ffefbc75, transparent 64%),
-    linear-gradient(142deg, #fffdf8e8, #fff8e9ef 52%, #eacda4de), var(--grain), #ffecd2;
+    linear-gradient(142deg, transparent 46%, #b1732d47), var(--stationery);
   box-shadow:
     0 -1px #fffcdd,
     -4px 3px 14px #4107174d,
@@ -361,15 +451,17 @@
 .pocket::before {
   clip-path: polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(90deg, #29000f6b, transparent 3%, transparent 96%, #ffad7338),
-    linear-gradient(121deg, #580619ed, #a91c32eb 43%, #6b051bea 62%, #9f1a27f0), var(--grain), #821321;
+    var(--paper-texture), linear-gradient(90deg, #29000f6b, transparent 3%, transparent 96%, #ffad7338),
+    linear-gradient(121deg, #490614, #961329 43%, #600318 62%, #86101c);
+  background-blend-mode: soft-light, normal, normal;
 }
 .pocket::after {
   clip-path: polygon(0 100%, 50% 56%, 100% 100%);
   background:
+    var(--paper-map, var(--grain)) 0 -64px / var(--fibre-size) auto repeat,
     linear-gradient(17deg, #21011057, transparent 42%, #ffba6b2e 74%),
-    repeating-linear-gradient(14deg, #fff1c507 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 69% 41%, #cc3341eb, #881126eb 48%, #580615eb), var(--grain), #700b19;
+    radial-gradient(ellipse at 69% 41%, #b82536, #7d0c1b 48%, #520512);
+  background-blend-mode: soft-light, normal, normal;
 }
 .seal {
   position: absolute;
@@ -421,9 +513,24 @@
 .seal::after {
   inset: 13%;
   border: 1px solid #f4be7d99;
+  background:
+    radial-gradient(ellipse 16% 4% at 56% 4%, #ffdf9cab, transparent),
+    radial-gradient(ellipse 42% 17% at 47% 5%, #ff96404f, transparent);
+  animation: wax-reflection 4.55s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
   box-shadow:
     0 1px 2px #46020eb8,
     inset 1px -1px 1px #f75e3880;
+}
+@keyframes wax-reflection {
+  from {
+    rotate: -46deg;
+    opacity: 0.65;
+  }
+  to {
+    rotate: 29deg;
+    opacity: 1;
+  }
 }
 .seal:hover,
 .seal:focus-visible {
@@ -454,7 +561,7 @@
 }
 @keyframes unfold-inside {
   from {
-    transform: translateY(-99%) rotateX(-90deg);
+    transform: translateY(-100%) rotateX(-90deg);
   }
 }
 @keyframes deliver {
@@ -515,6 +622,8 @@
   font-size: 13px;
 }
 .visiting-card {
+  /* The card can open from search before the envelope has been loaded. */
+  --card-stock: url('/media/paper-height.webp') 0 0 / 112% auto no-repeat;
   display: block;
   width: 100%;
   margin: 28px auto 6px;
@@ -535,6 +644,9 @@
 .card-back {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -543,8 +655,11 @@
      composites both 3D faces in the dialog. */
   transition: visibility 0s calc(var(--flip) / 2);
   backface-visibility: hidden;
-  box-shadow: 0 11px 31px #26060723;
-  background: linear-gradient(132deg, #320109, #6c0c1b 77%, #2d0207);
+  box-shadow:
+    inset 0 1px 1px #ffedc96b,
+    0 1px #a77542,
+    0 2px #5a231c,
+    0 11px 31px #2606072e;
   color: var(--ivory);
   font-size: clamp(10px, 2.6vw, 14px);
   padding: 12px;
@@ -558,26 +673,43 @@
   content: '';
   position: absolute;
   inset: 9px;
-  border: 1px solid #f8dbad60;
+  border: 1px solid #f8dbad82;
+  box-shadow:
+    0 1px 1px #18000663,
+    inset 0 1px 1px #28000754;
 }
 .card-front {
-  isolation: isolate;
-  overflow: hidden;
   background:
-    radial-gradient(ellipse at 65% 32%, #811427 0, transparent 66%),
+    var(--card-stock), radial-gradient(ellipse at 65% 32%, #811427 0, transparent 66%),
     linear-gradient(134deg, #320109, #560815 70%, #2c0007);
+  background-blend-mode: soft-light, normal, normal;
 }
-.card-front:before {
+/* Light travels across the visible half of the flip. The QR and type
+   sit above the reflection so the ink never washes out. */
+.card-front::before,
+.card-back::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(114deg, transparent 27%, #ffdd9e30 50%, transparent 69%);
-  transform: translateX(-98%);
-  transition: transform 0.75s var(--ease);
+  background: linear-gradient(
+    114deg,
+    transparent 23%,
+    #ffd79922 39%,
+    #fff1c954 49%,
+    #ffedce12 62%,
+    transparent 72%
+  );
+  transform: translateX(-100%);
+  transition: transform calc(var(--flip) / 2) ease-in;
 }
-.visiting-card:is(:hover, :focus-visible) .card-front:before {
-  transform: translateX(98%);
+.turned :is(.card-front, .card-back)::before {
+  transform: translateX(100%);
+}
+.card-front[aria-hidden='false']::before,
+.card-back[aria-hidden='false']::before {
+  transition-delay: calc(var(--flip) / 2);
+  transition-timing-function: ease-out;
 }
 .card-front img {
   width: 13%;
@@ -588,19 +720,40 @@
   font: 430 clamp(36px, 8vw, 65px) / 1.13 var(--serif);
   letter-spacing: -0.04em;
 }
+@media (forced-colors: none) {
+  .card-front .card-name {
+    background: linear-gradient(112deg, #f2ca8b, #fffaec 25%, #f6d49d 46%, #fff9df 60%, #dbac6a 81%, #fff0d5)
+      0 50% / 180% 100%;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 1px 1px #30010a);
+    transition: background-position 0.72s var(--ease);
+  }
+  .visiting-card:is(:hover, :focus-visible) .card-name {
+    background-position: 100% 50%;
+  }
+}
 .card-front span:last-child {
   color: var(--gold);
   margin-top: 2%;
 }
 .card-back {
   transform: rotateY(180deg);
-  background: #f4eee5;
+  background: linear-gradient(123deg, #fff8eadd, #fffef4e5 52%, #faecd4dd), var(--card-stock), #f4eee5;
   color: var(--ink);
   gap: 10px;
+}
+.card-back::after {
+  border-color: #b58a534f;
+  box-shadow:
+    0 1px 0 #fffef9,
+    inset 0 1px #fffdf7;
 }
 .card-back img {
   width: 34%;
   height: auto;
+  background: white;
+  box-shadow: 0 0 0 5px white;
 }
 .turn-card {
   gap: 8px;

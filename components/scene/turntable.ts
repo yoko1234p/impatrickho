@@ -26,6 +26,7 @@ export function turntable(
   let connections: AbortController | undefined
   let frame = 0,
     previous = 0,
+    lightTime = 0,
     elapsed = 0,
     yaw = 0,
     goal = 0
@@ -45,6 +46,8 @@ export function turntable(
     const dt = Math.min((now - previous) / 1000, 0.06)
     previous = now
     elapsed += dt
+    if (motion) lightTime += dt
+    stage.illuminate(motion ? lightTime : 0)
     const settling = motion ? Math.pow(Math.max(0, 1 - elapsed / 1.12), 3) : 0
     if (view === 'follow') follow(track, player.currentTime, focus)
     const target = view === 'front' ? 0 : 1

@@ -77,7 +77,7 @@ html[data-motion='on'] {
       calc(var(--flow) * var(--lift) * 13svh)
     );
   }
-  .enamel img,
+  .pin-face,
   .enamel::after {
     transform: perspective(680px) rotateY(calc(var(--flow) * var(--side-sign) * 54deg))
       rotate(calc(var(--flow) * var(--side-sign) * 27deg));

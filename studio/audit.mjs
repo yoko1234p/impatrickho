@@ -149,6 +149,10 @@ for (const still of [
   'pin-java',
   'lining',
   'refraction',
+  'paper-height',
+  'leather-height',
+  'velvet-height',
+  'walnut',
 ]) {
   assert.ok(files.includes('media/' + still + '.webp'), 'Missing still ' + still)
 }

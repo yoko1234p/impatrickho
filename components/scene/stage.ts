@@ -54,9 +54,16 @@ export function makeStage(canvas: HTMLCanvasElement) {
   scene.environment = environment.texture
   scene.environmentIntensity = 0.47
   const key = new THREE.DirectionalLight(0xfff2e6, 1.4)
-  key.position.set(-4, 7, 3)
   const rim = new THREE.DirectionalLight(0xd4e6ff, 1.55)
-  rim.position.set(2, 3, -4)
+  function illuminate(seconds: number) {
+    const swing = Math.sin(seconds * 0.47)
+    const sweep = Math.sin(seconds * 0.73)
+    key.position.set(-4 + swing * 3.65, 7, 3 - sweep * 1.53)
+    rim.position.set(2 - sweep * 3.1, 3 + swing, -4)
+    // Rotate the studio reflections without rebuilding the environment map.
+    scene.environmentRotation.set(0.12 * sweep, 0.36 * swing, 0)
+  }
+  illuminate(0)
   scene.add(new THREE.HemisphereLight(0xe4edff, 0xb08270, 0.96), key, rim)
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas
@@ -72,5 +79,5 @@ export function makeStage(canvas: HTMLCanvasElement) {
     renderer.dispose()
   }
   resize()
-  return { renderer, scene, camera, resize, dispose }
+  return { renderer, scene, camera, illuminate, resize, dispose }
 }

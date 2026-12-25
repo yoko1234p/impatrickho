@@ -42,6 +42,7 @@ void main(){
 
 const fragment = `#version 300 es
 precision highp float;
+uniform vec4 pose;
 in vec3 normal;
 in vec3 surface;
 in vec2 coord;
@@ -49,7 +50,7 @@ out vec4 outColor;
 void main(){
   vec3 n=normalize(normal);
   vec3 eye=normalize(vec3(.24,-.32,3.)-surface*.14);
-  vec3 light=normalize(vec3(-.53,1.,.52));
+  vec3 light=normalize(vec3(-.53+.32*sin(pose.x*.52)+.18*pose.y,1.,.52));
   float diffuse=max(0.,dot(n,light));
   vec3 halfDir=normalize(light+eye);
   float sheen=pow(max(dot(halfDir,n),0.),16.);
@@ -57,12 +58,16 @@ void main(){
   float rim=pow(1.-max(0.,dot(n,eye)),3.);
   float hem = smoothstep(.988,1.,coord.y);
   float piping = smoothstep(.996,1.,coord.y)*(.2+.8*sheen);
-  float textureNoise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5;
+  // The warp and weft follow the cloth in UV space, down to the pixel limit.
+  vec2 weave=vec2(coord.x*1520.,coord.y*846.);
+  vec2 fibre=sin(weave)*(1.-smoothstep(vec2(1.1),vec2(3.12),fwidth(weave)));
+  float satin=dot(fibre,vec2(.052,.024));
   vec3 dye = vec3(.107,.006,.037)+vec3(.32,.021,.043)*diffuse;
-  dye+=vec3(.232,.06,.047)*sheen+vec3(.131,.061,.04)*gloss;
+  dye+=vec3(.276,.075,.05)*sheen+vec3(.142,.075,.042)*gloss;
   dye+=vec3(.37,.105,.054)*(rim*.65+hem*.52);
   dye*=.7+.3*smoothstep(.0,.43,surface.y);
-  dye+=vec3(.57,.36,.16)*piping+.024*textureNoise;
+  dye*=1.+satin;
+  dye+=vec3(.68,.43,.21)*piping;
   outColor=vec4(dye,1.);
 }`
 

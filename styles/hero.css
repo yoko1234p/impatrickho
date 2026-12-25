@@ -296,6 +296,9 @@
   height: 100svh;
   min-height: 568px;
 }
+.hero-viewport:has(.reflections[hidden]) {
+  --light-state: paused;
+}
 .veranda,
 .vignette,
 .footlights {
@@ -304,6 +307,8 @@
   pointer-events: none;
 }
 .veranda {
+  --lantern-x: 3%;
+  --lantern-y: 26%;
   background:
     linear-gradient(#0709136b, #100c1645 52%, #1c061586),
     url('/media/veranda.webp') center/100% 100% no-repeat;
@@ -326,8 +331,44 @@
   position: absolute;
   inset: 0;
   background:
+    radial-gradient(
+      ellipse 7.5% 21% at var(--lantern-x) var(--lantern-y),
+      #ffdc979e,
+      #ff8f373b 36%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 7.5% 21% at calc(100% - var(--lantern-x)) var(--lantern-y),
+      #ffe3ad96,
+      #ff903037 36%,
+      transparent
+    ),
     radial-gradient(ellipse 26% 48% at 43% 38%, #ffbb6426, transparent),
     radial-gradient(ellipse 29% 40% at 58% 38%, #74c5ff38, transparent);
+  mix-blend-mode: screen;
+  animation: lanterns 6.1s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes lanterns {
+  0% {
+    opacity: 0.46;
+  }
+  39% {
+    opacity: 0.94;
+  }
+  71% {
+    opacity: 0.61;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.hero .reflections {
+  top: 76%;
+  height: 16.5%;
+  transform-origin: 50% -6%;
+  transform: scale(calc(1 + var(--departure) * 0.19));
+  opacity: calc(0.8 - var(--departure) * 2.3);
 }
 @keyframes reveal-hall {
   from {
@@ -352,6 +393,7 @@
   background: #ffe093;
   box-shadow: 0 0 8px 2px #ffb15391;
   animation: glow 10s linear infinite;
+  animation-play-state: var(--light-state, paused);
 }
 @keyframes glow {
   0% {
@@ -867,6 +909,8 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
 }
 @media (max-aspect-ratio: 9/10) {
   .veranda {
+    --lantern-x: 4%;
+    --lantern-y: 10.7%;
     background:
       linear-gradient(#09081336, #100d173e 51%, #1c04159e),
       url('/media/terrace.webp') center/100% 100% no-repeat;
@@ -875,5 +919,10 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
     background:
       linear-gradient(#07070ecf, transparent 16%),
       radial-gradient(ellipse at 50% 35%, transparent 42%, #1a03062b);
+  }
+  .hero .reflections {
+    top: 70.5%;
+    height: 22%;
+    transform-origin: 50% 20%;
   }
 }

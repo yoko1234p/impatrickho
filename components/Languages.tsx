@@ -134,7 +134,11 @@ export function Languages({ language, browse, select }: Props) {
                 onClick={() => (name === 'Java' ? select(java) : browse(name))}
               >
                 <span className="enamel">
-                  {near && <img width="240" height="240" decoding="async" alt="" src={pinSrc(name)} />}
+                  {near && (
+                    <span className="pin-face" style={{ maskImage: 'url(' + pinSrc(name) + ')' }}>
+                      <img width="240" height="240" decoding="async" alt="" src={pinSrc(name)} />
+                    </span>
+                  )}
                 </span>
                 <span className="pin-title">
                   {name} <ArrowUpRight size={20} strokeWidth={1.4} />

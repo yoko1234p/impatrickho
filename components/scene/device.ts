@@ -78,7 +78,26 @@ function enamel(color: number, metalness = 0.75, roughness = 0.3) {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness })
 }
 
-function portable(group: THREE.Group, screen: THREE.Material, phone: boolean) {
+// Vary the width of the metal reflection along short brushed lines. Only
+// the green channel modulates roughness. Filter the grain at small sizes.
+function brushedFinish() {
+  const side = 128
+  const data = new Uint8Array(side * side * 4)
+  for (let y = 0; y < side; y++) {
+    const grain = 213 + 21 * Math.sin(y * 4.39) + 12 * Math.sin(y * 7.94)
+    for (let x = 0; x < side; x++) data[(y * side + x) * 4 + 1] = grain + 9 * Math.sin(x * 0.29 + y)
+  }
+  const map = new THREE.DataTexture(data, side, side)
+  map.generateMipmaps = true
+  map.minFilter = THREE.LinearMipmapLinearFilter
+  map.magFilter = THREE.LinearFilter
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  map.repeat.set(2, 3)
+  map.needsUpdate = true
+  return map
+}
+
+function portable(group: THREE.Group, screen: THREE.Material, phone: boolean, finish: THREE.Texture) {
   const h = phone ? 5.04 : 4.12
   const [screenWidth, screenHeight] = frames[phone ? 'phone' : 'tablet']
   const w = (h * screenWidth) / screenHeight
@@ -86,8 +105,9 @@ function portable(group: THREE.Group, screen: THREE.Material, phone: boolean) {
   const radius = phone ? 0.37 : 0.205
   const width = w + 2 * bezel,
     height = h + 2 * bezel
-  const titanium = enamel(0xc2b7ac, 0.88, 0.215)
-  const back = enamel(0x797877, 0.56, 0.44)
+  const titanium = enamel(0xc2b7ac, 0.88, 0.25)
+  const back = enamel(0x797877, 0.56, 0.49)
+  titanium.roughnessMap = back.roughnessMap = finish
   const black = enamel(0x0c0d12, 0.72, 0.25)
   const glass = enamel(0x223d5a, 0.72, 0.12)
   put(group, panel(width, height, 0.22, radius, 0.033), titanium)
@@ -220,8 +240,9 @@ function keyboard(group: THREE.Group) {
   return print
 }
 
-function laptop(group: THREE.Group, screen: THREE.Material) {
-  const aluminum = enamel(0x777b82, 0.77, 0.38)
+function laptop(group: THREE.Group, screen: THREE.Material, finish: THREE.Texture) {
+  const aluminum = enamel(0x777b82, 0.77, 0.425)
+  aluminum.roughnessMap = finish
   const black = enamel(0x101116, 0.37, 0.54)
   const lid = new THREE.Group()
   lid.position.set(0, -1.31, -1.52)
@@ -271,9 +292,10 @@ export function makeDevice(device: Device, video: HTMLVideoElement) {
   texture.colorSpace = THREE.SRGBColorSpace
   const screen = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false })
   const group = new THREE.Group()
+  const finish = brushedFinish()
   let legends: THREE.CanvasTexture | undefined
-  if (device === 'mac') legends = laptop(group, screen)
-  else portable(group, screen, device === 'phone')
+  if (device === 'mac') legends = laptop(group, screen, finish)
+  else portable(group, screen, device === 'phone', finish)
   const fit = (aspect: number) => {
     if (device === 'phone') return Math.min(1, aspect * 1.53)
     if (device === 'tablet') return Math.min(1.09, 0.889 * aspect)
@@ -287,6 +309,7 @@ export function makeDevice(device: Device, video: HTMLVideoElement) {
     fit,
     dispose() {
       legends?.dispose()
+      finish.dispose()
       texture.dispose()
       disposeObjects(group)
     },

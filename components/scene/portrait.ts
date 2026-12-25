@@ -17,6 +17,7 @@ export type Pose = Partial<
     | 'eyeX'
     | 'eyeY'
     | 'blink'
+    | 'sidelight'
     | 'photoTime'
     | 'lift'
     | 'smile'
@@ -88,7 +89,7 @@ export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, m
   const pinch = { value: new THREE.Vector3() }
   const closed = { value: 0 }
   const grin = { value: 0 }
-  const lights = { value: 0 }
+  const lights = { value: new THREE.Vector2() }
   const controls: { name: string; weights: number[] }[] = []
   actor.traverse((obj) => {
     if (!('isMesh' in obj && obj.isMesh)) return
@@ -163,6 +164,7 @@ export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, m
     eyeX = 0,
     eyeY = 0,
     blink = 0,
+    sidelight = 0,
     photoTime = -1,
     lift = 0,
     smile = 0,
@@ -185,7 +187,8 @@ export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, m
     head.position.y = -0.48 + breath * 0.018 - 0.212 * lean - 0.062 * settle
     const lead = reach * (1 - lean)
     actor.position.set(-0.81 * lean - 0.5 * lead, shift - 0.16 * lean, -2.57 * lean - 1.98 * lead)
-    lights.value = 0.15 * Math.sin(faceTurn)
+    // Leave the résumé and poster poses under their original fixed lighting.
+    lights.value.set(sidelight + 0.15 * Math.sin(faceTurn), sidelight)
     // The sleeve and the hand share a wrist. Swing the elbow up on a fixed
     // radius, then let the palm turn towards the camera on its own timing.
     forearm.visible = wrist.visible = reach > 0

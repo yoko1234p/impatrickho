@@ -27,13 +27,44 @@
     ),
     var(--scene, linear-gradient(#2f0303, #67091a)) center center/100% 100% no-repeat;
 }
-.exhibit-bg::after {
+/* The moving glass already lights the stage during the reveal. Fade in the
+   fabric and pool of light once the backdrop stops scaling. */
+.exhibit-bg::before,
+.showroom::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 36% 6.5% at 50% 80%, #ffc0864a 0%, #ffa05c1c 52%, transparent 100%),
-    radial-gradient(ellipse 49% 72% at 50% 36%, #ffc18112, transparent 62%, #11031647 100%);
+  pointer-events: none;
+  transition:
+    opacity 0.8s ease,
+    visibility 0.8s;
+}
+.exhibit-bg::before {
+  inset: 4% 6% 25%;
+  background: var(--velvet, none);
+  opacity: 0.065;
+  mask-image: radial-gradient(ellipse 54% 55%, black 58%, transparent 91%);
+}
+.showroom::after {
+  z-index: -1;
+  inset: 73.4% 16% 13.4%;
+  background: radial-gradient(ellipse closest-side, #ffc08649, #ffa05c1a 52%, transparent);
+  animation: footlight 6.7s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+.work[data-docking] .exhibit-bg::before,
+.work[data-docking] .showroom::after {
+  opacity: 0;
+  visibility: hidden;
+  animation-play-state: paused;
+  transition-duration: 0.25s;
+}
+@keyframes footlight {
+  from {
+    transform: scaleX(1.14) translateX(-5%);
+  }
+  to {
+    transform: scaleX(1.14) translateX(5%);
+  }
 }
 .exhibit-bg.near {
   --scene: url('/media/gallery.webp');

@@ -6,6 +6,7 @@ import { useLanguage, useMotion } from './components/preferences'
 import { Languages } from './components/Languages'
 import { Work } from './components/Work'
 import { usePassage } from './components/usePassage'
+import { useLighting } from './components/useLighting'
 import { Catalog, Directory, ProjectDetail } from './components/ProjectIndex'
 import { blankLabels, stickers, type Appearance } from './content/stickers'
 import { Assistant } from './components/AIChatWidget'
@@ -66,6 +67,7 @@ export default function App() {
   const paused = !!layer
   const audio = useMusic(paused)
   const passage = usePassage(options.motion, paused)
+  useLighting(options.motion && !paused)
   function close() {
     if (layer === 'details' && !hasFilm(detail) && projectFromHash() === detail)
       history.replaceState(null, '', lastHash.current || location.pathname + location.search)

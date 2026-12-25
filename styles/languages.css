@@ -84,12 +84,20 @@
   object-fit: cover;
   object-position: center 60%;
 }
+.pin-vault::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background: var(--velvet, none);
+  mix-blend-mode: soft-light;
+  opacity: 0.58;
+}
 .pin-vault::after {
   content: '';
   z-index: -1;
   background:
-    radial-gradient(ellipse 26% 46% at 23% 41%, #ffb95126, transparent),
-    radial-gradient(ellipse 26% 46% at 76% 41%, #9abaff24, transparent),
     radial-gradient(ellipse at 50% 32%, #26000c94 4%, #2800000f 48%),
     linear-gradient(#250409, transparent 19%, transparent 53%, #23010ac7 91%, #200006);
 }
@@ -102,6 +110,26 @@
   z-index: 0;
   pointer-events: none;
 }
+.thread-set::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 24% 40% at 24% 55%, #ffaa4742, transparent),
+    radial-gradient(ellipse 24% 42% at 74% 53%, #92bbff30, transparent);
+  animation: cabinet-lights 7.1s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes cabinet-lights {
+  from {
+    transform: translate(-7%, -6%);
+    opacity: 0.64;
+  }
+  to {
+    transform: translate(6%, 7%);
+    opacity: 1;
+  }
+}
 .thread-set i {
   position: absolute;
   background: #fff6b6;
@@ -110,6 +138,7 @@
   border-radius: 50%;
   box-shadow: 0 0 13px 3px #ffbc4d8a;
   animation: metal-glow 4.2s ease-in-out infinite;
+  animation-play-state: var(--light-state, paused);
 }
 .thread-set i:before,
 .thread-set i:after {
@@ -200,6 +229,45 @@
 .enamel img {
   width: 100%;
   height: auto;
+}
+.pin-face {
+  position: absolute;
+  inset: 0;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+/* The clear coat catches the narrow window reflection only on the
+   silhouette of each brooch, including the raised edge. */
+.pin-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    114deg,
+    transparent 21%,
+    #ffd39612 34%,
+    #fffce78c 39%,
+    #fff3bd21 41%,
+    transparent 50%,
+    #fffdf729 54%,
+    transparent 60%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(-108%);
+  animation: enamel-glint 8.4s ease-in-out 0.38s infinite;
+  animation-play-state: var(--light-state, paused);
+}
+.typescript .pin-face::after {
+  animation-delay: 1.89s;
+}
+@keyframes enamel-glint {
+  0% {
+    transform: translateX(-108%);
+  }
+  28%,
+  100% {
+    transform: translateX(108%);
+  }
 }
 .enamel:after {
   content: '';

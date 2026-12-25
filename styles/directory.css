@@ -8,6 +8,44 @@
     inset 0 22px 46px -40px #56210080,
     inset 0 -16px 40px -40px #6424006b;
   position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.directory::before {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(84%, 1220px);
+  height: min(94svh, 100%);
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 23%,
+    #a6733121 33%,
+    #fffeeb66 38%,
+    #fffdf4ab 49%,
+    #9c64331c 54%,
+    #fffef672 59%,
+    #fffde345 68%,
+    #b18b5c26 76%,
+    transparent 88%
+  );
+  mask-image:
+    linear-gradient(90deg, transparent, black 16% 79%, transparent), linear-gradient(black, transparent);
+  mask-composite: intersect;
+  opacity: 0.64;
+  animation: library-window 10.5s ease-in-out infinite alternate;
+  animation-play-state: var(--light-state, paused);
+}
+@keyframes library-window {
+  from {
+    transform: translateX(-14%);
+  }
+  to {
+    transform: translateX(11%);
+  }
 }
 .directory header,
 .directory-search,

@@ -318,6 +318,13 @@ export function Hero({
     <section id="intro" className="hero" aria-label={zh ? '簡介' : 'Introduction'}>
       <div className="hero-viewport" ref={stage}>
         {showBackdrop && <div className="veranda" aria-hidden="true" />}
+        <canvas
+          className="reflections"
+          width="960"
+          height="96"
+          hidden={!showBackdrop || covered}
+          aria-hidden="true"
+        />
         <div className="footlights" aria-hidden="true">
           {Array.from({ length: 19 }, (_, i) => (
             <i
