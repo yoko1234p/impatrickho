@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { mountReflections } from './scene/reflections'
+import type { Preloaded } from './useChapterPreload'
 
 interface LightEffect {
   play: (active: boolean) => void
@@ -30,8 +31,9 @@ async function stock(name: 'paper' | 'leather', signal: AbortSignal) {
   return image
 }
 
-export function useLighting(enabled: boolean) {
+export function useLighting(enabled: boolean, preload: Preloaded) {
   const setPlaying = useRef<(playing: boolean) => void>()
+  const prepareStock = useRef<(scene: HTMLElement) => void>()
   useEffect(() => {
     const scenes = document.querySelectorAll<HTMLElement>(
       '.hero-viewport, .showroom, .pin-vault, .directory, .biography, .career, .first-light',
@@ -45,10 +47,13 @@ export function useLighting(enabled: boolean) {
     const visible = new Set<HTMLElement>()
     const surfaces = new Map<HTMLCanvasElement, LightEffect | undefined>()
     function prepare(scene: HTMLElement) {
+      if (scene.hasAttribute('data-stock')) return
       scene.toggleAttribute('data-stock', true)
-      if (scene.matches('.career, .first-light')) paper ??= stock('paper', signal)
+      paper ??= stock('paper', signal)
       if (scene.matches('.career')) leather ??= stock('leather', signal)
+      if (playing) void import('./scene/relief').catch(() => {})
     }
+    prepareStock.current = prepare
     async function light(canvas: HTMLCanvasElement) {
       const scene = canvas.closest<HTMLElement>('.career, .first-light')
       if (!scene) return
@@ -109,7 +114,7 @@ export function useLighting(enabled: boolean) {
       }
     })
     for (const scene of scenes) {
-      if (scene.matches('.showroom, .pin-vault, .career, .first-light')) near.observe(scene)
+      if (scene.matches('.career, .first-light')) near.observe(scene)
       observer.observe(scene)
     }
     canvases.forEach((canvas) => observer.observe(canvas))
@@ -121,6 +126,7 @@ export function useLighting(enabled: boolean) {
     document.addEventListener('visibilitychange', refresh)
     return () => {
       lifecycle.abort()
+      prepareStock.current = undefined
       setPlaying.current = undefined
       document.removeEventListener('visibilitychange', refresh)
       observer.disconnect()
@@ -128,9 +134,13 @@ export function useLighting(enabled: boolean) {
       for (const surface of surfaces.values()) surface?.dispose()
       scenes.forEach((scene) => {
         scene.removeAttribute('data-lamp')
-        scene.removeAttribute('data-stock')
+        if (scene.matches('.career, .first-light')) scene.removeAttribute('data-stock')
       })
     }
   }, [])
   useEffect(() => setPlaying.current?.(enabled), [enabled])
+  useEffect(() => {
+    if (preload.experience) prepareStock.current?.(document.getElementById('experience')!)
+    if (preload.contact) prepareStock.current?.(document.querySelector<HTMLElement>('.first-light')!)
+  }, [preload.experience, preload.contact])
 }

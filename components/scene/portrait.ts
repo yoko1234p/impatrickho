@@ -80,6 +80,12 @@ export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, m
     antialias: true,
     powerPreference: 'low-power',
   })
+  // A failed material link may leave render() without throwing, with a
+  // partially drawn face. In that case keep the complete portrait still.
+  let shaderFailed = false
+  renderer.debug.onShaderError = () => {
+    shaderFailed = true
+  }
   const camera = new THREE.PerspectiveCamera(32.4, 1, 0.2, 28)
   camera.position.set(0, 0.13, 10.9)
   camera.lookAt(0, -0.99, 0)
@@ -236,7 +242,12 @@ export async function portrait(canvas: HTMLCanvasElement, signal: AbortSignal, m
       camera.zoom = zoom
       camera.updateProjectionMatrix()
     }
-    renderer.render(scene, camera)
+    try {
+      renderer.render(scene, camera)
+      return !shaderFailed && !renderer.getContext().isContextLost()
+    } catch {
+      return false
+    }
   }
   function dispose() {
     labels.dispose()

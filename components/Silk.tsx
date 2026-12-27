@@ -1,11 +1,14 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { silk } from './scene/silk'
+import type { Entrance } from './entrance'
 
 export function Silk({
+  entrance,
   motion,
   paused,
   position,
 }: {
+  entrance?: Entrance
   motion: boolean
   paused: boolean
   position: RefObject<number>
@@ -23,6 +26,7 @@ export function Silk({
     const controller = new AbortController()
     const { signal } = controller
     let cloth: ReturnType<typeof silk>
+    let firstFrame = true
     let visible = false,
       startFrame = 0,
       frame = 0,
@@ -42,9 +46,19 @@ export function Silk({
           y += (targetY - y) * 0.07
         }
         previous = stamp
-        cloth.draw(time, x, y, motionScroll())
+        try {
+          cloth.draw(time, x, y, motionScroll())
+        } catch {
+          cloth.dispose()
+          cloth = undefined
+          return entrance?.complete('silk', false)
+        }
+        if (firstFrame) {
+          firstFrame = false
+          entrance?.complete('silk')
+        }
       }
-      if (active.current) schedule()
+      if (active.current && !entrance?.covered) schedule()
     }
     function motionScroll() {
       return active.current
@@ -55,11 +69,21 @@ export function Silk({
       if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw)
     }
     function start() {
-      cloth = silk(canvas)
-      cloth?.resize()
+      try {
+        cloth = silk(canvas)
+      } catch {
+        return entrance?.complete('silk', false)
+      }
+      if (!cloth) return entrance?.complete('silk', false)
+      cloth.resize()
       schedule()
     }
     refresh.current = schedule
+    if (entrance?.covered) {
+      void entrance.unveiling.then(() => {
+        if (!signal.aborted) schedule()
+      })
+    }
     const observe = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting && entry.intersectionRatio >= 0.18
@@ -96,6 +120,7 @@ export function Silk({
       (event) => {
         event.preventDefault()
         cloth = undefined
+        entrance?.complete('silk', false)
       },
       { signal },
     )
@@ -109,6 +134,6 @@ export function Silk({
       resize.disconnect()
       cloth?.dispose()
     }
-  }, [position])
+  }, [position, entrance])
   return <canvas className="silk" ref={ref} aria-hidden="true" />
 }

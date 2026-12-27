@@ -16,6 +16,7 @@ import { Film } from './Film'
 import '../styles/work.css'
 
 interface Props extends Selection {
+  preload?: boolean
   project: FilmProject
   details: () => void
   motion: boolean
@@ -32,6 +33,7 @@ function finishEntrance({ currentTarget }: SyntheticEvent<HTMLElement>) {
 }
 
 export function Work({
+  preload,
   language,
   project,
   select,
@@ -46,7 +48,8 @@ export function Work({
   const index = films.indexOf(project)
   const frame = useRef<HTMLDivElement>(null)
   const [video, setVideo] = useState<HTMLVideoElement | null>(null)
-  const [near, setNear] = useState(false)
+  const [approaching, setApproaching] = useState(false)
+  const near = approaching || !!preload
   const [visible, setVisible] = useState(false)
   const [manual, setManual] = useState<boolean | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -70,7 +73,7 @@ export function Work({
     const approach = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && entry.intersectionRatio > 0) {
-          setNear(true)
+          setApproaching(true)
           approach.disconnect()
         }
       },
@@ -144,7 +147,7 @@ export function Work({
       onFocusCapture={finishEntrance}
       onClickCapture={finishEntrance}
     >
-      <div className="showroom">
+      <div className="showroom" data-stock={near || undefined}>
         <div className={'exhibit-bg' + (near ? ' near' : '')} aria-hidden="true" />
         <div className="gallery-nav">
           <h2 id="work-heading" tabIndex={-1} className="kicker">
@@ -221,6 +224,7 @@ export function Work({
               tabIndex={-1}
             />
             <Scene3D
+              preload={near}
               language={language}
               project={project}
               video={video}

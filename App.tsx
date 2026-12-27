@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import './styles/base.css'
 import { Journey } from './components/Journey'
+import type { Entrance } from './components/entrance'
 import { Hero, Navigation, useMusic } from './components/Hero'
 import { useLanguage, useMotion } from './components/preferences'
 import { Languages } from './components/Languages'
 import { Work } from './components/Work'
 import { usePassage } from './components/usePassage'
+import { useChapterPreload } from './components/useChapterPreload'
 import { useLighting } from './components/useLighting'
 import { Catalog, Directory, ProjectDetail } from './components/ProjectIndex'
 import { blankLabels, stickers, type Appearance } from './content/stickers'
@@ -45,7 +47,7 @@ function projectFromHash() {
   return projectAt(location.hash)
 }
 
-export default function App() {
+export default function App({ entrance }: { entrance?: Entrance }) {
   const { language, toggleLanguage } = useLanguage()
   const options = useMotion()
   const [layer, setLayer] = useState<Layer>()
@@ -67,7 +69,8 @@ export default function App() {
   const paused = !!layer
   const audio = useMusic(paused)
   const passage = usePassage(options.motion, paused)
-  useLighting(options.motion && !paused)
+  const preload = useChapterPreload(options.motion ? entrance : undefined)
+  useLighting(options.motion && !paused, preload)
   function close() {
     if (layer === 'details' && !hasFilm(detail) && projectFromHash() === detail)
       history.replaceState(null, '', lastHash.current || location.pathname + location.search)
@@ -181,6 +184,8 @@ export default function App() {
       />
       <main>
         <Hero
+          entrance={entrance}
+          preload={preload.work}
           passage={passage}
           language={language}
           audio={audio}
@@ -193,6 +198,7 @@ export default function App() {
           browse={catalog}
         />
         <Work
+          preload={preload.work}
           language={language}
           motion={options.motion}
           project={project}
@@ -206,18 +212,26 @@ export default function App() {
             setLayer('details')
           }}
         />
-        <Languages language={language} browse={catalog} select={select} />
+        <Languages language={language} browse={catalog} select={select} preload={preload.languages} />
         <Directory
+          preload={preload.directory}
           group={group}
           setGroup={setGroup}
           language={language}
           select={select}
           catalog={() => catalog()}
         />
-        <Biography language={language} paused={paused} motion={options.motion} select={select} />
+        <Biography
+          language={language}
+          paused={paused}
+          motion={options.motion}
+          select={select}
+          preload={preload.about}
+        />
         <Career motion={options.motion} language={language} showGroup={showGroup} select={select} />
       </main>
       <Contact
+        preload={preload.contact}
         language={language}
         card={() => setLayer('card')}
         assistant={() => setLayer('assistant')}

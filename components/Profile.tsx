@@ -8,9 +8,9 @@ import '../styles/profile.css'
 
 const studioAutoplayThreshold = 0.28
 
-type StudioProps = { language: Language; paused: boolean; motion: boolean }
+type StudioProps = { language: Language; paused: boolean; motion: boolean; preload?: boolean }
 
-function Atelier({ language, motion, paused }: StudioProps) {
+function Atelier({ language, motion, paused, preload }: StudioProps) {
   const shot = useRef<HTMLDivElement>(null)
   const film = useRef<HTMLVideoElement>(null)
   const [source, setSource] = useState<string>()
@@ -29,17 +29,25 @@ function Atelier({ language, motion, paused }: StudioProps) {
 
   useEffect(() => {
     const frame = shot.current!
-    let ratio = 0
-    const sync = () => setVisible(document.hidden ? 0 : ratio)
+    if (source) return
+    // Select one encode at preparation time, including after a rotation.
+    const prepare = () => setSource(frame.clientWidth <= 540 ? '/media/study-mobile.mp4' : '/media/study.mp4')
+    if (preload) return prepare()
     const approach = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return
-        // Pick an encode once on approach so rotation doesn't restart the shot.
-        setSource(entry.boundingClientRect.width <= 540 ? '/media/study-mobile.mp4' : '/media/study.mp4')
-        approach.disconnect()
+        prepare()
       },
       { rootMargin: '320px 0px' },
     )
+    approach.observe(frame)
+    return () => approach.disconnect()
+  }, [preload, source])
+
+  useEffect(() => {
+    const frame = shot.current!
+    let ratio = 0
+    const sync = () => setVisible(document.hidden ? 0 : ratio)
     const watch = new IntersectionObserver(
       ([entry]) => {
         ratio = entry.isIntersecting ? entry.intersectionRatio : 0
@@ -47,11 +55,9 @@ function Atelier({ language, motion, paused }: StudioProps) {
       },
       { threshold: [0, 0.001, studioAutoplayThreshold] },
     )
-    approach.observe(frame)
     watch.observe(frame)
     document.addEventListener('visibilitychange', sync)
     return () => {
-      approach.disconnect()
       watch.disconnect()
       document.removeEventListener('visibilitychange', sync)
     }
@@ -75,7 +81,7 @@ function Atelier({ language, motion, paused }: StudioProps) {
       <div className="desk-scene" ref={shot}>
         <div className="desk-picture">
           <img
-            loading="lazy"
+            loading={preload ? 'eager' : 'lazy'}
             src="/media/study.webp"
             width={1392}
             height={1160}
@@ -219,12 +225,13 @@ export function CopyEmail({ language }: { language: Language }) {
 }
 
 interface ContactProps {
+  preload?: boolean
   language: Language
   card: () => void
   assistant: () => void
   commands: () => void
 }
-export function Contact({ language, card, assistant, commands }: ContactProps) {
+export function Contact({ language, card, assistant, commands, preload }: ContactProps) {
   const zh = language === 'zh'
   return (
     <footer id="contact" className="contact">
@@ -232,7 +239,7 @@ export function Contact({ language, card, assistant, commands }: ContactProps) {
         <div className="contact-set" aria-hidden="true">
           <picture>
             <source media="(max-aspect-ratio: 1/1)" srcSet="/media/ferry.webp" />
-            <img src="/media/dawn.webp" loading="lazy" alt="" />
+            <img src="/media/dawn.webp" loading={preload ? 'eager' : 'lazy'} alt="" />
           </picture>
           <canvas className="reflections" width="960" height="96" />
         </div>

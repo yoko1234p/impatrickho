@@ -69,21 +69,23 @@ const pinSrc = (name: (typeof pins)[number]) =>
   name === 'Java' ? '/media/pin-java.webp' : '/media/pin-typescript.svg'
 
 interface Props {
+  preload?: boolean
   language: Language
   browse: (name: Sticker) => void
   select: (project: Project) => void
 }
 
-export function Languages({ language, browse, select }: Props) {
+export function Languages({ language, browse, select, preload }: Props) {
   const zh = language === 'zh'
   const section = useRef<HTMLElement>(null)
-  const [near, setNear] = useState(false)
+  const [approaching, setApproaching] = useState(false)
+  const near = approaching || preload
   useEffect(() => {
     // Native lazy loading can still request the entire backdrop on the opening screen.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return
-        setNear(true)
+        setApproaching(true)
         observer.disconnect()
       },
       // Leave bandwidth to a directly linked film until the language chapter is visible.
@@ -94,7 +96,7 @@ export function Languages({ language, browse, select }: Props) {
   }, [])
   return (
     <section ref={section} className="languages" id="languages" aria-labelledby="language-title">
-      <div className="pin-vault">
+      <div className="pin-vault" data-stock={near || undefined}>
         {near && (
           <img
             className="pin-lining"

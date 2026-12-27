@@ -95,7 +95,12 @@ async function hero(page) {
   await page.goto('/')
   await page.waitForSelector('.hero h1')
   await page.evaluate(() => document.fonts.ready)
-  assert.deepEqual(media, [], 'Media fetched before opening a film or scrolling')
+  const opening = await page.evaluate(() => performance.getEntriesByName('patrick-unveil').length > 0)
+  assert.deepEqual(
+    media.filter((url) => !opening || !url.endsWith('/media/films/' + films[0].id + '.mp4')),
+    [],
+    'Only the first film may load as the curtain parts',
+  )
   assert.equal(await page.locator('.hero h1').innerText(), 'Patrick Ho')
   if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')))) {
     const face = page.locator('.hero .portrait.live .cheek-hit.left')
@@ -914,15 +919,173 @@ async function earlyPlayback(page) {
   assert.ok(Math.abs((await preview.evaluate((v) => v.currentTime)) - 5.3) < 0.15)
 }
 
-async function transitions(page) {
+async function holdAsset(page, name) {
   let release
   const hold = new Promise((resolve) => {
     release = resolve
   })
-  await page.route('**/media/portrait.webp', async (route) => {
+  await page.route('**/media/' + name, async (route) => {
     await hold
     return route.continue()
   })
+  return release
+}
+
+// Hold the GLB across the end of the monogram. Count actual submissions
+// so a full progress bar, a video URL or a mounted canvas alone cannot pass.
+async function openingAssets(page) {
+  const movies = new Set()
+  let models = 0
+  page.on('request', (req) => {
+    const path = new URL(req.url()).pathname
+    if (path.endsWith('.mp4')) movies.add(path)
+    if (path.endsWith('/patrick.glb')) models++
+  })
+  await page.addInitScript(() => {
+    const gl = window.WebGL2RenderingContext?.prototype
+    if (!gl) return
+    for (const method of ['drawArrays', 'drawElements']) {
+      const draw = gl[method]
+      gl[method] = function (...args) {
+        draw.apply(this, args)
+        this.canvas.draws = (this.canvas.draws || 0) + 1
+      }
+    }
+    const watch = new MutationObserver(() => {
+      const bar = document.querySelector('#entry progress')
+      if (!bar || bar.value !== bar.max) return
+      window.paintedAtFull = Boolean(
+        document.querySelector('.hero .portrait.live .portrait-surface canvas')?.draws &&
+          document.querySelector('.hero canvas.silk')?.draws,
+      )
+      watch.disconnect()
+    })
+    watch.observe(document, { subtree: true, attributes: true, attributeFilter: ['value'] })
+  })
+  const release = await holdAsset(page, 'patrick.glb')
+  try {
+    await page.goto('/?lang=zh', { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(
+      () => performance.now() > 1400 && document.querySelector('.hero canvas.silk')?.draws,
+    )
+    assert.equal(models, 1)
+    assert.equal(await page.locator('.hero canvas.silk').evaluate((canvas) => canvas.draws), 1)
+    assert.ok(await page.locator('#entry progress').evaluate((bar) => bar.value < bar.max))
+    assert.equal(await page.locator('#entry.unveiled, .hero .portrait.live, #work video[src]').count(), 0)
+    assert.equal(movies.size, 0)
+  } finally {
+    release()
+  }
+  await page.locator('#entry').waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => window.paintedAtFull), true)
+  assert.equal(models, 1, 'The live canvas must reuse the preloaded model')
+  const glass = page.locator('.harbour-passage[hidden] canvas')
+  await glass.waitFor({ state: 'attached' })
+  assert.equal(await glass.isVisible(), false)
+  await page.locator('#work .rotator.live').waitFor()
+  const device = page.locator('#work .rotator canvas')
+  const frames = (canvas) => canvas.draws
+  const count = await device.evaluate(frames)
+  const portrait = page.locator('.hero .portrait.live .portrait-surface canvas')
+  const face = await portrait.evaluate(frames)
+  assert.ok(count > 0)
+  await page.waitForTimeout(200)
+  assert.ok((await portrait.evaluate(frames)) > face, 'The portrait did not resume at the reveal')
+  assert.equal(await device.evaluate(frames), count, 'The hidden device kept drawing')
+  assert.equal(await glass.evaluate(frames), 1, 'The glass should warm up exactly once')
+  assert.equal(await page.locator('.pin-lining, #about video').count(), 0)
+  assert.deepEqual([...movies], ['/media/films/' + films[0].id + '.mp4'])
+  const resting = (v) => v.paused && v.currentTime === 0
+  assert.ok(await page.locator('#work video').evaluate(resting))
+
+  const visit = (id) => page.locator(id).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await visit('#work')
+  await page.waitForFunction(() => document.querySelector('#work video').currentTime > 0)
+  await page.locator('.pin-lining').waitFor({ state: 'attached' })
+  await visit('#languages')
+  await page.locator('#directory .index-preview img[loading=eager]').waitFor({ state: 'attached' })
+  await visit('#directory')
+  assert.ok(await page.locator('#about video[src$="study-mobile.mp4"]').evaluate(resting))
+  await visit('#about')
+  await page.waitForFunction(() =>
+    document.querySelector('#experience').style.getPropertyValue('--leather-map'),
+  )
+  await visit('#experience')
+  await page.locator('#contact img[loading=eager]').waitFor({ state: 'attached' })
+  assert.deepEqual(
+    [...movies].filter((path) => path.startsWith('/media/films/')),
+    ['/media/films/' + films[0].id + '.mp4'],
+  )
+}
+
+async function earlyGreeting(page) {
+  const release = await holdAsset(page, 'terrace.webp')
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const cheek = page.locator('.hero .portrait.live .cheek-hit.left')
+    await cheek.waitFor()
+    assert.ok(await page.locator('#entry:not(.unveiled)').isVisible())
+    await cheek.press('Enter')
+    await page.locator('.hero .portrait[data-greeting=photo]').waitFor({ timeout: 1500 })
+    await page.locator('#entry').waitFor({ state: 'detached', timeout: 1500 })
+    assert.equal(await page.locator('#work video[src]').count(), 0)
+  } finally {
+    release()
+  }
+}
+
+async function latePortrait(page) {
+  const release = await holdAsset(page, 'patrick.glb')
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await page.locator('#entry').waitFor({ state: 'detached', timeout: 7000 })
+    assert.ok(
+      await page.evaluate(
+        () => performance.getEntriesByName('patrick-opening-timeout')[0]?.startTime >= 3500,
+      ),
+    )
+    await page.locator('.hero .portrait:not(.live) .portrait-still').waitFor()
+    assert.equal(await page.locator('#work video[src]').count(), 0)
+  } finally {
+    release()
+  }
+  await page.locator('.hero .portrait.live').waitFor()
+  assert.deepEqual(
+    await page.evaluate(() =>
+      ['patrick-unveil', 'patrick-opening-ready'].map((name) => performance.getEntriesByName(name).length),
+    ),
+    [1, 0],
+  )
+}
+
+async function brokenPortrait(page) {
+  await page.addInitScript(() => {
+    const gl = window.WebGL2RenderingContext.prototype
+    const link = gl.getProgramParameter
+    gl.getProgramParameter = function (program, param) {
+      if (param === this.LINK_STATUS && this.canvas.closest('.portrait')) return false
+      return link.call(this, program, param)
+    }
+  })
+  await page.goto('/')
+  await page.locator('#entry').waitFor({ state: 'detached' })
+  assert.ok(await page.evaluate(() => performance.getEntriesByName('patrick-opening-fallback').length === 1))
+  await page.locator('.hero .portrait:not(.live) .portrait-still').waitFor()
+}
+
+async function conserveData(page) {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } }),
+  )
+  await page.goto('/')
+  await page.locator('#entry').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.harbour-passage, #work video[src]').count(), 0)
+  await page.locator('#work').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+  await page.waitForFunction(() => document.querySelector('#work video').currentTime > 0)
+}
+
+async function transitions(page) {
+  const release = await holdAsset(page, 'portrait.webp')
   let waiting
   try {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
@@ -930,7 +1093,7 @@ async function transitions(page) {
     // can otherwise expire between two browser round trips.
     waiting = await page.waitForFunction(() => {
       const bar = document.querySelector('#entry:not([hidden]) progress')
-      if (bar?.value !== 3) return false
+      if (!bar || bar.value !== bar.max - 1) return false
       return {
         visible: bar.getBoundingClientRect().width > 0 && getComputedStyle(bar).visibility === 'visible',
         signature: getComputedStyle(document.querySelector('.hero h1 span')).animationPlayState,
@@ -957,7 +1120,7 @@ async function transitions(page) {
   await page.locator('html[data-motion="on"]').waitFor()
   await page.evaluate(() => scrollTo({ top: innerHeight * 0.12, behavior: 'instant' }))
   await page.waitForFunction(() => document.querySelector('.journey canvas')?.dataset.stop === 'lapel')
-  assert.equal(await page.locator('.passing-pins, .harbour-passage').count(), 0)
+  assert.equal(await page.locator('.passing-pins, .harbour-passage:not([hidden])').count(), 0)
   await page.evaluate(() => scrollTo({ top: innerHeight * 0.65, behavior: 'instant' }))
   await page.locator('.passing-pins').waitFor()
   await page.waitForFunction(
@@ -1652,7 +1815,11 @@ async function materialLighting(page) {
   await page.goto('/?lang=en')
   await page.locator('#entry').waitFor({ state: 'hidden' })
   await page.locator('.hero-viewport[data-lamp]').waitFor()
-  assert.deepEqual(requests, [], 'Materials should wait until their chapters approach')
+  assert.deepEqual(
+    requests.filter((url) => !url.endsWith('/velvet-height.webp')),
+    [],
+    'The opening should only warm the next stage',
+  )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?lang=zh#experience')
   await page.locator('html[data-motion=off] .book-stage[data-binding=read]').waitFor()
@@ -1860,6 +2027,14 @@ async function fallback(page) {
   let block = true
   await page.route('**/substudio.mp4', (route) => (block ? route.abort() : route.continue()))
   await page.goto('/')
+  await page.locator('#entry').waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => performance.getEntriesByName('patrick-opening-fallback').length), 1)
+  assert.equal(
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((r) => r.name.endsWith('patrick.glb')),
+    ),
+    false,
+  )
   await page.waitForSelector('.hero .portrait:not(.live) img:visible')
   const cheek = page.locator('.hero .cheek-hit.left')
   await cheek.press('Enter')
@@ -2047,6 +2222,11 @@ async function examples(page) {
 try {
   browser = await browsers[engine].launch(options)
   await scenario('early film close and caption seek', mobile, true, earlyPlayback)
+  await scenario('portrait gate and staged loading', mobile, true, openingAssets)
+  await scenario('keyboard greeting during loading', mobile, true, earlyGreeting)
+  await scenario('late portrait and recovery', desktop, true, latePortrait)
+  await scenario('unavailable portrait shader', mobile, true, brokenPortrait)
+  await scenario('conserve mobile data', mobile, true, conserveData)
   await scenario('loading and scroll scenes', desktop, true, transitions)
   await scenario('continuous scrolling across the title', desktop, true, titleControl)
   await scenario('wheel and trackpad scrolling', desktop, true, wheelScrolling)

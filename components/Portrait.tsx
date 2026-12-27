@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Glasses, Hand } from 'lucide-react'
 import type { Language } from '../content/projects'
 import { slots, stickerArt, type Appearance } from '../content/stickers'
 import type { Player } from './scene/performer'
-import { loadPortrait } from './scene/model'
+import { requestPortrait } from './scene/model'
+import type { Entrance } from './entrance'
 import { Perch } from './Journey'
 import '../styles/portrait.css'
 
 export type PortraitProps = {
+  entrance?: Entrance
   language: Language
   motion: boolean
   paused: boolean
@@ -17,6 +19,7 @@ export type PortraitProps = {
 }
 
 export function Portrait({
+  entrance,
   language,
   motion,
   paused,
@@ -26,13 +29,25 @@ export function Portrait({
   toggleGlasses,
 }: PortraitProps & { deferred?: boolean }) {
   const stage = useRef<HTMLDivElement>(null)
-  const surface = useRef<HTMLCanvasElement>(null)
+  const surface = useRef<HTMLSpanElement>(null)
   const pausedRef = useRef(paused)
   const update = useRef<() => void>()
   const look = useRef(appearance)
   const player = useRef<Player>()
   const drag = useRef<{ id: number; x: number; y: number; width: number; pulling: boolean }>()
   const [live, setLive] = useState(false)
+  // Wait for React to reveal the rendered canvas before lifting the curtain.
+  useLayoutEffect(() => {
+    if (!live || !entrance) return
+    entrance.complete('portrait')
+    if (!entrance.covered) return
+    // Keep the first frame, without animating behind the opaque curtain.
+    const actor = player.current
+    actor?.play(false)
+    void entrance.unveiling.then(() => {
+      if (player.current === actor) update.current?.()
+    })
+  }, [live, entrance])
   const [snapshot, setSnapshot] = useState<'loading' | 'shown' | null>(null)
   const zh = language === 'zh'
   // Keep the same joke available as a single still when motion or WebGL
@@ -61,44 +76,65 @@ export function Portrait({
     setLive(false)
     if (!motion || deferred) return
     const control = stage.current!
-    const canvas = surface.current!
+    const canvas = entrance?.canvas ?? document.createElement('canvas')
+    surface.current!.append(canvas)
     let controller: AbortController | undefined
     let visible = false
-    function stop() {
+    let failed = false
+    function fallback() {
+      failed = true
       controller?.abort()
       player.current = undefined
       drag.current = undefined
       controller = undefined
       setLive(false)
+      entrance?.complete('model', false)
+      entrance?.complete('portrait', false)
     }
     function sync() {
       const current = visible && !pausedRef.current && !document.hidden
-      if (current && !controller) {
-        controller = new AbortController()
+      if (current && !failed && !controller) {
+        const request = entrance?.takePortrait() ?? requestPortrait(canvas)
+        if (!request) return fallback()
+        controller = request.controller
         const { signal } = controller
-        if (!canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }))
-          return
-        Promise.all([import('./scene/performer'), loadPortrait(signal)])
-          .then(([{ perform }, model]) =>
-            signal.aborted
-              ? undefined
-              : perform(control, canvas, profile, look.current, signal, () => setLive(true), model),
-          )
-          .then((actor) => {
+        request.assets
+          .then(async (assets) => {
+            if (signal.aborted) return
+            if (!assets) return fallback()
+            const [{ perform }, model] = assets
+            entrance?.complete('model')
+            const actor = await perform(
+              control,
+              canvas,
+              profile,
+              look.current,
+              signal,
+              (ok) => {
+                if (signal.aborted) return
+                if (ok) setLive(true)
+                else fallback()
+              },
+              model,
+            )
             if (signal.aborted || !actor) return
             player.current = actor
             actor.wear(look.current)
             sync()
           })
           .catch(() => {
-            if (!signal.aborted) setLive(false)
+            if (!signal.aborted) fallback()
           })
       }
       player.current?.play(current)
     }
     function lost(event: Event) {
       event.preventDefault()
-      stop()
+      fallback()
+    }
+    function restored() {
+      failed = false
+      sync()
     }
     // The sticky header can cover the final strip of the opening scene.
     // A visitor arriving at a film link shouldn't pay for a hidden 3D model.
@@ -113,7 +149,7 @@ export function Portrait({
     update.current = sync
     document.addEventListener('visibilitychange', sync)
     canvas.addEventListener('webglcontextlost', lost)
-    canvas.addEventListener('webglcontextrestored', sync)
+    canvas.addEventListener('webglcontextrestored', restored)
     return () => {
       update.current = undefined
       observer.disconnect()
@@ -123,13 +159,18 @@ export function Portrait({
       delete control.dataset.greeting
       document.removeEventListener('visibilitychange', sync)
       canvas.removeEventListener('webglcontextlost', lost)
-      canvas.removeEventListener('webglcontextrestored', sync)
+      canvas.removeEventListener('webglcontextrestored', restored)
+      canvas.remove()
     }
-  }, [motion, profile, deferred])
+  }, [motion, profile, deferred, entrance])
 
   function takePhoto() {
-    if (live) player.current?.poseForPhoto()
-    else if (!snapshot && !paused) setSnapshot('loading')
+    if (live) {
+      // Enter can dismiss the curtain and click the cheek before the
+      // unveiling promise resumes the actor. Respect visibility and pause.
+      update.current?.()
+      player.current?.poseForPhoto()
+    } else if (!snapshot && !paused) setSnapshot('loading')
   }
   function release(id: number, cancelled = false) {
     const origin = drag.current
@@ -177,7 +218,7 @@ export function Portrait({
           onError={() => setSnapshot(null)}
         />
       )}
-      <canvas aria-hidden="true" ref={surface} />
+      <span className="portrait-surface" aria-hidden="true" ref={surface} />
       {!live &&
         appearance.labels.map(
           (label, i) =>

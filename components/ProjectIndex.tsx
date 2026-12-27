@@ -277,12 +277,14 @@ export function Catalog({
 }
 
 export function Directory({
+  preload,
   language,
   select,
   catalog,
   group,
   setGroup,
 }: Selection & {
+  preload?: boolean
   group: ProjectGroup
   setGroup: (group: ProjectGroup) => void
   catalog: () => void
@@ -363,7 +365,11 @@ export function Directory({
                 <figure key={current.id}>
                   {hasFilm(current) ? (
                     <div className={'preview-cover ' + current.device}>
-                      <img loading="lazy" alt="" src={'/media/films/' + current.id + '.webp'} />
+                      <img
+                        loading={preload ? 'eager' : 'lazy'}
+                        alt=""
+                        src={'/media/films/' + current.id + '.webp'}
+                      />
                     </div>
                   ) : (
                     <blockquote>{current.overview[language]}</blockquote>

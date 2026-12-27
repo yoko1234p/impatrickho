@@ -30,7 +30,7 @@ export async function perform(
   profile: boolean,
   appearance: Appearance,
   signal: AbortSignal,
-  ready: () => void,
+  ready: (ok: boolean) => void,
   model: ArrayBuffer,
 ) {
   const actor = await portrait(canvas, signal, model)
@@ -148,7 +148,7 @@ export async function perform(
     const easeGlasses = ease((elapsed - changeTime) / 0.68)
     eyewear = from + (Number(appearance.glassesOff) - from) * easeGlasses
     const glance = Math.sin(Math.PI * easeGlasses)
-    actor.draw({
+    const rendered = actor.draw({
       ...pose,
       sidelight: profile ? 0 : 0.16 * Math.sin(elapsed * 0.52) + 0.06 * eyeX,
       eyeX: 0.85 * eyeX + 0.24 * glance - (profile ? 0.3 : 0),
@@ -163,9 +163,10 @@ export async function perform(
       tugX,
       tugY,
     })
+    if (!rendered) return ready(false)
     if (!painted) {
       painted = true
-      ready()
+      ready(true)
     }
   }
   function play(active: boolean) {

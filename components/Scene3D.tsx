@@ -4,6 +4,7 @@ import type { Language, FilmProject } from '../content/projects'
 import type { turntable } from './scene/turntable'
 
 interface Display {
+  preload: boolean
   project: FilmProject
   language: Language
   video: HTMLVideoElement | null
@@ -14,24 +15,24 @@ interface Display {
 }
 
 // The HTML video remains the player and doubles as the non-WebGL display.
-export function Scene3D({ language, project, video, motion, visible, paused, toggle }: Display) {
+export function Scene3D({ language, project, video, motion, visible, paused, toggle, preload }: Display) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const control = useRef<HTMLButtonElement>(null)
   const [screen, setScreen] = useState(false)
   const [stage, setStage] = useState<ReturnType<typeof turntable>>()
-  // Prepare the lighting during the intro. Film data is still loaded on approach.
-  const [activated, setActivated] = useState(() => motion && (!location.hash || location.hash === '#intro'))
+  const activated = preload || visible
   const zh = language === 'zh'
-  useEffect(() => {
-    if (visible) setActivated(true)
-  }, [visible])
   useEffect(() => {
     if (!activated) return
     let disposed = false
     let instance: ReturnType<typeof turntable> | undefined
     const el = canvas.current!
     const button = control.current!
-    if (!el.getContext('webgl2', { alpha: true, antialias: true })) return
+    try {
+      if (!el.getContext('webgl2', { alpha: true, antialias: true })) return
+    } catch {
+      return
+    }
     import('./scene/turntable')
       .then(({ turntable }) => {
         if (disposed) return

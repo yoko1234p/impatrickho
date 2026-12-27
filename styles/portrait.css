@@ -16,24 +16,29 @@
 /* Keep tap targets separate from the canvas and keyboard accessible. */
 .portrait-still,
 .portrait-pose,
-.portrait > canvas {
+.portrait-surface {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
+.portrait-surface canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 /* The bust can end above the foreground curtain on taller phones. */
-.hero .portrait > :is(canvas, .portrait-still, .portrait-pose) {
+.hero .portrait > :is(.portrait-surface, .portrait-still, .portrait-pose) {
   mask-image: linear-gradient(#000 86%, #000b 93%, transparent 100%);
 }
-.portrait > canvas,
+.portrait-surface,
 .portrait-pose,
 .portrait:is(.live, .posed) .portrait-still {
   opacity: 0;
 }
 .portrait.posed .portrait-pose,
-.portrait.live > canvas {
+.portrait.live > .portrait-surface {
   opacity: 1;
 }
 [data-departed] :is(.sticker-book, .face-hint, .hero-foot:not(:focus-within)) {

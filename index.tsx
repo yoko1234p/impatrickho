@@ -3,7 +3,7 @@ import { startEntrance } from './components/entrance'
 // Start the curtain before downloading React. Fetch the chosen page and its
 // renderer together, keeping the portfolio styles out of the CV and legal pages.
 const page = location.pathname.replace(/\/+$/, '')
-const mounted = !page ? startEntrance() : undefined
+const entrance = !page ? startEntrance() : undefined
 
 async function loadPage() {
   if (page === '/resume') return (await import('./components/Resume')).default
@@ -25,7 +25,7 @@ function offerRetry() {
 const stalled = window.setTimeout(offerRetry, 14000)
 Promise.all([import('./components/Root'), loadPage()])
   .then(([{ mount }, Page]) => {
-    mount(Page, mounted)
+    mount(Page, entrance)
     fallback.remove()
   })
   .catch(offerRetry)

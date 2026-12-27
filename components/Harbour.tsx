@@ -4,9 +4,15 @@ import type { harbour } from './scene/harbour'
 import { ArrowDown } from 'lucide-react'
 import '../styles/harbour.css'
 
-type ChapterProps = { language: Language; active: boolean; paused: boolean; progress: RefObject<number> }
+type ChapterProps = {
+  language: Language
+  active: boolean
+  paused: boolean
+  progress: RefObject<number>
+  hidden: boolean
+}
 
-export function Harbour({ language, active, paused, progress }: ChapterProps) {
+export function Harbour({ language, active, paused, progress, hidden }: ChapterProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const render = useRef<() => void>()
   const playing = useRef(false)
@@ -71,6 +77,12 @@ export function Harbour({ language, active, paused, progress }: ChapterProps) {
           rig = harbour(surface)
           if (!rig) return fallback()
           surface.removeAttribute('data-still')
+          // Link and exercise the real program once, without a full-size
+          // render loop, a focusable arrow or a visible title under the KV.
+          if (!playing.current) {
+            rig.resize(1, 1, 7)
+            rig.draw(0, 0, 0, 0)
+          }
           resize()
         })
         .catch(() => {
@@ -116,7 +128,7 @@ export function Harbour({ language, active, paused, progress }: ChapterProps) {
     }
   }, [progress])
   return (
-    <div className="harbour-passage">
+    <div className="harbour-passage" hidden={hidden}>
       <canvas ref={canvas} aria-hidden="true" />
       <div className="harbour-inscription" aria-hidden="true">
         <span>{zh ? '第一幕' : 'Act I'}</span>

@@ -14,6 +14,7 @@ import '../styles/hero.css'
 import '../styles/transitions.css'
 
 interface Options {
+  preload?: boolean
   language: Language
   audio: ReturnType<typeof useMusic>
   motion: boolean
@@ -277,6 +278,8 @@ function Role({ language }: { language: Language }) {
 }
 
 export function Hero({
+  entrance,
+  preload,
   language,
   motion,
   paused,
@@ -340,6 +343,7 @@ export function Hero({
           ))}
         </div>
         <Portrait
+          entrance={entrance}
           language={language}
           motion={motion}
           deferred={!showBackdrop}
@@ -348,7 +352,7 @@ export function Hero({
           toggleGlasses={toggleGlasses}
         />
         {motion && showBackdrop && (
-          <Silk motion={motion} paused={paused || covered} position={passage.position} />
+          <Silk entrance={entrance} motion={motion} paused={paused || covered} position={passage.position} />
         )}
         <div className="vignette" aria-hidden="true" />
         <div className="intro-copy">
@@ -358,8 +362,14 @@ export function Hero({
           <Role language={language} />
         </div>
         {motion && unfolded && <PassingPins />}
-        {motion && unfolded && (
-          <Harbour language={language} progress={progress} paused={paused} active={inLight} />
+        {motion && (preload || unfolded) && (
+          <Harbour
+            language={language}
+            progress={progress}
+            paused={paused}
+            active={inLight}
+            hidden={!unfolded}
+          />
         )}
         <StickerBook labels={appearance.labels} {...{ language, onChange, browse }} />
         <div className="shell hero-foot">

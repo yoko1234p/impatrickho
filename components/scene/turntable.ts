@@ -36,14 +36,18 @@ export function turntable(
     drawn = false
   const lifecycle = new AbortController()
   const { signal } = lifecycle
+  // Upload the first decoded video frame and compile the device materials
+  // once behind the curtain. The camera clock only advances in view.
+  function canDraw() {
+    return (visible || !drawn) && webgl && !document.hidden && current && player && player.readyState >= 2
+  }
   function wake() {
-    if (!frame && visible && webgl && !document.hidden && current && player && player.readyState >= 2)
-      frame = requestAnimationFrame(render)
+    if (!frame && canDraw()) frame = requestAnimationFrame(render)
   }
   function render(now: number) {
     frame = 0
-    if (!current || !player || !visible || !webgl || document.hidden || player.readyState < 2) return
-    const dt = Math.min((now - previous) / 1000, 0.06)
+    if (!current || !player || !canDraw()) return
+    const dt = visible ? Math.min((now - previous) / 1000, 0.06) : 0
     previous = now
     elapsed += dt
     if (motion) lightTime += dt
@@ -141,11 +145,6 @@ export function turntable(
     const { signal } = connections
     current = makeDevice(kind, video)
     scene.add(current.group)
-    if (!visible && !video.hasAttribute('src')) {
-      // Warm up the device shaders behind the curtain, without playing the clip.
-      frameDevice(camera, device, focus, 0)
-      renderer.render(scene, camera)
-    }
     elapsed = motion ? 0 : 1.12
     goal = yaw = 0
     framing = motion ? 1 : 0
