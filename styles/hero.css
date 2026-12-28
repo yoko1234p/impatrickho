@@ -296,7 +296,8 @@
   height: 100svh;
   min-height: 568px;
 }
-.hero-viewport:has(.reflections[hidden]) {
+.hero-viewport[data-covered],
+.hero-viewport:not(:has(.veranda)) {
   --light-state: paused;
 }
 .veranda,
@@ -362,13 +363,6 @@
   100% {
     opacity: 1;
   }
-}
-.hero .reflections {
-  top: 76%;
-  height: 16.5%;
-  transform-origin: 50% -6%;
-  transform: scale(calc(1 + var(--departure) * 0.19));
-  opacity: calc(0.8 - var(--departure) * 2.3);
 }
 @keyframes reveal-hall {
   from {
@@ -919,10 +913,5 @@ body:has(#entry:not([hidden], .unveiled)) :is(.veranda, .hero .portrait, .intro-
     background:
       linear-gradient(#07070ecf, transparent 16%),
       radial-gradient(ellipse at 50% 35%, transparent 42%, #1a03062b);
-  }
-  .hero .reflections {
-    top: 70.5%;
-    height: 22%;
-    transform-origin: 50% 20%;
   }
 }

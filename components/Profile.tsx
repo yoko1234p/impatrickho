@@ -241,7 +241,6 @@ export function Contact({ language, card, assistant, commands, preload }: Contac
             <source media="(max-aspect-ratio: 1/1)" srcSet="/media/ferry.webp" />
             <img src="/media/dawn.webp" loading={preload ? 'eager' : 'lazy'} alt="" />
           </picture>
-          <canvas className="reflections" width="960" height="96" />
         </div>
         <div aria-hidden="true" className="sunrise" />
         <div className="envelope" data-reveal="">

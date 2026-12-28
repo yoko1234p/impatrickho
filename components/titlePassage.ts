@@ -169,7 +169,9 @@ export function titlePassage(title: TitleEdges, position: { current: number | nu
     // Leave an explicit scroll jump or a change of motion preference alone.
     if (y !== null && held && root.dataset.motion === 'on') {
       window.scrollTo({ top: y, behavior: 'instant' })
-      handoff.paint?.()
+      // Aligning the document to the interrupted frame is still part of
+      // the glide. Treating it as fresh input would start another reveal.
+      handoff.paint?.('glide')
     }
   }
 
@@ -346,7 +348,7 @@ export function titlePassage(title: TitleEdges, position: { current: number | nu
     const stop = up ? Math.floor(title.up) : Math.ceil(title.readable)
     if (!up && y >= title.readable && y < title.down && !zoomed()) {
       event.preventDefault()
-      return start(y, 1, () => handoff.paint?.())
+      return start(y, 1, () => handoff.paint?.('glide'))
     }
     const remaining = (stop - y) * (up ? -1 : 1)
     if (remaining > 0 && remaining <= distance && !zoomed()) {

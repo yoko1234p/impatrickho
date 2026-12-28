@@ -362,17 +362,6 @@ html:has(dialog[open]) {
   opacity: 0;
   transition: opacity 0.5s;
 }
-.reflections {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(transparent, black 15%, #000c 77%, transparent);
-}
-html[data-motion='off'] .reflections {
-  display: none;
-}
 [data-motion='on'] :is(.ledger, .envelope.entering) .relief[data-lit] {
   opacity: 1;
 }

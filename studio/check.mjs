@@ -970,6 +970,7 @@ async function openingAssets(page) {
     )
     assert.equal(models, 1)
     assert.equal(await page.locator('.hero canvas.silk').evaluate((canvas) => canvas.draws), 1)
+    assert.equal(await page.locator('#entry progress').getAttribute('aria-label'), '載入作品集')
     assert.ok(await page.locator('#entry progress').evaluate((bar) => bar.value < bar.max))
     assert.equal(await page.locator('#entry.unveiled, .hero .portrait.live, #work video[src]').count(), 0)
     assert.equal(movies.size, 0)
@@ -1085,6 +1086,8 @@ async function conserveData(page) {
 }
 
 async function transitions(page) {
+  // Returning visitors may still have a language stored by a previous release.
+  await page.addInitScript(() => localStorage.setItem('ph-language', 'zh'))
   const release = await holdAsset(page, 'portrait.webp')
   let waiting
   try {
@@ -1095,6 +1098,8 @@ async function transitions(page) {
       const bar = document.querySelector('#entry:not([hidden]) progress')
       if (!bar || bar.value !== bar.max - 1) return false
       return {
+        label: bar.getAttribute('aria-label'),
+        language: document.documentElement.lang,
         visible: bar.getBoundingClientRect().width > 0 && getComputedStyle(bar).visibility === 'visible',
         signature: getComputedStyle(document.querySelector('.hero h1 span')).animationPlayState,
       }
@@ -1102,7 +1107,12 @@ async function transitions(page) {
   } finally {
     release()
   }
-  assert.deepEqual(await waiting.jsonValue(), { visible: true, signature: 'paused' })
+  assert.deepEqual(await waiting.jsonValue(), {
+    label: 'Loading portfolio',
+    language: 'en',
+    visible: true,
+    signature: 'paused',
+  })
   await page.locator('#entry').waitFor({ state: 'hidden' })
   // Even a warm cache gives the seal time to draw before revealing the signature.
   const [ready, opened] = await page.evaluate(() =>
@@ -1130,7 +1140,12 @@ async function transitions(page) {
   const glass = page.locator('.harbour-passage canvas')
   // Keep control of the title while checking the warmed stage.
   await page.locator('html[data-passage="opening"]').waitFor()
+  // Interrupt once the scene has moved ahead of the pinned document.
+  await page.waitForFunction(
+    () => Number(document.querySelector('.hero-viewport').style.getPropertyValue('--travel')) > 0.06,
+  )
   await page.keyboard.press('Escape')
+  assert.equal(await page.locator('html[data-opening-pending], html[data-passage]').count(), 0)
   const held = await page.evaluate(() => scrollY)
   // The shader may already be warm behind the pins. Wait for the scroll
   // handler to reveal the title before checking its final opacity.
@@ -1142,6 +1157,10 @@ async function transitions(page) {
     1,
   )
   assert.equal(await page.locator('.hero .cheek-hit.left').isVisible(), false)
+  assert.equal(
+    await page.locator('.veranda').evaluate((el) => getComputedStyle(el, '::after').animationPlayState),
+    'paused',
+  )
   if (await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))))
     assert.equal(await glass.getAttribute('data-lit'), '')
   await page.waitForTimeout(1100)
@@ -1200,9 +1219,18 @@ async function transitions(page) {
   assert.ok(Math.abs((await page.locator('.harbour-passage').boundingBox()).y) < 2)
   assert.ok(Math.abs((await page.locator('.showroom').boundingBox()).y - 70) < 3)
   // The return starts as the glass meets. A deliberate link still takes priority.
-  await page.evaluate(() => scrollTo({ top: innerHeight * 1.33, behavior: 'instant' }))
-  await page.locator('html[data-passage="returning"]').waitFor()
-  await page.locator('.harbour-continue').press('Enter')
+  await page.evaluate(() => {
+    const root = document.documentElement
+    const returning = new MutationObserver(() => {
+      if (root.dataset.passage !== 'returning') return
+      returning.disconnect()
+      document.querySelector('.harbour-continue').focus({ preventScroll: true })
+    })
+    returning.observe(root, { attributeFilter: ['data-passage'] })
+    scrollTo({ top: innerHeight * 1.33, behavior: 'instant' })
+  })
+  await page.locator('.harbour-continue:focus').waitFor()
+  await page.keyboard.press('Enter')
   await page.waitForURL('**/#work')
   await page.waitForFunction(
     () => Math.abs(document.getElementById('work').getBoundingClientRect().top - 70) < 3,
@@ -1249,11 +1277,29 @@ async function titleControl(page) {
     const root = document.documentElement
     const view = document.querySelector('.hero-viewport')
     window.titleStarts = []
+    // Begin sampling on the actual first frame, before the next round trip
+    // to the test runner can miss the visible portion of the return.
+    async function measureReturn() {
+      const start = performance.now()
+      const title = document.querySelector('.harbour-inscription')
+      const width = title.getBoundingClientRect().width
+      const y = scrollY
+      let firstMotion
+      while (root.dataset.passage && performance.now() - start < 2200) {
+        if (scrollY !== y) throw Error('Page moved before the return finished')
+        if (firstMotion === undefined && title.getBoundingClientRect().width < width - 1)
+          firstMotion = performance.now() - start
+        await new Promise(requestAnimationFrame)
+      }
+      return firstMotion
+    }
     new MutationObserver(() => {
       if (root.dataset.passage === 'opening')
         window.titleStarts.push(Number(view.style.getPropertyValue('--travel')))
-      if (root.dataset.passage === 'returning')
+      if (root.dataset.passage === 'returning') {
         window.titleStarts.push(scrollY - (view.parentElement.offsetHeight - view.offsetHeight))
+        window.returnMotion = measureReturn()
+      }
     }).observe(root, { attributeFilter: ['data-passage'] })
     // Start below the readable threshold so the wheel, not the idle
     // timer on a slower compositor, initiates this part of the test.
@@ -1262,13 +1308,17 @@ async function titleControl(page) {
   })
   await page.locator('.harbour-passage').waitFor()
   await page.mouse.move(246, 348)
-  await page.mouse.wheel(0, 1800)
-  await page.locator('html[data-passage="opening"]').waitFor({ timeout: 1200 })
   // A live trackpad can keep sending input through the entire reveal.
-  const crossing = await page.evaluate(async (timeout) => {
+  // Arm the sampler before the wheel so driver latency cannot trim the reading time.
+  const sampleOpening = page.evaluate(async (timeout) => {
     const seen = []
     let samples = 0
     const root = document.documentElement
+    const deadline = performance.now() + 1200
+    while (root.dataset.passage !== 'opening') {
+      if (performance.now() > deadline) throw Error('The wheel did not start the reveal')
+      await new Promise(requestAnimationFrame)
+    }
     const work = document.querySelector('.showroom')
     const title = document.querySelector('.harbour-inscription')
     const view = document.querySelector('.hero-viewport')
@@ -1333,6 +1383,7 @@ async function titleControl(page) {
       y: landing,
     }
   }, openingTimeout)
+  const [crossing] = await Promise.all([sampleOpening, page.mouse.wheel(0, 1800)])
   assert.ok(crossing.frames > 4 && !crossing.backtrack && !crossing.locked)
   assert.ok(crossing.readable >= 1100, 'The title faded in ' + crossing.readable + 'ms')
   assert.ok(crossing.separation >= 1000, 'The glass parted in ' + crossing.separation + 'ms')
@@ -1351,20 +1402,7 @@ async function titleControl(page) {
   await page.mouse.wheel(0, -480)
   await page.locator('html[data-passage="returning"]').waitFor({ timeout: 1400 })
   await page.mouse.wheel(0, 140)
-  const returning = await page.evaluate(async () => {
-    const start = performance.now()
-    const title = document.querySelector('.harbour-inscription')
-    const width = title.getBoundingClientRect().width
-    const y = scrollY
-    let firstMotion
-    while (document.documentElement.dataset.passage && performance.now() - start < 2200) {
-      if (scrollY !== y) throw Error('Page moved before the return finished')
-      if (firstMotion === undefined && title.getBoundingClientRect().width < width - 1)
-        firstMotion = performance.now() - start
-      await new Promise(requestAnimationFrame)
-    }
-    return firstMotion
-  })
+  const returning = await page.evaluate(() => window.returnMotion)
   assert.ok(returning < 165, 'The title froze on the way back for ' + returning + 'ms')
   await page.waitForFunction(() => !document.documentElement.dataset.passage && scrollY === 0)
   assert.equal(await page.locator('.hero-viewport[data-covered]').count(), 0)
@@ -1815,6 +1853,11 @@ async function materialLighting(page) {
   await page.goto('/?lang=en')
   await page.locator('#entry').waitFor({ state: 'hidden' })
   await page.locator('.hero-viewport[data-lamp]').waitFor()
+  assert.equal(await page.locator('.hero-viewport > canvas.reflections, .contact-set canvas').count(), 0)
+  assert.equal(
+    await page.locator('.veranda').evaluate((el) => getComputedStyle(el, '::after').animationPlayState),
+    'running',
+  )
   assert.deepEqual(
     requests.filter((url) => !url.endsWith('/velvet-height.webp')),
     [],

@@ -1,27 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Language } from '../content/projects'
+import { initialLanguage } from './language'
 import type { WheelHandoff } from './wheel'
-
-const key = 'ph-language'
-function initialLanguage(): Language {
-  const query = new URLSearchParams(location.search).get('lang')
-  if (query === 'zh' || query === 'en') return query
-  try {
-    return localStorage.getItem(key) === 'zh' ? 'zh' : 'en'
-  } catch {
-    return 'en'
-  }
-}
 
 export function useLanguage() {
   const [language, setLanguage] = useState(initialLanguage)
   useEffect(() => {
     document.documentElement.lang = language === 'zh' ? 'zh-HK' : 'en'
-    try {
-      localStorage.setItem(key, language)
-    } catch {
-      /* A private session still works. */
-    }
   }, [language])
   function toggleLanguage() {
     const next = language === 'en' ? 'zh' : 'en'

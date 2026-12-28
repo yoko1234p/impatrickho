@@ -1,3 +1,4 @@
+import { initialLanguage } from './language'
 import { requestPortrait } from './scene/model'
 
 export function startsAtIntro() {
@@ -17,15 +18,10 @@ export function startEntrance() {
   const pending = new Set<Step>(steps)
   progress.max = pending.size
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  const shortName = new URLSearchParams(location.search).get('lang')
-  try {
-    if (shortName === 'zh' || (!shortName && localStorage.getItem('ph-language') === 'zh')) {
-      curtain.lang = 'zh-HK'
-      curtain.querySelector('span')!.textContent = '維港夜幕'
-      progress.setAttribute('aria-label', '載入作品集')
-    }
-  } catch {
-    /* Storage may be unavailable. */
+  if (initialLanguage() === 'zh') {
+    curtain.lang = 'zh-HK'
+    curtain.querySelector('span')!.textContent = '維港夜幕'
+    progress.setAttribute('aria-label', '載入作品集')
   }
 
   const events = new AbortController()

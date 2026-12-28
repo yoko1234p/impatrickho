@@ -5,7 +5,7 @@ import { pageWheelDelta } from './wheelInput'
 export type WheelHandoff = {
   stop?: () => void
   limit?: (from: number, to: number) => number
-  paint?: () => void
+  paint?: (source?: 'control' | 'glide') => void
 }
 
 // Keep the real document as the scroll container. Sticky chapters, fragment

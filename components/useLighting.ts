@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { mountReflections } from './scene/reflections'
 import type { Preloaded } from './useChapterPreload'
 
 interface LightEffect {
@@ -38,7 +37,7 @@ export function useLighting(enabled: boolean, preload: Preloaded) {
     const scenes = document.querySelectorAll<HTMLElement>(
       '.hero-viewport, .showroom, .pin-vault, .directory, .biography, .career, .first-light',
     )
-    const canvases = document.querySelectorAll<HTMLCanvasElement>('.relief, .reflections')
+    const canvases = document.querySelectorAll<HTMLCanvasElement>('.relief')
     const lifecycle = new AbortController()
     const { signal } = lifecycle
     let paper: ReturnType<typeof stock> | undefined
@@ -86,14 +85,8 @@ export function useLighting(enabled: boolean, preload: Preloaded) {
       }
       surfaces.get(scene)?.play(active)
       if (!active || surfaces.has(scene)) return
-      if (scene.classList.contains('reflections')) {
-        const reflection = mountReflections(scene)
-        surfaces.set(scene, reflection)
-        reflection?.play(true)
-      } else {
-        surfaces.set(scene, undefined)
-        void light(scene)
-      }
+      surfaces.set(scene, undefined)
+      void light(scene)
     }
     const near = new IntersectionObserver(
       (entries) => {

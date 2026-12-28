@@ -130,7 +130,7 @@ export function usePassage(motion: boolean, paused: boolean) {
       update()
     }
     // Read the new position in the same frame as a wheel or finger movement.
-    wheel.paint = () => draw(auto.current?.moving ? 'glide' : 'control')
+    wheel.paint = (source = 'control') => draw(source)
     const observer = new ResizeObserver(measure)
     observer.observe(hero)
     observer.observe(view)
